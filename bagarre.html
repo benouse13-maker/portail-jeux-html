@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>La Bagarre — Jeu de Cartes</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --border: #334155;
+      --p1: #38bdf8;
+      --p2: #fb7185;
+      --p3: #a78bfa;
+      --p4: #34d399;
+      --gold: #facc15;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px;
+      gap: 8px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      background: #334155;
+      color: var(--text);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button:not(:disabled):active {
+      transform: scale(0.97);
+    }
+
+    button.primary { background: var(--p1); color: #082f49; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.gold { background: var(--gold); color: #1c1917; }
+    button.ok { background: var(--ok); color: #052e16; }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 8px;
+    }
+
+    .p-card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .p-card.ko {
+      opacity: 0.48;
+      border-style: dashed;
+    }
+
+    .p-card.p1.active { border-color: var(--p1); box-shadow: 0 0 0 1px var(--p1); }
+    .p-card.p2.active { border-color: var(--p2); box-shadow: 0 0 0 1px var(--p2); }
+    .p-card.p3.active { border-color: var(--p3); box-shadow: 0 0 0 1px var(--p3); }
+    .p-card.p4.active { border-color: var(--p4); box-shadow: 0 0 0 1px var(--p4); }
+
+    .p-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 800;
+      gap: 4px;
+    }
+
+    .p-submeta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .role-tag {
+      background: var(--panel-2);
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 1px 7px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .hero-badge {
+      font-size: 0.68rem;
+      background: var(--panel-2);
+      border: 1px solid #475569;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.82rem;
+    }
+
+    .stat-pill {
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 5px 8px;
+      flex: 1;
+      text-align: center;
+    }
+
+    .stat-pill strong {
+      display: block;
+      font-size: 0.98rem;
+    }
+
+    .charge-line {
+      font-size: 0.74rem;
+      color: var(--gold);
+      min-height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .arena {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .piles-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pile-box {
+      background: var(--panel-2);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+      font-size: 0.78rem;
+    }
+
+    .playing-card {
+      margin: 4px auto 0;
+      width: 60px;
+      height: 82px;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px;
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    .playing-card.red { color: #dc2626; }
+    .playing-card.back {
+      background: linear-gradient(135deg, #1d4ed8, #312e81);
+      color: #e0e7ff;
+      border-color: #6366f1;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .clairvoyance {
+      font-size: 0.75rem;
+      color: var(--gold);
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 8px;
+      padding: 5px 8px;
+      text-align: center;
+      display: none;
+    }
+
+    .clairvoyance.show { display: block; }
+
+    .target-bar {
+      display: none;
+      background: var(--panel-2);
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 8px;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    .target-bar.show { display: flex; }
+
+    .target-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .target-btn.selected {
+      outline: 2px solid var(--gold);
+      background: #475569;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .actions-grid button {
+      padding: 10px 6px;
+      font-size: 0.8rem;
+      line-height: 1.2;
+    }
+
+    .log-box {
+      background: var(--panel-2);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      line-height: 1.38;
+      min-height: 68px;
+      max-height: 125px;
+      overflow-y: auto;
+    }
+
+    .log-entry { margin-bottom: 4px; }
+    .log-entry:last-child { margin-bottom: 0; }
+    .log-muted { color: var(--muted); }
+
+    .banner-win {
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid var(--ok);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      font-weight: 800;
+      display: none;
+    }
+
+    .banner-win.show { display: block; }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 30;
+    }
+
+    .modal-bg.open { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid #475569;
+      border-radius: 16px;
+      max-width: 470px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.85rem;
+      line-height: 1.42;
+    }
+
+    .modal h2, .modal h3 { margin: 0; }
+
+    .cfg-card {
+      background: var(--panel-2);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cfg-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .hero-choice {
+      text-align: left;
+      background: var(--panel);
+      border: 1px solid #334155;
+      padding: 7px 8px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+    }
+
+    .hero-choice strong { display: block; color: var(--gold); margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>⚔️ La Bagarre</h1>
+      <div class="top-btns">
+        <select id="playerCountSelect" onchange="onPlayerCountChange()" title="Nombre de joueurs (minimum 3)">
+          <option value="3" selected>3 Joueurs</option>
+          <option value="4">4 Joueurs</option>
+        </select>
+        <button onclick="openSetupModal()">Joueurs & IA</button>
+        <button onclick="openRulesModal()">Règles</button>
+        <button class="primary" onclick="newGame()">Nouvelle</button>
+      </div>
+    </header>
+
+    <div id="winBanner" class="banner-win"></div>
+
+    <section id="playersGrid" class="players-grid"></section>
+
+    <section class="arena">
+      <div class="piles-row">
+        <div class="pile-box">
+          <div>Pioche (<span id="deckCount">0</span>)</div>
+          <div class="playing-card back">🂠</div>
+        </div>
+
+        <div class="pile-box">
+          <div>Charge (<span id="chargePileCount">0</span>)</div>
+          <div id="chargePileCard" class="playing-card back">∅</div>
+        </div>
+
+        <div class="pile-box">
+          <div>Dernière carte</div>
+          <div id="lastDrawn" class="playing-card back">—</div>
+        </div>
+      </div>
+
+      <div id="clairBox" class="clairvoyance"></div>
+
+      <div id="targetBar" class="target-bar">
+        <div>Cible sélectionnée : <strong id="selectedTargetLabel">—</strong></div>
+        <div id="targetBtns" class="target-btns"></div>
+      </div>
+
+      <div class="actions-grid">
+        <button id="btnAttack" class="danger" onclick="actionAttack()">⚔️ Attaquer</button>
+        <button id="btnCharge" class="gold" onclick="actionCharge()">🛡️ Charger</button>
+        <button id="btnSwapShield" class="ok" onclick="actionSwapShield()">🔄 Changer bouclier</button>
+      </div>
+
+      <div id="logBox" class="log-box"></div>
+    </section>
+  </div>
+
+  <div id="rulesModal" class="modal-bg" onclick="closeModals(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2>Règles — La Bagarre (3+ Joueurs)</h2>
+      <p><strong>Mise en place :</strong> 2 cartes tirées par joueur (la plus grande = PV, la plus faible = Bouclier). As = 1, Valet = 11, Dame = 12, Roi = 13, Joker = 20. Minimum 3 joueurs.</p>
+      <p><strong>Tour de jeu (1 action) :</strong></p>
+      <ul>
+        <li><strong>Attaquer :</strong> choisissez une cible puis révélez la première carte de la pioche (+ charge éventuelle). Si supérieur au bouclier de la cible, inflige la différence en PV.</li>
+        <li><strong>Charger une attaque :</strong> pose une carte face cachée devant soi ; sa valeur s'ajoute à la prochaine attaque (perdue si vous prenez des PV).</li>
+        <li><strong>Changer un bouclier :</strong> défausse le bouclier de la cible (ou le vôtre) et pioche un nouveau bouclier.</li>
+      </ul>
+      <p><strong>Spécial :</strong> à 1 PV, vous êtes <em>Clairvoyant</em>. Éliminer un adversaire déclenche un <em>Meurtre</em> (action supplémentaire). Pioche vide = <em>Réveil du dragon</em>.</p>
+      <button class="primary" onclick="closeModals()">Fermer</button>
+    </div>
+  </div>
+
+  <div id="setupModal" class="modal-bg" onclick="closeModals(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2>Configuration des Joueurs & IA</h2>
+      <div class="cfg-row">
+        <strong>Nombre de joueurs (min. 3) :</strong>
+        <select id="modalPlayerCount" onchange="syncCountFromModal()">
+          <option value="3">3 Joueurs</option>
+          <option value="4">4 Joueurs</option>
+        </select>
+      </div>
+      <div id="playerSetupList"></div>
+      <button class="primary" onclick="applySetupAndStart()">Appliquer & Nouvelle partie</button>
+    </div>
+  </div>
+
+  <script>
+    const SUITS = ['♠', '♥', '♦', '♣'];
+    const MIN_PLAYERS = 3;
+    const MAX_PLAYERS = 4;
+
+    const HEROES = [
+      { id: 'none', name: 'Sans héros', desc: 'Partie classique sans pouvoir.' },
+      { id: 'guerriere', name: 'Guerrière', desc: 'Bouclier +2 en attaque, charges cumulables.' },
+      { id: 'mage', name: 'Mage', desc: 'Roi ou As en attaque vaut 20.' },
+      { id: 'voleuse', name: 'Voleuse', desc: 'Sur perte de PV adverse, échange son bouclier avec la cible.' }
+    ];
+
+    const AI_LEVELS = {
+      easy: 'Facile',
+      normal: 'Normal',
+      hard: 'Difficile'
+    };
+
+    let playerCount = 3;
+    let playerConfigs = {
+      1: { isAi: false, aiLevel: 'normal', hero: 'none' },
+      2: { isAi: true, aiLevel: 'normal', hero: 'none' },
+      3: { isAi: true, aiLevel: 'normal', hero: 'none' },
+      4: { isAi: false, aiLevel: 'normal', hero: 'none' }
+    };
+
+    let G = {};
+    let selectedTarget = null;
+    let aiTimer = null;
+
+    function activeIds() {
+      return Array.from({ length: playerCount }, (_, i) => i + 1);
+    }
+
+    function aliveIds() {
+      return activeIds().filter(id => !G.players[id].eliminated && totalPV(id) > 0);
+    }
+
+    function isPlayerAi(p) {
+      return Boolean(playerConfigs[p]?.isAi);
+    }
+
+    function getAiLevel(p) {
+      return playerConfigs[p]?.aiLevel || 'normal';
+    }
+
+    function isAiTurn() {
+      return !G.winner && G.turn && isPlayerAi(G.turn);
+    }
+
+    function playerLabel(p) {
+      const cfg = playerConfigs[p];
+      if (cfg?.isAi) {
+        return `Joueur ${p} (IA ${AI_LEVELS[cfg.aiLevel] || 'Normal'})`;
+      }
+      return `Joueur ${p}`;
+    }
+
+    function onPlayerCountChange() {
+      const val = parseInt(document.getElementById('playerCountSelect').value, 10);
+      playerCount = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, val || MIN_PLAYERS));
+      newGame();
+    }
+
+    function syncCountFromModal() {
+      const val = parseInt(document.getElementById('modalPlayerCount').value, 10);
+      playerCount = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, val || MIN_PLAYERS));
+      renderSetupModalCards();
+    }
+
+    function applySetupAndStart() {
+      const val = parseInt(document.getElementById('modalPlayerCount').value, 10);
+      playerCount = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, val || MIN_PLAYERS));
+      newGame();
+    }
+
+    function makeDeck() {
+      const d = [];
+      for (const s of SUITS) {
+        for (let v = 1; v <= 13; v++) {
+          d.push({ val: v, suit: s, label: rankLabel(v) + s, red: s === '♥' || s === '♦' });
+        }
+      }
+      d.push({ val: 20, suit: '★', label: 'JOKER 1', red: false });
+      d.push({ val: 20, suit: '★', label: 'JOKER 2', red: true });
+      return shuffle(d);
+    }
+
+    function rankLabel(v) {
+      if (v === 1) return 'A';
+      if (v === 11) return 'J';
+      if (v === 12) return 'Q';
+      if (v === 13) return 'K';
+      if (v === 20) return 'JK';
+      return String(v);
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function addLog(msg, muted = false) {
+      G.logs.unshift({ msg, muted });
+      if (G.logs.length > 35) G.logs.pop();
+    }
+
+    function drawCard() {
+      if (G.deck.length === 0) {
+        triggerDragonAwakening();
+      }
+      if (G.deck.length === 0) return null;
+      return G.deck.pop();
+    }
+
+    function triggerDragonAwakening() {
+      if (G.discard.length === 0 || G.winner) return;
+      addLog('🐉 Réveil du dragon ! Pioche épuisée : la défausse est mélangée.');
+      G.deck = shuffle(G.discard);
+      G.discard = [];
+      for (const p of aliveIds()) {
+        if (G.winner) break;
+        const c = G.deck.pop();
+        if (!c) break;
+        G.lastDrawn = c;
+        addLog(`🐉 Dragon attaque ${playerLabel(p)} avec ${c.label} (${c.val}) !`);
+        applyDamage(p, c.val, null, false);
+        checkVictory();
+      }
+    }
+
+    function dealInitialPlayer(p) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        let c1 = drawCard();
+        let c2 = drawCard();
+        if (!c1 || !c2) break;
+        const hasJoker = c1.val === 20 || c2.val === 20;
+        const sum = c1.val + c2.val;
+        if (!hasJoker && sum > 15) {
+          const high = c1.val >= c2.val ? c1 : c2;
+          const low = c1.val >= c2.val ? c2 : c1;
+          G.players[p].pvCards = [high];
+          G.players[p].shieldCard = low;
+          return;
+        }
+        G.discard.push(c1, c2);
+      }
+      G.players[p].pvCards = [{ val: 10, suit: '♠', label: '10♠', red: false }];
+      G.players[p].shieldCard = { val: 5, suit: '♣', label: '5♣', red: false };
+    }
+
+    function totalPV(p) {
+      return G.players[p].pvCards.reduce((acc, c) => acc + c.val, 0);
+    }
+
+    function nextAlivePlayer(fromId) {
+      const alive = aliveIds();
+      if (alive.length === 0) return null;
+      for (let offset = 1; offset <= playerCount; offset++) {
+        const candidate = ((fromId - 1 + offset) % playerCount) + 1;
+        if (alive.includes(candidate)) return candidate;
+      }
+      return alive[0];
+    }
+
+    function getValidTargets(actorId) {
+      return aliveIds().filter(id => id !== actorId);
+    }
+
+    function ensureValidTarget(actorId) {
+      const targets = getValidTargets(actorId);
+      if (targets.length === 0) {
+        selectedTarget = null;
+        return null;
+      }
+      if (!targets.includes(selectedTarget)) {
+        selectedTarget = targets[0];
+      }
+      return selectedTarget;
+    }
+
+    function checkVictory() {
+      const alive = aliveIds();
+      if (alive.length === 1) {
+        G.winner = alive[0];
+        addLog(`🏆 ${playerLabel(G.winner)} remporte la Bagarre !`);
+        return true;
+      }
+      if (alive.length === 0) {
+        G.winner = G.turn || 1;
+        addLog(`🏆 ${playerLabel(G.winner)} remporte la Bagarre !`);
+        return true;
+      }
+      return false;
+    }
+
+    function newGame() {
+      if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = null;
+      }
+      closeModals();
+
+      const players = {};
+      const extraActions = {};
+      for (const id of [1, 2, 3, 4]) {
+        players[id] = {
+          hero: playerConfigs[id]?.hero || 'none',
+          pvCards: [],
+          shieldCard: null,
+          charges: [],
+          eliminated: id > playerCount
+        };
+        extraActions[id] = 0;
+      }
+
+      G = {
+        deck: makeDeck(),
+        discard: [],
+        turn: 1,
+        extraActions,
+        lastDrawn: null,
+        revealedCharges: null,
+        winner: null,
+        logs: [],
+        players
+      };
+
+      for (const id of activeIds()) {
+        dealInitialPlayer(id);
+      }
+
+      let starter = activeIds()[0];
+      let bestScore = Infinity;
+      for (const id of activeIds()) {
+        const score = totalPV(id) + (G.players[id].shieldCard ? G.players[id].shieldCard.val : 0);
+        if (score < bestScore) {
+          bestScore = score;
+          starter = id;
+        }
+      }
+      G.turn = starter;
+      ensureValidTarget(G.turn);
+
+      addLog(`Partie lancée à ${playerCount} joueurs ! ${playerLabel(G.turn)} commence.`);
+      render();
+      scheduleAiIfNeeded();
+    }
+
+    function applyDamage(target, amount, attacker, allowMurder = true) {
+      const tp = G.players[target];
+      if (amount <= 0 || tp.eliminated) return false;
+
+      if (tp.charges.length > 0) {
+        G.discard.push(...tp.charges);
+        tp.charges = [];
+        addLog(`${playerLabel(target)} perd ses charges en subissant des dégâts.`);
+      }
+
+      let remaining = amount;
+      tp.pvCards.sort((a, b) => a.val - b.val);
+
+      while (remaining > 0 && tp.pvCards.length > 0) {
+        const card = tp.pvCards[0];
+        if (remaining >= card.val) {
+          remaining -= card.val;
+          G.discard.push(tp.pvCards.shift());
+        } else {
+          const newVal = card.val - remaining;
+          G.discard.push(tp.pvCards.shift());
+          const replacement = G.deck.findIndex(c => c.val === newVal);
+          if (replacement !== -1) {
+            tp.pvCards.push(G.deck.splice(replacement, 1)[0]);
+          } else {
+            tp.pvCards.push({ val: newVal, suit: '♦', label: String(newVal) + '♦', red: true });
+          }
+          remaining = 0;
+        }
+      }
+
+      if (attacker && attacker !== target && G.players[attacker]?.hero === 'voleuse') {
+        const ap = G.players[attacker];
+        if (tp.shieldCard && ap.shieldCard) {
+          const tmp = tp.shieldCard;
+          tp.shieldCard = ap.shieldCard;
+          ap.shieldCard = tmp;
+          addLog(`🗡️ Voleuse : ${playerLabel(attacker)} échange son bouclier avec ${playerLabel(target)} !`);
+        }
+      }
+
+      if (totalPV(target) <= 0) {
+        tp.eliminated = true;
+        addLog(`💀 ${playerLabel(target)} est éliminé !`);
+        if (allowMurder && attacker && attacker !== target && !G.players[attacker].eliminated) {
+          G.extraActions[attacker] += 1;
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function endAction(attacker, killed) {
+      if (checkVictory()) {
+        return;
+      }
+      if (killed && !G.players[attacker].eliminated) {
+        G.extraActions[attacker] += 1;
+        addLog(`⚡ Meurtre ! ${playerLabel(attacker)} gagne une action supplémentaire.`);
+        ensureValidTarget(attacker);
+        return;
+      }
+      if (G.extraActions[attacker] > 0 && !G.players[attacker].eliminated) {
+        G.extraActions[attacker] -= 1;
+        addLog(`${playerLabel(attacker)} joue son action supplémentaire.`);
+        ensureValidTarget(attacker);
+        return;
+      }
+      G.turn = nextAlivePlayer(attacker);
+      ensureValidTarget(G.turn);
+    }
+
+    function actionAttack(explicitTarget = null) {
+      if (G.winner) return;
+      const p = G.turn;
+      const opp = explicitTarget || ensureValidTarget(p);
+      if (!opp) return;
+
+      const me = G.players[p];
+      const foe = G.players[opp];
+
+      const card = drawCard();
+      if (!card) return;
+      G.lastDrawn = card;
+      G.discard.push(card);
+
+      let atkVal = card.val;
+      if (me.hero === 'cabaliste' && (card.val === 1 || card.val === 13)) {
+        atkVal = 20;
+      }
+
+      const usedCharges = [...me.charges];
+      let chargeSum = 0;
+      if (usedCharges.length > 0) {
+        chargeSum = usedCharges.reduce((s, c) => s + c.val, 0);
+        G.discard.push(...usedCharges);
+        me.charges = [];
+        G.revealedCharges = {
+          attacker: p,
+          cards: usedCharges,
+          sum: chargeSum
+        };
+      } else {
+        G.revealedCharges = null;
+      }
+
+      const heroShieldBonus = me.hero === 'guerriere' ? 2 : 0;
+      const totalAtk = atkVal + chargeSum + heroShieldBonus;
+      const oppShield = foe.shieldCard ? foe.shieldCard.val : 0;
+
+      const chargeDetail = usedCharges.length > 0
+        ? ` [Charges révélées : ${usedCharges.map(c => `${c.label} (+${c.val})`).join(', ')}]`
+        : '';
+
+      addLog(`${playerLabel(p)} attaque ${playerLabel(opp)} avec ${card.label}${chargeDetail} (total ${totalAtk}) vs bouclier ${oppShield}.`);
+
+      let killed = false;
+      if (totalAtk > oppShield) {
+        const diff = totalAtk - oppShield;
+        addLog(`💥 Coup réussi ! ${playerLabel(opp)} perd ${diff} PV.`);
+        killed = applyDamage(opp, diff, p, false);
+      } else {
+        addLog(`🛡️ Bouclier de ${playerLabel(opp)} résiste à l'attaque.`);
+      }
+
+      endAction(p, killed);
+      render();
+      scheduleAiIfNeeded();
+    }
+
+    function actionCharge() {
+      if (G.winner) return;
+      const p = G.turn;
+      const me = G.players[p];
+
+      if (me.hero !== 'guerriere' && me.charges.length >= 1) {
+        addLog(`${playerLabel(p)} a déjà une charge active.`);
+        render();
+        scheduleAiIfNeeded();
+        return;
+      }
+
+      const c = drawCard();
+      if (!c) return;
+      me.charges.push(c);
+      G.revealedCharges = null;
+      addLog(`${playerLabel(p)} charge une attaque face cachée (${me.charges.length} charge(s)).`);
+      endAction(p, false);
+      render();
+      scheduleAiIfNeeded();
+    }
+
+    function actionSwapShield(explicitTarget = null) {
+      if (G.winner) return;
+      const p = G.turn;
+      const opp = explicitTarget || ensureValidTarget(p);
+      const targetPlayer = opp && G.players[opp]?.shieldCard ? opp : p;
+      const tp = G.players[targetPlayer];
+
+      if (tp.shieldCard) {
+        G.discard.push(tp.shieldCard);
+      }
+      const nextShield = drawCard();
+      if (!nextShield) return;
+      tp.shieldCard = nextShield;
+      G.lastDrawn = nextShield;
+      addLog(`${playerLabel(p)} change le bouclier de ${playerLabel(targetPlayer)} (${nextShield.label}).`);
+      endAction(p, false);
+      render();
+      scheduleAiIfNeeded();
+    }
+
+    function pickAiTarget(aiId, mode = 'attack') {
+      const targets = getValidTargets(aiId);
+      if (targets.length === 0) return null;
+      const level = getAiLevel(aiId);
+
+      if (level === 'easy') {
+        return targets[Math.floor(Math.random() * targets.length)];
+      }
+
+      if (mode === 'shield') {
+        if (level === 'normal') {
+          return targets.reduce((best, id) => {
+            const sBest = G.players[best].shieldCard ? G.players[best].shieldCard.val : 0;
+            const sCur = G.players[id].shieldCard ? G.players[id].shieldCard.val : 0;
+            return sCur > sBest ? id : best;
+          }, targets[0]);
+        }
+        return targets.reduce((best, id) => {
+          const sBest = G.players[best].shieldCard ? G.players[best].shieldCard.val : 0;
+          const sCur = G.players[id].shieldCard ? G.players[id].shieldCard.val : 0;
+          const pvCur = totalPV(id);
+          const pvBest = totalPV(best);
+          return (sCur * 2 - pvCur) > (sBest * 2 - pvBest) ? id : best;
+        }, targets[0]);
+      }
+
+      if (level === 'normal') {
+        return targets.reduce((best, id) => totalPV(id) < totalPV(best) ? id : best, targets[0]);
+      }
+
+      const ai = G.players[aiId];
+      const chargeSum = ai.charges.reduce((acc, c) => acc + c.val, 0);
+      const expectedAtk = 8 + chargeSum + (ai.hero === 'guerriere' ? 2 : 0);
+
+      return targets.reduce((best, id) => {
+        const scoreFn = (tid) => {
+          const sh = G.players[tid].shieldCard ? G.players[tid].shieldCard.val : 0;
+          const pv = totalPV(tid);
+          const estDmg = Math.max(0, expectedAtk - sh);
+          const canKill = estDmg >= pv ? 100 : 0;
+          return canKill + estDmg * 2 - sh - pv * 0.5;
+        };
+        return scoreFn(id) > scoreFn(best) ? id : best;
+      }, targets[0]);
+    }
+
+    function decideAiMove() {
+      const aiId = G.turn;
+      if (!aiId || !isPlayerAi(aiId) || G.winner) return;
+
+      const ai = G.players[aiId];
+      const level = getAiLevel(aiId);
+      const myShield = ai.shieldCard ? ai.shieldCard.val : 0;
+      const hasCharge = ai.charges.length > 0;
+      const canStackMore = ai.hero === 'guerriere';
+
+      if (level === 'easy') {
+        const roll = Math.random();
+        if (roll < 0.25 && (!hasCharge || canStackMore)) {
+          actionCharge();
+          return;
+        }
+        if (roll < 0.45) {
+          actionSwapShield(pickAiTarget(aiId, 'shield'));
+          return;
+        }
+        actionAttack(pickAiTarget(aiId, 'attack'));
+        return;
+      }
+
+      const bestAttackTarget = pickAiTarget(aiId, 'attack');
+      const targetShield = bestAttackTarget && G.players[bestAttackTarget].shieldCard
+        ? G.players[bestAttackTarget].shieldCard.val
+        : 0;
+
+      if (level === 'normal') {
+        if (!hasCharge && targetShield >= 11 && Math.random() < 0.6) {
+          actionSwapShield(pickAiTarget(aiId, 'shield'));
+          return;
+        }
+        if (!hasCharge && myShield <= 3 && Math.random() < 0.5) {
+          actionSwapShield(aiId);
+          return;
+        }
+        if ((!hasCharge || canStackMore) && targetShield >= 7 && Math.random() < 0.45) {
+          actionCharge();
+          return;
+        }
+        actionAttack(bestAttackTarget);
+        return;
+      }
+
+      const chargeSum = ai.charges.reduce((s, c) => s + c.val, 0);
+      const currentPower = 8 + chargeSum + (ai.hero === 'guerriere' ? 2 : 0);
+
+      if (myShield <= 2 && totalPV(aiId) > 2) {
+        actionSwapShield(aiId);
+        return;
+      }
+
+      if (targetShield >= 12 && chargeSum < 6) {
+        actionSwapShield(pickAiTarget(aiId, 'shield'));
+        return;
+      }
+
+      if ((!hasCharge || canStackMore) && currentPower <= targetShield + 1 && totalPV(aiId) > 2) {
+        actionCharge();
+        return;
+      }
+
+      actionAttack(bestAttackTarget);
+    }
+
+    function scheduleAiIfNeeded() {
+      if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = null;
+      }
+      if (isAiTurn()) {
+        aiTimer = setTimeout(() => {
+          aiTimer = null;
+          if (isAiTurn()) decideAiMove();
+        }, 650);
+      }
+    }
+
+    function renderCardEl(el, card, faceDown = false) {
+      if (!card) {
+        el.className = 'playing-card back';
+        el.textContent = '∅';
+        return;
+      }
+      if (faceDown) {
+        el.className = 'playing-card back';
+        el.textContent = '🂠';
+        return;
+      }
+      el.className = `playing-card ${card.red ? 'red' : ''}`;
+      el.innerHTML = `<span>${rankLabel(card.val)}${card.suit}</span><span style="align-self:flex-end;">${card.suit}</span>`;
+    }
+
+    function renderChargePileSlot() {
+      const countEl = document.getElementById('chargePileCount');
+      const cardEl = document.getElementById('chargePileCard');
+
+      if (G.revealedCharges && G.revealedCharges.cards.length > 0) {
+        const cards = G.revealedCharges.cards;
+        countEl.textContent = String(cards.length);
+        renderCardEl(cardEl, cards[cards.length - 1], false);
+        return;
+      }
+
+      const activePlayer = G.turn;
+      const activeCharges = activePlayer && G.players[activePlayer] ? G.players[activePlayer].charges : [];
+
+      if (activeCharges.length > 0) {
+        countEl.textContent = String(activeCharges.length);
+        renderCardEl(cardEl, activeCharges[activeCharges.length - 1], true);
+        return;
+      }
+
+      countEl.textContent = '0';
+      renderCardEl(cardEl, null, false);
+    }
+
+    function renderPlayersGrid() {
+      const grid = document.getElementById('playersGrid');
+      grid.innerHTML = '';
+
+      for (const p of activeIds()) {
+        const pl = G.players[p];
+        const cfg = playerConfigs[p];
+        const hObj = HEROES.find(h => h.id === pl.hero) || HEROES[0];
+        const isCurrent = G.turn === p && !G.winner && !pl.eliminated;
+        const isTarget = selectedTarget === p && !pl.eliminated && p !== G.turn;
+
+        const card = document.createElement('div');
+        card.className = `p-card p${p} ${isCurrent ? 'active' : ''} ${pl.eliminated ? 'ko' : ''}`;
+        if (isTarget) {
+          card.style.outline = '2px solid var(--gold)';
+        }
+
+        const roleText = cfg.isAi
+          ? `🤖 IA (${AI_LEVELS[cfg.aiLevel] || 'Normal'})`
+          : '👤 Humain';
+
+        const pvText = pl.eliminated ? 'KO' : totalPV(p);
+        const shText = pl.shieldCard ? `${pl.shieldCard.val} (${pl.shieldCard.label})` : '0';
+        const chText = pl.charges.length ? `Charge : ${pl.charges.length} cachée(s)` : 'Charge : aucune';
+        const extText = G.extraActions[p] > 0 ? `+${G.extraActions[p]} act.` : '';
+
+        card.innerHTML = `
+          <div class="p-top">
+            <span>Joueur ${p}</span>
+            <span class="hero-badge">${hObj.name}</span>
+          </div>
+          <div class="p-submeta">
+            <span class="role-tag">${roleText}</span>
+            <span>${pl.eliminated ? 'Éliminé' : (isCurrent ? 'Tour actif' : '')}</span>
+          </div>
+          <div class="stats-row">
+            <div class="stat-pill">PV<strong>${pvText}</strong></div>
+            <div class="stat-pill">Bouclier<strong>${shText}</strong></div>
+          </div>
+          <div class="charge-line">
+            <span>${chText}</span>
+            <span>${extText}</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    function renderTargetBar() {
+      const bar = document.getElementById('targetBar');
+      const btnsEl = document.getElementById('targetBtns');
+      const labelEl = document.getElementById('selectedTargetLabel');
+
+      const locked = Boolean(G.winner) || isAiTurn();
+      const targets = getValidTargets(G.turn);
+
+      if (locked || targets.length === 0) {
+        bar.classList.remove('show');
+        return;
+      }
+
+      const chosen = ensureValidTarget(G.turn);
+      bar.classList.add('show');
+      labelEl.textContent = chosen ? playerLabel(chosen) : '—';
+      btnsEl.innerHTML = '';
+
+      for (const tid of targets) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `target-btn ${chosen === tid ? 'selected' : ''}`;
+        const sh = G.players[tid].shieldCard ? G.players[tid].shieldCard.val : 0;
+        btn.textContent = `${playerLabel(tid)} (${totalPV(tid)} PV / 🛡️${sh})`;
+        btn.onclick = () => {
+          selectedTarget = tid;
+          renderTargetBar();
+          renderPlayersGrid();
+        };
+        btnsEl.appendChild(btn);
+      }
+    }
+
+    function render() {
+      document.getElementById('playerCountSelect').value = String(playerCount);
+      renderPlayersGrid();
+
+      document.getElementById('deckCount').textContent = G.deck.length;
+      renderChargePileSlot();
+      renderCardEl(document.getElementById('lastDrawn'), G.lastDrawn, false);
+
+      const clairEl = document.getElementById('clairBox');
+      if (!G.winner && G.turn && !G.players[G.turn].eliminated && totalPV(G.turn) === 1 && G.deck.length > 0 && !isAiTurn()) {
+        const peek = G.deck[G.deck.length - 1];
+        clairEl.textContent = `👁️ Clairvoyance (${playerLabel(G.turn)} à 1 PV) : prochaine carte = ${peek.label} (${peek.val})`;
+        clairEl.classList.add('show');
+      } else {
+        clairEl.classList.remove('show');
+      }
+
+      renderTargetBar();
+
+      const locked = Boolean(G.winner) || isAiTurn();
+      document.getElementById('btnAttack').disabled = locked;
+      document.getElementById('btnCharge').disabled = locked;
+      document.getElementById('btnSwapShield').disabled = locked;
+
+      const winEl = document.getElementById('winBanner');
+      if (G.winner) {
+        winEl.textContent = `🏆 Victoire de ${playerLabel(G.winner)} !`;
+        winEl.classList.add('show');
+      } else {
+        winEl.classList.remove('show');
+      }
+
+      const logEl = document.getElementById('logBox');
+      logEl.innerHTML = G.logs
+        .map(item => `<div class="log-entry ${item.muted ? 'log-muted' : ''}">${item.msg}</div>`)
+        .join('');
+    }
+
+    function renderSetupModalCards() {
+      const container = document.getElementById('playerSetupList');
+      container.innerHTML = '';
+
+      for (const p of activeIds()) {
+        const cfg = playerConfigs[p];
+        const card = document.createElement('div');
+        card.className = 'cfg-card';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'cfg-row';
+
+        const title = document.createElement('strong');
+        title.textContent = `Joueur ${p}`;
+        topRow.appendChild(title);
+
+        const controls = document.createElement('div');
+        controls.style.display = 'flex';
+        controls.style.gap = '6px';
+        controls.style.flexWrap = 'wrap';
+
+        const typeSel = document.createElement('select');
+        typeSel.innerHTML = `<option value="human">Humain</option><option value="ai">IA</option>`;
+        typeSel.value = cfg.isAi ? 'ai' : 'human';
+
+        const aiSel = document.createElement('select');
+        aiSel.innerHTML = `
+          <option value="easy">IA : Facile</option>
+          <option value="normal">IA : Normal</option>
+          <option value="hard">IA : Difficile</option>
+        `;
+        aiSel.value = cfg.aiLevel;
+        aiSel.style.display = cfg.isAi ? 'inline-block' : 'none';
+
+        typeSel.onchange = () => {
+          cfg.isAi = typeSel.value === 'ai';
+          aiSel.style.display = cfg.isAi ? 'inline-block' : 'none';
+        };
+
+        aiSel.onchange = () => {
+          cfg.aiLevel = aiSel.value;
+        };
+
+        controls.appendChild(typeSel);
+        controls.appendChild(aiSel);
+        topRow.appendChild(controls);
+        card.appendChild(topRow);
+
+        const heroGrid = document.createElement('div');
+        heroGrid.className = 'hero-list';
+        for (const h of HEROES) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hero-choice';
+          btn.style.borderColor = cfg.hero === h.id ? 'var(--gold)' : '#334155';
+          btn.innerHTML = `<strong>${h.name}</strong><span>${h.desc}</span>`;
+          btn.onclick = () => {
+            cfg.hero = h.id;
+            renderSetupModalCards();
+          };
+          heroGrid.appendChild(btn);
+        }
+        card.appendChild(heroGrid);
+        container.appendChild(card);
+      }
+    }
+
+    function openSetupModal() {
+      document.getElementById('modalPlayerCount').value = String(playerCount);
+      renderSetupModalCards();
+      document.getElementById('setupModal').classList.add('open');
+    }
+
+    function openRulesModal() {
+      document.getElementById('rulesModal').classList.add('open');
+    }
+
+    function closeModals(e) {
+      if (!e || e.target.classList.contains('modal-bg')) {
+        document.getElementById('rulesModal').classList.remove('open');
+        document.getElementById('setupModal').classList.remove('open');
+      }
+    }
+
+    newGame();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>La Taverne des Joueurs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Pirata+One&family=Roboto:wght@400;700;900&display=swap');
+
+        html, body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #0f172a;
+            color: white;
+            overflow: hidden;
+            touch-action: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            -webkit-touch-callout: none;
+        }
+        .tavern-font { font-family: 'Cinzel', 'Pirata One', cursive; }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.82) translateY(-18px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade { animation: fadeIn 0.22s ease-out forwards; }
+    </style>
+</head>
+<body class="flex flex-col select-none touch-manipulation overflow-hidden bg-slate-900">
+
+    <!-- CONTAINER PRINCIPAL -->
+    <div id="app" class="flex-1 w-full h-full flex flex-col relative overflow-hidden"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- FIREBASE INIT ---
+        let app, auth, db, appId;
+        let currentUser = null;
+        let hasSavedScore = false;
+
+        try {
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+            const initAuth = async () => {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            };
+            initAuth();
+            onAuthStateChanged(auth, user => { currentUser = user; });
+        } catch (e) {
+            console.warn("Firebase Init Error:", e);
+        }
+
+        // --- CONSTANTES ---
+        const SUITS = { YELLOW: 'yellow', GREEN: 'green', PURPLE: 'purple', BLACK: 'black' };
+        const TYPES = {
+            NUMBER: 'number',
+            ESCAPE: 'escape',
+            HAMMER: 'hammer', // Nain : Marteau de l'enfer
+            ARROW: 'arrow',   // Elfe : Flèche dorée
+            SWORD: 'sword',   // Humain : Épée du jugement dernier
+            CLUB: 'club'      // Orc : Gourdin du bourrin
+        };
+
+        const RACES = {
+            dwarf: {
+                id: 'dwarf',
+                name: 'Nain',
+                icon: '⛏️',
+                cardType: TYPES.HAMMER,
+                cardName: "Marteau de l'Enfer",
+                cardIcon: '🔨🔥',
+                badgeClass: 'bg-amber-700 text-amber-100',
+                shortDesc: 'Annule le pli'
+            },
+            elf: {
+                id: 'elf',
+                name: 'Elfe',
+                icon: '🏹',
+                cardType: TYPES.ARROW,
+                cardName: 'Flèche Dorée',
+                cardIcon: '🏹✨',
+                badgeClass: 'bg-emerald-600 text-white',
+                shortDesc: 'Remporte tout pli (bat Épée, perd vs Gourdin)'
+            },
+            human: {
+                id: 'human',
+                name: 'Humain',
+                icon: '⚔️',
+                cardType: TYPES.SWORD,
+                cardName: 'Épée du Jugement Dernier',
+                cardIcon: '⚔️⚖️',
+                badgeClass: 'bg-sky-600 text-white',
+                shortDesc: 'Gagne le pli ou drapeau (bat Gourdin, perd vs Flèche)'
+            },
+            orc: {
+                id: 'orc',
+                name: 'Orc',
+                icon: '🪓',
+                cardType: TYPES.CLUB,
+                cardName: 'Gourdin du Bourrin',
+                cardIcon: '🪵💥',
+                badgeClass: 'bg-red-700 text-white',
+                shortDesc: 'Gagne le pli (bat Flèche, perd vs Épée)'
+            }
+        };
+
+        const RACE_LIST = Object.values(RACES);
+
+        const CARD_STYLES = {
+            yellow: 'bg-yellow-400 text-black border-yellow-600',
+            green: 'bg-green-500 text-white border-green-800',
+            purple: 'bg-purple-600 text-white border-purple-800',
+            black: 'bg-slate-900 text-white border-slate-950',
+            escape: 'bg-gray-100 text-gray-700 border-gray-400',
+            hammer: 'bg-gradient-to-br from-amber-700 via-orange-900 to-slate-950 text-amber-200 border-amber-500',
+            arrow: 'bg-gradient-to-br from-emerald-500 via-teal-700 to-slate-900 text-yellow-200 border-emerald-300',
+            sword: 'bg-gradient-to-br from-sky-500 via-indigo-800 to-slate-950 text-white border-sky-300',
+            club: 'bg-gradient-to-br from-red-600 via-rose-900 to-slate-950 text-amber-100 border-red-400'
+        };
+
+        const ICONS = {
+            yellow: '🟨', green: '🟩', purple: '🟪', black: '⬛',
+            escape: '🏳️',
+            hammer: '🔨🔥',
+            arrow: '🏹✨',
+            sword: '⚔️⚖️',
+            club: '🪵💥'
+        };
+
+        const CARD_INFO = {
+            hammer: {
+                title: "Marteau de l'Enfer (Nain)",
+                icon: '🔨🔥',
+                badge: 'Carte Spéciale • Nain',
+                badgeClass: 'bg-amber-600 text-white',
+                rules: [
+                    "Annule complètement le pli : personne ne remporte le pli et aucun pli n'est comptabilisé pour ce tour.",
+                    "Si plusieurs cartes spéciales sont jouées, le Marteau de l'Enfer l'emporte en annulant le pli."
+                ]
+            },
+            arrow: {
+                title: 'Flèche Dorée (Elfe)',
+                icon: '🏹✨',
+                badge: 'Carte Spéciale • Elfe',
+                badgeClass: 'bg-emerald-600 text-white',
+                rules: [
+                    "Remporte n'importe quel pli (bat toutes les cartes de couleur et d'atout).",
+                    "Duel de cartes spéciales : bat l'Épée du Jugement Dernier, mais perd face au Gourdin du Bourrin.",
+                    "Est annulée si le Marteau de l'Enfer est joué dans le pli."
+                ]
+            },
+            sword: {
+                title: 'Épée du Jugement Dernier (Humain)',
+                icon: '⚔️⚖️',
+                badge: 'Carte Spéciale • Humain',
+                badgeClass: 'bg-sky-600 text-white',
+                rules: [
+                    "Au moment de la jouer, choisissez : mode Gagner le pli (⚔️) ou mode Drapeau / Fuite (🏳️).",
+                    "En mode Gagner : bat le Gourdin du Bourrin, mais perd face à la Flèche Dorée.",
+                    "En mode Drapeau : agit comme un drapeau blanc sans chercher à gagner le pli."
+                ]
+            },
+            club: {
+                title: 'Gourdin du Bourrin (Orc)',
+                icon: '🪵💥',
+                badge: 'Carte Spéciale • Orc',
+                badgeClass: 'bg-red-700 text-white',
+                rules: [
+                    "Gagne le pli face aux cartes classiques et d'atout.",
+                    "Duel de cartes spéciales : bat la Flèche Dorée, mais perd face à l'Épée du Jugement Dernier (en mode Gagner).",
+                    "Est annulé si le Marteau de l'Enfer est joué dans le pli."
+                ]
+            },
+            escape: {
+                title: 'Drapeau / Fuite',
+                icon: '🏳️',
+                badge: 'Carte Spéciale',
+                badgeClass: 'bg-gray-200 text-gray-800',
+                rules: [
+                    "Ne gagne pas le pli normalement, sauf si tous les joueurs posent un Drapeau (le premier joueur prend alors le pli).",
+                    "Peut être jouée à tout moment, même si vous avez la couleur demandée."
+                ]
+            },
+            black: {
+                title: 'Atout Noir',
+                icon: '⬛',
+                badge: 'Couleur Maîtresse',
+                badgeClass: 'bg-slate-950 text-white border border-slate-600',
+                rules: [
+                    "Couleur d'atout : un 1 Noir bat un 13 Jaune, Vert ou Violet.",
+                    "Obligation de fournir du Noir si demandé, ou de couper avec si vous n'avez pas la couleur demandée."
+                ]
+            },
+            yellow: {
+                title: 'Carte Jaune',
+                icon: '🟨',
+                badge: 'Couleur Standard',
+                badgeClass: 'bg-yellow-400 text-black',
+                rules: [
+                    "Valeurs de 1 à 13. La valeur la plus haute de la couleur demandée l'emporte.",
+                    "Fournissez la couleur demandée si vous en avez en main (cartes spéciales jouables à tout moment)."
+                ]
+            },
+            green: {
+                title: 'Carte Verte',
+                icon: '🟩',
+                badge: 'Couleur Standard',
+                badgeClass: 'bg-green-500 text-white',
+                rules: [
+                    "Valeurs de 1 à 13. La valeur la plus haute de la couleur demandée l'emporte.",
+                    "Fournissez la couleur demandée si vous en avez en main (cartes spéciales jouables à tout moment)."
+                ]
+            },
+            purple: {
+                title: 'Carte Violette',
+                icon: '🟪',
+                badge: 'Couleur Standard',
+                badgeClass: 'bg-purple-600 text-white',
+                rules: [
+                    "Valeurs de 1 à 13. La valeur la plus haute de la couleur demandée l'emporte.",
+                    "Fournissez la couleur demandée si vous en avez en main (cartes spéciales jouables à tout moment)."
+                ]
+            }
+        };
+
+        const AI_PROFILES = [
+            { name: 'Thorgar', race: 'dwarf' },
+            { name: 'Sylvaëlle', race: 'elf' },
+            { name: 'Aldric', race: 'human' },
+            { name: 'Grommash', race: 'orc' },
+            { name: 'Brynja', race: 'dwarf' },
+            { name: 'Lyraël', race: 'elf' }
+        ];
+
+        const STARTING_GOLD = 20;
+
+        // --- ETAT GLOBAL DU JEU ---
+        let state = {
+            phase: 'SETUP',
+            selectedRaceId: 'dwarf',
+            players: [],
+            round: 1,
+            cardsToDeal: 0,
+            leadPlayerIdx: 0,
+            currentTurnIdx: 0,
+            trick: [],
+            ledSuit: null,
+            tricksPlayed: 0,
+            lastTrickOutcome: null,
+            roundBannerMsg: '',
+            pendingSwordCard: null,
+            inspectedCardKey: null,
+            leaderboard: [],
+            isLeaderboardLoading: false
+        };
+
+        let nextCardId = 1;
+        let timers = [];
+        let pressTimer = null;
+        let isLongPressTriggered = false;
+
+        // --- UTILITAIRES ---
+        const clearAllTimers = () => { timers.forEach(clearTimeout); timers = []; };
+        const safeTimeout = (cb, delay) => { const t = setTimeout(cb, delay); timers.push(t); return t; };
+
+        const createRaceCard = (raceId) => {
+            const raceObj = RACES[raceId] || RACES.dwarf;
+            return {
+                id: nextCardId++,
+                type: raceObj.cardType,
+                ownerRace: raceId,
+                isRaceSignature: true
+            };
+        };
+
+        const generateStandardDeck = () => {
+            let deck = [];
+            Object.values(SUITS).forEach(suit => {
+                for (let i = 1; i <= 13; i++) {
+                    deck.push({ id: nextCardId++, type: TYPES.NUMBER, suit, value: i });
+                }
+            });
+            for (let i = 0; i < 6; i++) {
+                deck.push({ id: nextCardId++, type: TYPES.ESCAPE });
+            }
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            return deck;
+        };
+
+        const sortPlayerHand = (hand) => {
+            hand.sort((a, b) => {
+                if (a.isRaceSignature && !b.isRaceSignature) return -1;
+                if (!a.isRaceSignature && b.isRaceSignature) return 1;
+                if (a.type === TYPES.NUMBER && b.type === TYPES.NUMBER) {
+                    if (a.suit === SUITS.BLACK && b.suit !== SUITS.BLACK) return -1;
+                    if (b.suit === SUITS.BLACK && a.suit !== SUITS.BLACK) return 1;
+                    if (a.suit !== b.suit) return a.suit.localeCompare(b.suit);
+                    return a.value - b.value;
+                }
+                if (a.type === TYPES.NUMBER) return -1;
+                if (b.type === TYPES.NUMBER) return 1;
+                return a.type.localeCompare(b.type);
+            });
+        };
+
+        const getValidCards = (hand, ledSuit) => {
+            if (!ledSuit) return hand;
+            const hasLedSuit = hand.some(c => c.type === TYPES.NUMBER && c.suit === ledSuit);
+            if (!hasLedSuit) return hand;
+            return hand.filter(c => c.type !== TYPES.NUMBER || c.suit === ledSuit);
+        };
+
+        // --- GESTION APPUI LONG ---
+        window.startCardPress = (styleKey) => {
+            isLongPressTriggered = false;
+            clearTimeout(pressTimer);
+            pressTimer = setTimeout(() => {
+                isLongPressTriggered = true;
+                state.inspectedCardKey = styleKey;
+                if (navigator.vibrate) navigator.vibrate(40);
+                render();
+            }, 420);
+        };
+
+        window.cancelCardPress = () => {
+            clearTimeout(pressTimer);
+        };
+
+        window.endCardPress = (cardId, isPlayable) => {
+            clearTimeout(pressTimer);
+            if (isLongPressTriggered) {
+                isLongPressTriggered = false;
+                return;
+            }
+            if (isPlayable && cardId !== null) {
+                window.handleCardClick(cardId);
+            }
+        };
+
+        window.closeCardInfo = () => {
+            state.inspectedCardKey = null;
+            render();
+        };
+
+        window.selectRace = (raceId) => {
+            state.selectedRaceId = raceId;
+            render();
+        };
+
+        // --- LOGIQUE METIER ---
+        const dispatch = (action, payload) => {
+            switch (action) {
+                case 'START_GAME': {
+                    clearAllTimers();
+                    nextCardId = 1;
+                    const numAIs = payload;
+                    const humanRace = state.selectedRaceId || 'dwarf';
+                    state.players = [{
+                        id: 0,
+                        name: 'Vous',
+                        race: humanRace,
+                        isHuman: true,
+                        gold: STARTING_GOLD,
+                        hand: [],
+                        bidTricks: null,
+                        sideBetType: null,
+                        sideBetAmount: null,
+                        tricks: 0,
+                        roundGoldDelta: 0
+                    }];
+
+                    for (let i = 0; i < numAIs; i++) {
+                        const prof = AI_PROFILES[i % AI_PROFILES.length];
+                        state.players.push({
+                            id: i + 1,
+                            name: prof.name,
+                            race: prof.race,
+                            isHuman: false,
+                            gold: STARTING_GOLD,
+                            hand: [],
+                            bidTricks: null,
+                            sideBetType: null,
+                            sideBetAmount: null,
+                            tricks: 0,
+                            roundGoldDelta: 0
+                        });
+                    }
+
+                    state.round = 1;
+                    state.leadPlayerIdx = Math.floor(Math.random() * state.players.length);
+                    hasSavedScore = false;
+                    dispatch('START_ROUND');
+                    break;
+                }
+
+                case 'START_ROUND': {
+                    clearAllTimers();
+                    state.trick = [];
+                    state.ledSuit = null;
+                    state.tricksPlayed = 0;
+                    state.lastTrickOutcome = null;
+                    state.inspectedCardKey = null;
+                    state.pendingSwordCard = null;
+
+                    const deck = generateStandardDeck();
+                    // Tour 1 : 1 carte normale + 1 carte race ; Tour 2 : 2 cartes normales + 1 carte race ; etc.
+                    const normalCardsCount = Math.min(state.round, Math.floor((deck.length - state.players.length) / state.players.length));
+                    state.cardsToDeal = 1 + normalCardsCount;
+
+                    state.players.forEach(p => {
+                        p.hand = [createRaceCard(p.race)];
+                        p.bidTricks = null;
+                        p.sideBetType = null;
+                        p.sideBetAmount = null;
+                        p.tricks = 0;
+                        p.roundGoldDelta = 0;
+
+                        for (let i = 0; i < normalCardsCount; i++) {
+                            if (deck.length > 0) p.hand.push(deck.pop());
+                        }
+                    });
+
+                    sortPlayerHand(state.players[0].hand);
+
+                    const leader = state.players[state.leadPlayerIdx];
+                    state.phase = 'ROUND_START_BANNER';
+                    state.roundBannerMsg = leader.isHuman
+                        ? "Vous avez la main ! Pariez vos pièces d'or sur le nombre de plis que vous allez faire."
+                        : `${leader.name} (${RACES[leader.race].name}) a la main et va annoncer son pari de plis !`;
+
+                    render();
+                    safeTimeout(() => {
+                        dispatch('BEGIN_BETS');
+                    }, 1500);
+                    break;
+                }
+
+                case 'BEGIN_BETS': {
+                    const leader = state.players[state.leadPlayerIdx];
+
+                    // Si le leader est une IA, elle annonce d'abord son pari (nombre de plis visés + mise d'or)
+                    if (!leader.isHuman && leader.bidTricks === null) {
+                        let estTricks = 0;
+                        leader.hand.forEach(c => {
+                            if ([TYPES.ARROW, TYPES.SWORD, TYPES.CLUB].includes(c.type)) estTricks += 0.9;
+                            if (c.type === TYPES.NUMBER && c.suit === SUITS.BLACK && c.value >= 9) estTricks += 0.6;
+                        });
+                        const targetTricks = Math.max(0, Math.min(Math.round(estTricks), state.cardsToDeal));
+                        const maxWager = Math.max(1, Math.min(leader.gold, Math.max(2, state.round)));
+                        const wager = Math.min(leader.gold, Math.max(1, Math.floor(Math.random() * maxWager) + 1));
+                        leader.bidTricks = targetTricks;
+                        leader.sideBetAmount = wager;
+                    }
+
+                    // Les autres IA choisissent si le leader va faire exactement le nombre de plis annoncé ('WIN') ou non ('LOSS')
+                    state.players.forEach(p => {
+                        if (p.isHuman || p.id === state.leadPlayerIdx) return;
+                        if (p.sideBetType === null) {
+                            const leaderTarget = leader.bidTricks ?? 0;
+                            const plausible = leaderTarget <= Math.max(1, Math.ceil(state.cardsToDeal * 0.75));
+                            const choice = plausible
+                                ? (Math.random() < 0.65 ? 'WIN' : 'LOSS')
+                                : (Math.random() < 0.65 ? 'LOSS' : 'WIN');
+                            const maxWager = Math.max(1, Math.min(p.gold, Math.max(2, state.round)));
+                            const wager = Math.min(p.gold, Math.max(1, Math.floor(Math.random() * maxWager) + 1));
+                            p.sideBetType = choice;
+                            p.sideBetAmount = wager;
+                        }
+                    });
+
+                    // Si l'humain n'a pas encore parié, ouvrir la modale de pari (en affichant toujours l'annonce du pari du leader si l'humain n'a pas la main)
+                    if (state.players[0].isHuman) {
+                        const humanHasBet = (state.leadPlayerIdx === 0)
+                            ? (state.players[0].bidTricks !== null && state.players[0].sideBetAmount !== null)
+                            : (state.players[0].sideBetType !== null && state.players[0].sideBetAmount !== null);
+
+                        if (!humanHasBet) {
+                            state.phase = 'BIDDING';
+                            render();
+                            return;
+                        }
+                    }
+
+                    state.phase = 'PLAYING';
+                    state.currentTurnIdx = state.leadPlayerIdx;
+                    render();
+                    triggerAITurn();
+                    break;
+                }
+
+                case 'SUBMIT_HUMAN_BET': {
+                    const human = state.players[0];
+                    const maxGold = Math.max(1, human.gold);
+                    let goldAmount = Math.max(1, Math.min(payload.goldAmount, maxGold));
+
+                    if (state.leadPlayerIdx === 0) {
+                        const bidTricks = Math.max(0, Math.min(payload.bidTricks, state.cardsToDeal));
+                        human.bidTricks = bidTricks;
+                        human.sideBetAmount = goldAmount;
+                        human.sideBetType = null;
+
+                        // Maintenant que l'humain (qui a la main) a annoncé son pari, les IA misent sur sa réussite ou son échec
+                        state.players.forEach(p => {
+                            if (p.isHuman || p.id === 0) return;
+                            const plausible = bidTricks <= Math.max(1, Math.ceil(state.cardsToDeal * 0.75));
+                            p.sideBetType = plausible
+                                ? (Math.random() < 0.65 ? 'WIN' : 'LOSS')
+                                : (Math.random() < 0.65 ? 'LOSS' : 'WIN');
+                            const aiMaxWager = Math.max(1, Math.min(p.gold, Math.max(2, state.round)));
+                            p.sideBetAmount = Math.min(p.gold, Math.max(1, Math.floor(Math.random() * aiMaxWager) + 1));
+                        });
+                    } else {
+                        human.sideBetType = payload.sideBetType;
+                        human.sideBetAmount = goldAmount;
+                        human.bidTricks = null;
+                    }
+
+                    state.phase = 'PLAYING';
+                    state.currentTurnIdx = state.leadPlayerIdx;
+                    render();
+                    triggerAITurn();
+                    break;
+                }
+
+                case 'PENDING_SWORD': {
+                    state.pendingSwordCard = payload;
+                    state.phase = 'SWORD_CHOICE';
+                    render();
+                    break;
+                }
+
+                case 'PLAY_CARD': {
+                    const { playerIdx, cardId, swordChoice } = payload;
+                    const player = state.players[playerIdx];
+                    const cardIdx = player.hand.findIndex(c => c.id === cardId);
+                    if (cardIdx === -1) return;
+
+                    const card = player.hand.splice(cardIdx, 1)[0];
+                    state.trick.push({ playerIdx, card, swordChoice: swordChoice || null });
+
+                    if (state.trick.length === 1 && card.type === TYPES.NUMBER) {
+                        state.ledSuit = card.suit;
+                    }
+
+                    if (state.trick.length === state.players.length) {
+                        state.phase = 'TRICK_END';
+                        render();
+                        safeTimeout(() => dispatch('RESOLVE_TRICK'), 1600);
+                    } else {
+                        state.currentTurnIdx = (state.currentTurnIdx + 1) % state.players.length;
+                        state.phase = 'PLAYING';
+                        render();
+                        triggerAITurn();
+                    }
+                    break;
+                }
+
+                case 'RESOLVE_TRICK': {
+                    // 1. Marteau de l'Enfer (Nain) : annule le pli
+                    const hammerPlay = state.trick.find(p => p.card.type === TYPES.HAMMER);
+                    if (hammerPlay) {
+                        const hammerOwner = state.players[hammerPlay.playerIdx].name;
+                        state.lastTrickOutcome = {
+                            type: 'CANCELLED',
+                            winnerName: null,
+                            reason: `Marteau de l'Enfer (${hammerOwner}) : pli annulé !`
+                        };
+                        state.trick = [];
+                        state.ledSuit = null;
+                        state.currentTurnIdx = (state.currentTurnIdx + 1) % state.players.length;
+
+                        if (state.players[0].hand.length === 0) {
+                            dispatch('CALCULATE_SCORES');
+                        } else {
+                            state.phase = 'PLAYING';
+                            render();
+                            triggerAITurn();
+                        }
+                        break;
+                    }
+
+                    // 2. Cartes spéciales actives
+                    const arrows = state.trick.filter(p => p.card.type === TYPES.ARROW);
+                    const clubs = state.trick.filter(p => p.card.type === TYPES.CLUB);
+                    const swordsWin = state.trick.filter(p => p.card.type === TYPES.SWORD && p.swordChoice === 'WIN');
+
+                    let winnerPlay = null;
+                    let reason = '';
+
+                    const hasArrow = arrows.length > 0;
+                    const hasClub = clubs.length > 0;
+                    const hasSwordWin = swordsWin.length > 0;
+
+                    if (hasArrow || hasClub || hasSwordWin) {
+                        if (hasArrow && hasSwordWin && !hasClub) {
+                            winnerPlay = arrows[0];
+                            reason = "Flèche Dorée bat l'Épée du Jugement Dernier";
+                        } else if (hasSwordWin && hasClub && !hasArrow) {
+                            winnerPlay = swordsWin[0];
+                            reason = "Épée du Jugement Dernier bat le Gourdin";
+                        } else if (hasClub && hasArrow && !hasSwordWin) {
+                            winnerPlay = clubs[0];
+                            reason = "Gourdin du Bourrin bat la Flèche Dorée";
+                        } else if (hasArrow && hasClub && hasSwordWin) {
+                            const specialPlays = state.trick.filter(p =>
+                                p.card.type === TYPES.ARROW ||
+                                p.card.type === TYPES.CLUB ||
+                                (p.card.type === TYPES.SWORD && p.swordChoice === 'WIN')
+                            );
+                            winnerPlay = specialPlays[specialPlays.length - 1];
+                            reason = "Choc des cartes spéciales : dernière carte décisive";
+                        } else if (hasArrow) {
+                            winnerPlay = arrows[0];
+                            reason = "Flèche Dorée remporte le pli";
+                        } else if (hasClub) {
+                            winnerPlay = clubs[0];
+                            reason = "Gourdin du Bourrin remporte le pli";
+                        } else if (hasSwordWin) {
+                            winnerPlay = swordsWin[0];
+                            reason = "Épée du Jugement Dernier remporte le pli";
+                        }
+                    } else {
+                        // 3. Cartes numérotées
+                        let bestNum = null;
+                        state.trick.forEach(play => {
+                            if (play.card.type === TYPES.NUMBER) {
+                                if (!bestNum) {
+                                    bestNum = play;
+                                } else {
+                                    if (play.card.suit === SUITS.BLACK && bestNum.card.suit !== SUITS.BLACK) {
+                                        bestNum = play;
+                                    } else if (play.card.suit === bestNum.card.suit && play.card.value > bestNum.card.value) {
+                                        bestNum = play;
+                                    } else if (bestNum.card.suit !== SUITS.BLACK && play.card.suit === state.ledSuit && bestNum.card.suit !== state.ledSuit) {
+                                        bestNum = play;
+                                    }
+                                }
+                            }
+                        });
+                        winnerPlay = bestNum || state.trick[0];
+                        reason = bestNum
+                            ? `Carte la plus forte (${bestNum.card.value} ${ICONS[bestNum.card.suit]})`
+                            : "Drapeau / Fuite : premier joueur";
+                    }
+
+                    const winnerIdx = winnerPlay.playerIdx;
+                    state.players[winnerIdx].tricks += 1;
+                    state.lastTrickOutcome = {
+                        type: 'WINNER',
+                        winnerName: state.players[winnerIdx].name,
+                        reason
+                    };
+
+                    state.tricksPlayed += 1;
+                    state.trick = [];
+                    state.ledSuit = null;
+                    state.currentTurnIdx = winnerIdx;
+
+                    if (state.players[0].hand.length === 0) {
+                        dispatch('CALCULATE_SCORES');
+                    } else {
+                        state.phase = 'PLAYING';
+                        render();
+                        triggerAITurn();
+                    }
+                    break;
+                }
+
+                case 'CALCULATE_SCORES': {
+                    const leader = state.players[state.leadPlayerIdx];
+                    const leaderSucceeded = (leader.bidTricks === leader.tricks);
+
+                    state.players.forEach(p => {
+                        let delta = 0;
+                        if (p.id === state.leadPlayerIdx) {
+                            const wager = p.sideBetAmount || 0;
+                            delta = leaderSucceeded ? wager : -wager;
+                        } else {
+                            const wager = p.sideBetAmount || 0;
+                            const betRight = (p.sideBetType === 'WIN' && leaderSucceeded) ||
+                                             (p.sideBetType === 'LOSS' && !leaderSucceeded);
+                            delta = betRight ? wager : -wager;
+                        }
+                        p.roundGoldDelta = delta;
+                        p.gold += delta;
+                    });
+
+                    state.phase = 'ROUND_END';
+                    render();
+                    break;
+                }
+
+                case 'NEXT_ROUND': {
+                    if (state.round >= 10) {
+                        state.phase = 'GAME_OVER';
+                        render();
+                        saveAndFetchHighscores();
+                    } else {
+                        state.round++;
+                        state.leadPlayerIdx = (state.leadPlayerIdx + 1) % state.players.length;
+                        dispatch('START_ROUND');
+                    }
+                    break;
+                }
+            }
+        };
+
+        const triggerAITurn = () => {
+            if (state.phase !== 'PLAYING' || state.players[state.currentTurnIdx].isHuman) return;
+
+            safeTimeout(() => {
+                if (state.phase !== 'PLAYING' || state.players[state.currentTurnIdx].isHuman) return;
+                const ai = state.players[state.currentTurnIdx];
+                const validCards = getValidCards(ai.hand, state.ledSuit);
+                if (validCards.length > 0) {
+                    const cardToPlay = validCards[Math.floor(Math.random() * validCards.length)];
+                    let swordChoice = null;
+                    if (cardToPlay.type === TYPES.SWORD) {
+                        swordChoice = (Math.random() < 0.75) ? 'WIN' : 'FLAG';
+                    }
+                    dispatch('PLAY_CARD', {
+                        playerIdx: state.currentTurnIdx,
+                        cardId: cardToPlay.id,
+                        swordChoice
+                    });
+                }
+            }, 800);
+        };
+
+        const saveAndFetchHighscores = async () => {
+            if (!currentUser || !db) return;
+            state.isLeaderboardLoading = true;
+            render();
+
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'taverne_joueurs_highscores');
+
+            if (!hasSavedScore) {
+                try {
+                    await addDoc(colRef, {
+                        name: `Joueur (${RACES[state.players[0].race].name})`,
+                        score: state.players[0].gold,
+                        timestamp: Date.now(),
+                        userId: currentUser.uid
+                    });
+                    hasSavedScore = true;
+                } catch (e) {
+                    console.error("Erreur save:", e);
+                }
+            }
+
+            try {
+                const snapshot = await getDocs(colRef);
+                const scores = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                scores.sort((a, b) => b.score - a.score);
+                state.leaderboard = scores.slice(0, 10);
+            } catch (e) {
+                console.error("Erreur fetch:", e);
+            }
+            state.isLeaderboardLoading = false;
+            render();
+        };
+
+        // --- EXPORT POUR LE HTML ---
+        window.handleAction = (action, payload) => dispatch(action, payload);
+
+        window.handleCardClick = (cardId) => {
+            if (state.phase !== 'PLAYING' || state.currentTurnIdx !== 0) return;
+            const validCards = getValidCards(state.players[0].hand, state.ledSuit);
+            const card = state.players[0].hand.find(c => c.id === cardId);
+            if (!validCards.includes(card)) return;
+
+            if (card.type === TYPES.SWORD) {
+                dispatch('PENDING_SWORD', card);
+            } else {
+                dispatch('PLAY_CARD', { playerIdx: 0, cardId: card.id, swordChoice: null });
+            }
+        };
+
+        window.submitHumanBetForm = () => {
+            const human = state.players[0];
+            const goldInput = document.getElementById('goldBetInput');
+            const maxGold = Math.max(1, human.gold);
+            let goldVal = goldInput ? parseInt(goldInput.value, 10) : 1;
+            if (isNaN(goldVal) || goldVal < 1) goldVal = 1;
+            if (goldVal > maxGold) goldVal = maxGold;
+
+            if (state.leadPlayerIdx === 0) {
+                const tricksSelect = document.getElementById('tricksBetSelect');
+                const tricksVal = tricksSelect ? parseInt(tricksSelect.value, 10) : 0;
+                dispatch('SUBMIT_HUMAN_BET', { bidTricks: tricksVal, goldAmount: goldVal });
+            } else {
+                const selectedSideEl = document.querySelector('input[name="sideBetChoice"]:checked');
+                const sideType = selectedSideEl ? selectedSideEl.value : 'WIN';
+                dispatch('SUBMIT_HUMAN_BET', { sideBetType: sideType, goldAmount: goldVal });
+            }
+        };
+
+        // --- RENDU UI ---
+        const renderCardHTML = (card, isPlayable = false, isBidding = false, isOnTable = false, swordChoice = null) => {
+            if (!card) return '';
+            const styleKey = card.type === TYPES.NUMBER ? card.suit : card.type;
+            const classes = CARD_STYLES[styleKey] || CARD_STYLES.black;
+
+            let content = "";
+            if (card.type === TYPES.NUMBER) {
+                content = `
+                    <div class="flex flex-col items-center justify-between h-full p-1 relative w-full">
+                        <span class="absolute top-1 left-1.5 text-xs sm:text-base font-black">${card.value}</span>
+                        <span class="text-2xl sm:text-3xl my-auto drop-shadow-md">${ICONS[card.suit]}</span>
+                        <span class="absolute bottom-1 right-1.5 text-xs sm:text-base font-black rotate-180">${card.value}</span>
+                    </div>`;
+            } else {
+                const modeBadge = (card.type === TYPES.SWORD && swordChoice)
+                    ? `<span class="text-[9px] font-black px-1.5 py-0.5 rounded mt-1 ${swordChoice === 'WIN' ? 'bg-amber-400 text-black' : 'bg-gray-200 text-black'}">${swordChoice === 'WIN' ? '⚔️ Pli' : '🏳️ Drapeau'}</span>`
+                    : (card.isRaceSignature ? `<span class="text-[8px] font-black uppercase px-1 rounded mt-0.5 bg-black/40 text-amber-200">Race</span>` : '');
+                content = `
+                    <div class="flex flex-col items-center justify-center h-full w-full px-0.5">
+                        <div class="text-xl sm:text-2xl drop-shadow-lg leading-none">${ICONS[card.type]}</div>
+                        ${modeBadge}
+                    </div>`;
+            }
+
+            let stateFx = "opacity-60 scale-95";
+            if (isPlayable) {
+                stateFx = "cursor-pointer hover:-translate-y-2 hover:shadow-[0_0_15px_rgba(255,215,0,0.8)] z-10";
+            } else if (isBidding || isOnTable) {
+                stateFx = "opacity-100 scale-100";
+            }
+
+            const cardIdArg = isPlayable ? card.id : 'null';
+            const pressHandlers = `
+                onpointerdown="window.startCardPress('${styleKey}')"
+                onpointerup="window.endCardPress(${cardIdArg}, ${isPlayable})"
+                onpointerleave="window.cancelCardPress()"
+                onpointercancel="window.cancelCardPress()"
+                oncontextmenu="event.preventDefault()"
+            `;
+
+            return `
+                <button type="button" ${pressHandlers} class="w-14 h-20 sm:w-20 sm:h-28 rounded-xl shadow-md border-2 flex-shrink-0 transition-all duration-200 ${classes} ${stateFx} relative select-none block p-0 m-0 outline-none appearance-none">
+                    <div class="pointer-events-none w-full h-full flex flex-col">
+                        ${content}
+                    </div>
+                </button>`;
+        };
+
+        const render = () => {
+            const appDiv = document.getElementById('app');
+
+            if (state.phase === 'SETUP') {
+                const chosenRace = RACES[state.selectedRaceId] || RACES.dwarf;
+                appDiv.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center p-4 overflow-y-auto custom-scrollbar">
+                        <h1 class="text-4xl sm:text-5xl tavern-font text-amber-400 mb-1 drop-shadow-[0_0_12px_rgba(251,191,36,0.75)] tracking-wider text-center">LA TAVERNE DES JOUEURS</h1>
+                        <p class="text-slate-400 mb-5 font-semibold text-xs sm:text-sm text-center">Choisissez votre personnage, votre carte spéciale de race et vos mises en or</p>
+
+                        <div class="bg-slate-800 p-4 sm:p-6 rounded-2xl shadow-2xl border-2 border-slate-700 w-full max-w-lg text-center space-y-5">
+                            <div>
+                                <h2 class="text-base sm:text-lg mb-3 font-bold text-amber-300">1. Choisissez votre personnage</h2>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                    ${RACE_LIST.map(r => {
+                                        const active = state.selectedRaceId === r.id;
+                                        return `
+                                            <button type="button" onclick="window.selectRace('${r.id}')" class="flex flex-col items-center p-2.5 rounded-xl border-2 transition-all ${active ? 'bg-amber-500/20 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.45)] scale-[1.02]' : 'bg-slate-900/70 border-slate-700 hover:border-slate-500'}">
+                                                <span class="text-2xl mb-1">${r.icon}</span>
+                                                <span class="text-sm font-black text-white">${r.name}</span>
+                                                <span class="text-[10px] text-amber-200/90 mt-1 leading-tight">${r.cardIcon} ${r.cardName}</span>
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                </div>
+                                <div class="mt-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-slate-300 text-left">
+                                    <span class="font-bold text-amber-400">${chosenRace.icon} ${chosenRace.name} — ${chosenRace.cardName} :</span> ${chosenRace.shortDesc} (présente à chaque manche).
+                                </div>
+                            </div>
+
+                            <div>
+                                <h2 class="text-base sm:text-lg mb-3 font-bold text-slate-200">2. Nombre d'adversaires (IA)</h2>
+                                <div class="flex flex-wrap justify-center gap-2.5">
+                                    ${[2,3,4,5,6].map(n => `
+                                        <button type="button" onclick="window.handleAction('START_GAME', ${n})" class="w-12 h-12 sm:w-14 sm:h-14 bg-slate-700 hover:bg-amber-400 hover:text-black font-bold text-lg sm:text-xl rounded-xl transition-all shadow-md active:scale-95">${n}</button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            const human = state.players[0];
+            const humanRace = RACES[human.race];
+            const leader = state.players[state.leadPlayerIdx];
+            const validHumanCards = state.phase === 'PLAYING' && state.currentTurnIdx === 0 ? getValidCards(human.hand, state.ledSuit) : [];
+            const inspectedInfo = state.inspectedCardKey ? CARD_INFO[state.inspectedCardKey] : null;
+            const maxHumanGoldBet = Math.max(1, human.gold);
+
+            let statusBannerText = '';
+            if (state.lastTrickOutcome) {
+                statusBannerText = state.lastTrickOutcome.type === 'CANCELLED'
+                    ? state.lastTrickOutcome.reason
+                    : `${state.lastTrickOutcome.winnerName} remporte le pli (${state.lastTrickOutcome.reason})`;
+            }
+
+            const leaderAnnouncementText = (leader.bidTricks !== null)
+                ? `${leader.name} (${RACES[leader.race].name}) a annoncé vouloir faire ${leader.bidTricks} pli${leader.bidTricks > 1 ? 's' : ''} (mise : 🪙${leader.sideBetAmount})`
+                : `Main : ${leader.name} (${RACES[leader.race].name})`;
+
+            let html = `
+                <!-- HEADER -->
+                <div class="flex justify-between items-center px-3 sm:px-4 py-2 bg-slate-950 border-b-2 border-slate-800 text-xs sm:text-sm z-10 shrink-0 shadow-md gap-2">
+                    <div class="font-black text-amber-400 tracking-wider text-sm sm:text-lg tavern-font truncate">La Taverne • Manche ${state.round}/10</div>
+                    ${statusBannerText
+                        ? `<div class="text-cyan-300 animate-fade font-bold text-[11px] sm:text-xs truncate max-w-[55%]">${statusBannerText}</div>`
+                        : `<div class="text-amber-200/90 font-semibold text-[11px] sm:text-xs truncate max-w-[58%]">${leaderAnnouncementText}</div>`
+                    }
+                </div>
+
+                <!-- ZONE IA (Haut) -->
+                <div class="flex justify-center gap-2 p-2 bg-slate-900 overflow-x-auto shrink-0 shadow-inner hide-scrollbar border-b border-slate-800">
+                    ${state.players.slice(1).map(ai => {
+                        const aiRace = RACES[ai.race];
+                        const isLeader = state.leadPlayerIdx === ai.id;
+                        const isTurn = state.currentTurnIdx === ai.id && ['PLAYING', 'SWORD_CHOICE', 'TRICK_END'].includes(state.phase);
+                        const betBadge = isLeader
+                            ? (ai.bidTricks !== null ? `🎯 Annonce: ${ai.bidTricks} pli${ai.bidTricks > 1 ? 's' : ''} • 🪙${ai.sideBetAmount}` : '🪙?')
+                            : (ai.sideBetType ? `Mise ${ai.sideBetType === 'WIN' ? 'Réussite (=' : 'Échec (≠'}${leader.bidTricks ?? '?'}) 🪙${ai.sideBetAmount}` : '🪙?');
+
+                        return `
+                            <div class="flex flex-col items-center p-1.5 sm:p-2 rounded-xl min-w-[88px] transition-colors ${isTurn ? 'bg-amber-600/25 border-2 border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.45)]' : 'bg-slate-800 border-2 border-slate-700'}">
+                                <div class="flex items-center gap-1">
+                                    <span class="text-xs">${aiRace.icon}</span>
+                                    <span class="text-xs font-bold text-slate-200 truncate max-w-[68px]">${ai.name}</span>
+                                </div>
+                                <span class="text-[10px] text-slate-400">${aiRace.name}</span>
+                                ${isLeader ? `<span class="text-[9px] bg-amber-400 text-black px-1.5 py-0.2 rounded mt-0.5 font-black">A LA MAIN</span>` : ''}
+                                <div class="text-[10px] text-amber-300 font-bold mt-0.5">🪙 ${ai.gold} or</div>
+                                <div class="text-[10px] text-cyan-200 font-semibold truncate max-w-[105px]">${betBadge}</div>
+                                <div class="text-[11px] text-green-400 font-bold">Plis: ${ai.tricks}</div>
+                                <div class="text-[10px] text-slate-500">${ai.hand.length} 🎴</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+
+                <!-- ZONE DE TABLE (Milieu) -->
+                <div class="flex-1 min-h-0 relative flex items-center justify-center bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-700 to-slate-900 overflow-hidden">
+
+                    <!-- Bandeau d'annonce du pari de celui qui a la main -->
+                    <div class="absolute top-2 left-3 right-3 sm:right-auto z-10 bg-slate-950/90 border border-amber-400/60 rounded-lg px-3 py-1.5 text-[11px] sm:text-xs text-slate-100 shadow">
+                        <span class="text-amber-400 font-black">🎯 Pari de la main :</span>
+                        ${leader.bidTricks !== null
+                            ? `<strong>${leader.name}</strong> vise <strong class="text-cyan-300">${leader.bidTricks} pli${leader.bidTricks > 1 ? 's' : ''}</strong> (mise : <strong class="text-amber-300">🪙${leader.sideBetAmount}</strong>)`
+                            : `<strong>${leader.name}</strong> a la main`
+                        }
+                    </div>
+
+                    <!-- Cartes jouées -->
+                    ${state.trick.map((play, idx) => {
+                        const angle = (idx * (360 / state.players.length)) * (Math.PI / 180);
+                        const radius = window.innerWidth < 400 ? 60 : 105;
+                        return `
+                            <div class="absolute transition-all duration-300 z-10 animate-fade" style="transform: translate(${Math.cos(angle) * radius}px, ${Math.sin(angle) * radius}px)">
+                                <div class="text-[10px] text-center bg-black/80 text-white rounded px-1 mb-1 font-bold truncate w-full shadow-sm">${state.players[play.playerIdx].name}</div>
+                                ${renderCardHTML(play.card, false, false, true, play.swordChoice)}
+                            </div>
+                        `;
+                    }).join('')}
+
+                    <!-- BANNIERE DEBUT DE MANCHE -->
+                    ${state.phase === 'ROUND_START_BANNER' ? `
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-20 p-4">
+                            <div class="bg-slate-900/95 px-6 py-4 rounded-2xl border-2 border-amber-400 shadow-2xl text-center max-w-sm animate-pop">
+                                <div class="text-xs uppercase tracking-wider text-amber-400 font-black mb-1">Manche ${state.round}</div>
+                                <p class="text-sm font-bold text-white">${state.roundBannerMsg}</p>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- MODAL PARIS EN PIECES D'OR -->
+                    ${state.phase === 'BIDDING' ? `
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-20 p-4">
+                            <div class="pointer-events-auto bg-slate-900/95 p-5 rounded-2xl border-2 border-amber-400 shadow-[0_0_30px_rgba(0,0,0,0.85)] text-center max-w-sm w-full animate-pop">
+                                <h2 class="text-xl sm:text-2xl font-black text-amber-400 mb-1 tavern-font tracking-wider">Paris en Pièces d'Or</h2>
+                                ${state.leadPlayerIdx === 0 ? `
+                                    <p class="text-xs text-slate-300 mb-3">Vous avez la <strong>MAIN</strong> : annoncez le nombre de plis que vous allez faire et misez vos pièces d'or.</p>
+                                    <div class="space-y-3 text-left mb-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-300 mb-1">Nombre de plis annoncés (0 à ${human.hand.length})</label>
+                                            <select id="tricksBetSelect" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-white font-bold">
+                                                ${[...Array(human.hand.length + 1)].map((_, i) => `<option value="${i}">${i} pli${i > 1 ? 's' : ''}</option>`).join('')}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-amber-300 mb-1">Pièces d'or à miser (max ${maxHumanGoldBet} 🪙)</label>
+                                            <input id="goldBetInput" type="number" min="1" max="${maxHumanGoldBet}" value="${Math.min(2, maxHumanGoldBet)}" class="w-full bg-slate-800 border border-amber-500/60 rounded-xl px-3 py-2 text-amber-300 font-black">
+                                        </div>
+                                    </div>
+                                ` : `
+                                    <div class="bg-amber-500/15 border border-amber-400/70 rounded-xl p-3 mb-3 text-left">
+                                        <div class="text-[11px] uppercase tracking-wider font-black text-amber-300">Pari annoncé par celui qui a la main</div>
+                                        <p class="text-sm font-black text-white mt-0.5">
+                                            ${RACES[leader.race].icon} ${leader.name} (${RACES[leader.race].name}) a parié <span class="text-cyan-300 underline">${leader.bidTricks} pli${leader.bidTricks > 1 ? 's' : ''}</span> <span class="text-xs font-semibold text-amber-200">(mise : 🪙${leader.sideBetAmount})</span>.
+                                        </p>
+                                    </div>
+                                    <p class="text-xs text-slate-300 mb-3">Misez des pièces d'or : fera-t-il exactement <strong>${leader.bidTricks} pli${leader.bidTricks > 1 ? 's' : ''}</strong> (victoire de son pari) ou non (défaite) ?</p>
+                                    <div class="space-y-3 text-left mb-4">
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <label class="flex items-center justify-center gap-1.5 bg-slate-800 border border-slate-600 rounded-xl p-2.5 cursor-pointer text-xs font-bold">
+                                                <input type="radio" name="sideBetChoice" value="WIN" checked class="accent-amber-400">
+                                                <span>📈 Victoire (${leader.bidTricks} plis)</span>
+                                            </label>
+                                            <label class="flex items-center justify-center gap-1.5 bg-slate-800 border border-slate-600 rounded-xl p-2.5 cursor-pointer text-xs font-bold">
+                                                <input type="radio" name="sideBetChoice" value="LOSS" class="accent-amber-400">
+                                                <span>📉 Défaite (≠ ${leader.bidTricks})</span>
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-amber-300 mb-1">Pièces d'or à miser (max ${maxHumanGoldBet} 🪙)</label>
+                                            <input id="goldBetInput" type="number" min="1" max="${maxHumanGoldBet}" value="${Math.min(2, maxHumanGoldBet)}" class="w-full bg-slate-800 border border-amber-500/60 rounded-xl px-3 py-2 text-amber-300 font-black">
+                                        </div>
+                                    </div>
+                                `}
+                                <button type="button" onclick="window.submitHumanBetForm()" class="w-full bg-amber-400 hover:bg-amber-300 text-black font-black py-3 rounded-xl shadow-lg transition-transform active:scale-95">
+                                    Valider la mise
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- MODAL CHOIX EPEE DU JUGEMENT DERNIER (HUMAIN) -->
+                    ${state.phase === 'SWORD_CHOICE' ? `
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-30 p-4">
+                            <div class="pointer-events-auto bg-slate-900/95 p-5 rounded-2xl border-2 border-sky-400 shadow-2xl text-center max-w-xs w-full animate-pop">
+                                <h2 class="text-lg font-black mb-1 text-sky-300">⚔️⚖️ Épée du Jugement Dernier</h2>
+                                <p class="text-xs text-slate-300 mb-4">Choisissez l'usage de votre carte pour ce pli :</p>
+                                <div class="flex flex-col gap-2.5">
+                                    <button type="button" onclick="window.handleAction('PLAY_CARD', {playerIdx: 0, cardId: ${state.pendingSwordCard?.id}, swordChoice: 'WIN'})" class="px-4 py-3 bg-sky-600 hover:bg-sky-500 text-white font-black rounded-xl shadow-md">⚔️ Gagner le pli (bat Gourdin, perd vs Flèche)</button>
+                                    <button type="button" onclick="window.handleAction('PLAY_CARD', {playerIdx: 0, cardId: ${state.pendingSwordCard?.id}, swordChoice: 'FLAG'})" class="px-4 py-3 bg-gray-200 hover:bg-white text-black font-black rounded-xl shadow-md">🏳️ Équivalent Drapeau</button>
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- ZONE DU JOUEUR (Bas) -->
+                <div class="bg-slate-950 pt-2 px-2 pb-4 sm:pb-3 flex flex-col border-t-2 border-slate-800 shrink-0 z-10 shadow-[0_-5px_15px_rgba(0,0,0,0.5)] w-full" style="padding-bottom: max(1rem, env(safe-area-inset-bottom));">
+                    <div class="flex justify-between items-center mb-1.5 px-2 gap-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="text-xs sm:text-sm font-black text-amber-400 flex items-center gap-1 truncate">
+                                <span>${humanRace.icon}</span>
+                                <span>VOUS (${humanRace.name})</span>
+                                ${state.leadPlayerIdx === 0 ? `<span class="text-[9px] bg-amber-400 text-black px-1.5 py-0.5 rounded font-black">MAIN</span>` : ''}
+                            </div>
+                            <div class="text-xs text-amber-300 font-black shrink-0">🪙 ${human.gold}</div>
+                        </div>
+                        <div class="text-center shrink-0">
+                            ${state.phase === 'PLAYING' && state.currentTurnIdx === 0 ? `<span class="bg-amber-400 text-black text-xs font-black px-3 py-0.5 rounded-full animate-pulse shadow-md">À vous !</span>` : ''}
+                            ${state.phase === 'BIDDING' ? `<span class="text-amber-300 text-xs font-bold animate-pulse">Mise en or 👆</span>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2 text-right shrink-0">
+                            <div class="text-[11px] text-slate-300 font-semibold">
+                                ${state.leadPlayerIdx === 0
+                                    ? (human.bidTricks !== null ? `Annonce: <strong class="text-white">${human.bidTricks}</strong> (🪙${human.sideBetAmount})` : 'Mise: -')
+                                    : (human.sideBetType ? `<strong class="text-amber-300">${human.sideBetType === 'WIN' ? 'Victoire' : 'Défaite'}</strong> (🪙${human.sideBetAmount})` : 'Mise: -')
+                                }
+                            </div>
+                            <div class="text-xs text-green-400 font-bold">Plis: ${human.tricks}</div>
+                        </div>
+                    </div>
+                    <!-- Main du joueur -->
+                    <div class="flex gap-2 overflow-x-auto items-center py-1 px-2 hide-scrollbar min-h-[88px] sm:min-h-[120px] justify-start sm:justify-center">
+                        ${human.hand.map(card => {
+                            const isPlayable = (state.phase === 'PLAYING' && state.currentTurnIdx === 0) ? !!validHumanCards.find(c => c.id === card.id) : false;
+                            const isBidding = state.phase === 'BIDDING';
+                            return renderCardHTML(card, isPlayable, isBidding, false);
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- MODAL INFO POUVOIR CARTE (APPUI LONG) -->
+                ${inspectedInfo ? `
+                    <div onclick="window.closeCardInfo()" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade">
+                        <div onclick="event.stopPropagation()" class="bg-slate-800 border-2 border-amber-400 rounded-2xl p-5 max-w-sm w-full shadow-[0_0_30px_rgba(251,191,36,0.4)] animate-pop">
+                            <div class="flex items-center gap-3 mb-3 border-b border-slate-700 pb-3">
+                                <div class="text-3xl bg-slate-900 w-14 h-14 rounded-xl flex items-center justify-center border border-slate-700 shadow-inner">
+                                    ${inspectedInfo.icon}
+                                </div>
+                                <div>
+                                    <span class="text-[10px] uppercase tracking-wider font-black px-2 py-0.5 rounded ${inspectedInfo.badgeClass}">${inspectedInfo.badge}</span>
+                                    <h3 class="text-lg font-black text-white mt-1">${inspectedInfo.title}</h3>
+                                </div>
+                            </div>
+                            <ul class="space-y-2 text-xs sm:text-sm text-slate-200 mb-5">
+                                ${inspectedInfo.rules.map(rule => `
+                                    <li class="flex items-start gap-2">
+                                        <span class="text-amber-400 font-bold mt-0.5">•</span>
+                                        <span>${rule}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                            <button type="button" onclick="window.closeCardInfo()" class="w-full bg-amber-400 hover:bg-amber-300 text-black font-black py-3 rounded-xl shadow-md transition-transform active:scale-95">
+                                Compris
+                            </button>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <!-- OVERLAY PLEIN ECRAN : FIN DE MANCHE -->
+                ${state.phase === 'ROUND_END' ? `
+                    <div class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+                        <div class="bg-slate-800 p-5 rounded-2xl w-full max-w-sm border-2 border-amber-500 shadow-[0_0_25px_rgba(245,158,11,0.5)] animate-pop flex flex-col max-h-[90dvh]">
+                            <h2 class="text-2xl sm:text-3xl font-black text-center text-amber-400 mb-1 tavern-font tracking-wider shrink-0">Bourse - Manche ${state.round}</h2>
+                            <p class="text-xs text-center text-slate-300 mb-3">
+                                Main : <strong>${leader.name}</strong> (annoncé : <strong>${leader.bidTricks}</strong>, fait : <strong>${leader.tricks}</strong>)
+                            </p>
+                            <div class="flex flex-col gap-2 mb-5 overflow-y-auto pr-1 custom-scrollbar flex-1">
+                                ${[...state.players].sort((a,b) => b.gold - a.gold).map(p => {
+                                    const deltaStr = p.roundGoldDelta >= 0 ? `+${p.roundGoldDelta}` : `${p.roundGoldDelta}`;
+                                    return `
+                                        <div class="flex justify-between items-center p-2.5 rounded-xl ${p.isHuman ? 'bg-amber-900/40 border border-amber-400' : 'bg-slate-700/50 border border-slate-600'}">
+                                            <div class="truncate w-5/12">
+                                                <div class="font-bold text-sm truncate">${RACES[p.race].icon} ${p.name}</div>
+                                                <div class="text-[10px] text-slate-400">${p.id === state.leadPlayerIdx ? `Main (${p.tricks}/${p.bidTricks} plis)` : `Pari: ${p.sideBetType === 'WIN' ? 'Victoire' : 'Défaite'}`}</div>
+                                            </div>
+                                            <div class="text-xs font-black w-3/12 text-center ${p.roundGoldDelta >= 0 ? 'text-green-400' : 'text-red-400'}">${deltaStr} 🪙</div>
+                                            <div class="font-black w-4/12 text-right text-base text-amber-300">${p.gold} 🪙</div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                            <button type="button" onclick="window.handleAction('NEXT_ROUND')" class="w-full bg-amber-400 hover:bg-amber-300 text-black font-black text-lg py-3.5 rounded-xl shadow-lg transition-transform active:scale-95 shrink-0">
+                                ${state.round === 10 ? 'Voir le Classement Final' : 'Manche Suivante'}
+                            </button>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <!-- OVERLAY PLEIN ECRAN : FIN DE PARTIE & LEADERBOARD -->
+                ${state.phase === 'GAME_OVER' ? `
+                    <div class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center p-4 overflow-y-auto custom-scrollbar pb-10">
+                        <h1 class="text-4xl font-black text-amber-400 mt-4 mb-6 drop-shadow-[0_0_15px_rgba(251,191,36,0.9)] text-center tavern-font tracking-wider">FIN DE PARTIE</h1>
+                        <div class="w-full max-w-md flex flex-col gap-6 animate-fade">
+                            <!-- Classement Final Local -->
+                            <div class="bg-slate-800 p-4 rounded-2xl border-2 border-amber-500 shadow-2xl">
+                                <h2 class="text-xl text-amber-400 font-bold mb-4 text-center border-b border-amber-800 pb-2 tavern-font">Classement en Pièces d'Or</h2>
+                                <div class="flex flex-col gap-2">
+                                    ${[...state.players].sort((a,b) => b.gold - a.gold).map((p, i) => `
+                                        <div class="flex justify-between items-center text-sm md:text-base p-2 rounded ${p.isHuman ? 'bg-amber-500/20 border border-amber-400 text-amber-300 font-bold' : 'text-slate-200'}">
+                                            <span>${i+1}. ${RACES[p.race].icon} ${p.name} (${RACES[p.race].name})</span>
+                                            <span class="font-black">${p.gold} 🪙</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <!-- Leaderboard Global Firebase -->
+                            <div class="bg-slate-800 p-4 rounded-2xl border-2 border-cyan-600 shadow-2xl">
+                                <h2 class="text-xl text-cyan-400 font-bold mb-4 text-center border-b border-cyan-800 pb-2 tavern-font">Top 10 de la Taverne</h2>
+                                ${state.isLeaderboardLoading ? `<p class="text-center text-slate-400 text-sm py-4 animate-pulse">Synchronisation cloud...</p>` : `
+                                    <div class="flex flex-col gap-2">
+                                        ${state.leaderboard.length === 0 ? `<p class="text-center text-slate-500">Aucun score disponible.</p>` : state.leaderboard.map((entry, idx) => {
+                                            const isMe = currentUser && entry.userId === currentUser.uid;
+                                            return `
+                                                <div class="flex justify-between items-center text-sm p-2 rounded border ${isMe ? 'bg-cyan-900/40 border-cyan-400 text-white' : 'bg-slate-700/50 border-slate-600 text-slate-300'}">
+                                                    <span class="font-bold">${idx + 1}. ${entry.name} ${isMe ? '<span class="text-cyan-400 text-xs">(Moi)</span>' : ''}</span>
+                                                    <span class="font-black text-cyan-300">${entry.score} 🪙</span>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                `}
+                            </div>
+                            <button type="button" onclick="window.handleAction('START_GAME', ${state.players.length - 1})" class="w-full bg-amber-400 hover:bg-amber-300 text-black font-black text-xl py-4 rounded-xl shadow-[0_0_20px_rgba(251,191,36,0.5)] transition-transform active:scale-95">Rejouer une partie</button>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+
+            appDiv.innerHTML = html;
+        };
+
+        render();
+    </script>
+</body>
+</html>

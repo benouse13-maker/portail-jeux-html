@@ -6,82 +6,837 @@
     <title>Portail de Jeux HTML</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
-    <div class="max-w-5xl mx-auto">
-        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10 border-b border-slate-800 pb-6">
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6 flex flex-col">
+    <div class="max-w-5xl mx-auto w-full flex-1">
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 border-b border-slate-800 pb-6">
             <div>
                 <h1 class="text-4xl font-black text-amber-400">🎮 Arcade HTML</h1>
-                <p id="pass-status" class="text-slate-400 mt-1">1 partie offerte par jeu et par jour • Pass illimité disponible</p>
+                <p id="pass-status" class="text-slate-400 mt-1">1 partie offerte par jeu et par jour • Accès illimité (max 3 périphériques)</p>
             </div>
-            <button id="header-code-btn" onclick="openUnlockModal(null)"
-                    class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 py-2.5 rounded-xl self-start sm:self-auto">
-                🔑 Déjà un code ?
-            </button>
+            <div class="flex flex-wrap gap-2 self-start sm:self-auto">
+                <button onclick="openPartnersModal()"
+                        class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">
+                    📍 Boutique partenaire
+                </button>
+                <button onclick="openFeedbackModal(null)"
+                        class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm transition">
+                    ✉️ Suggestion
+                </button>
+                <button id="header-code-btn" onclick="openUnlockModal(null)"
+                        class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 py-2.5 rounded-xl text-sm transition">
+                    🔑 Accès illimité / Code
+                </button>
+            </div>
         </header>
 
-        <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        <!-- Filtres rapides par type de jeu -->
+        <div id="type-filters" class="flex flex-wrap gap-2 mb-8"></div>
+
+        <!-- Conteneur dynamique des sections par type de jeu -->
+        <div id="categories-container" class="space-y-12"></div>
+
+        <!-- Encart Pub Partenaire : GuyaJeux Salon-de-Provence -->
+        <section class="mt-12 bg-slate-900 border border-amber-500/30 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="text-center md:text-left">
+                <span class="text-xs uppercase tracking-wider bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">Boutique & Bar à jeux partenaire</span>
+                <h2 class="text-lg font-bold text-white mt-1">GuyaJeux Salon-de-Provence — 400+ jeux de société & TCG</h2>
+                <p id="nearest-partner-banner" class="text-sm text-slate-400">124 Boulevard Jean Jaurès, 13300 Salon-de-Provence • Entrez votre code postal pour calculer votre distance.</p>
+            </div>
+            <form onsubmit="searchByPostalCode(event, 'banner-cp')" class="flex gap-2 w-full md:w-auto shrink-0">
+                <input id="banner-cp" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required
+                       placeholder="Code postal (ex: 13300)"
+                       class="w-full md:w-48 px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm text-center focus:outline-none focus:border-amber-400">
+                <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 px-4 rounded-xl transition shrink-0 text-sm">
+                    🔍 Distance
+                </button>
+            </form>
+        </section>
     </div>
 
-    <!-- Modale Pass / Déblocage -->
-    <div id="unlock-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
-        <div class="bg-slate-900 border border-amber-500/50 rounded-2xl p-6 max-w-sm w-full text-center">
-            <h2 class="text-2xl font-bold text-amber-400 mb-2">Débloquer tous les jeux</h2>
-            <p id="modal-game-name" class="text-sm text-slate-300 mb-3"></p>
-            <p class="text-xs text-slate-400 mb-4">
-                Votre partie gratuite du jour sur ce jeu est terminée. Revenez demain ou activez le Pass illimité :
-            </p>
-            <a id="payment-link" href="#" target="_blank" rel="noopener"
-               class="block w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 rounded-xl mb-4">
-                💳 Acheter le Pass Tous les Jeux
-            </a>
-            <input id="unlock-code-input" type="text" placeholder="Votre code unique"
-                   class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-center mb-3 uppercase">
-            <div class="flex gap-2">
-                <button onclick="verifyUniversalCode()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-xl">
-                    Valider le code
-                </button>
-                <button onclick="closeUnlockModal()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2 rounded-xl">
-                    Fermer
-                </button>
+    <!-- Modale Sponsoriser un jeu & Contreparties -->
+    <div id="sponsor-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-amber-500/50 rounded-2xl p-6 max-w-lg w-full max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-start mb-3">
+                <div>
+                    <span class="text-xs uppercase font-bold text-amber-400">Soutien & Contreparties</span>
+                    <h2 id="sponsor-modal-title" class="text-xl font-black text-white mt-0.5">Sponsoriser le jeu</h2>
+                </div>
+                <button onclick="closeSponsorModal()" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
             </div>
-            <p id="unlock-error" class="text-xs text-red-400 mt-2 hidden">Code incorrect. Vérifiez votre saisie.</p>
+
+            <div class="overflow-y-auto pr-1 flex-1 space-y-4">
+                <div>
+                    <p class="text-xs font-bold uppercase text-slate-400 mb-2">Choisissez votre contrepartie :</p>
+                    <div id="sponsor-rewards-list" class="space-y-2.5"></div>
+                </div>
+
+                <form onsubmit="submitSponsorship(event)" class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Votre pseudo ou nom</label>
+                        <input id="sponsor-name" type="text" required maxlength="40" placeholder="Ex : Alex"
+                               class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Votre email (pour le suivi de contrepartie)</label>
+                        <input id="sponsor-email" type="email" required placeholder="joueur@exemple.fr"
+                               class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                        <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 px-4 rounded-xl text-sm transition">
+                            🤝 Confirmer le sponsoring
+                        </button>
+                        <button type="button" onclick="sendSponsorshipByEmail()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+                            ✉️ Notifier par mail
+                        </button>
+                    </div>
+                    <p id="sponsor-feedback" class="text-xs text-emerald-400 hidden"></p>
+                </form>
+            </div>
         </div>
     </div>
 
-    <script>
-        const GAMES = [
-            { id: 'empire', title: "L'Âge des Rois", tag: 'Stratégie / Mobile', file: 'empire-rois.html' },
-            { id: 'assiette', title: "L'Assiette Équilibrée", tag: '2 Joueurs', file: 'assiette-multi.html' },
-            { id: 'tcg', title: 'Dark Fantasy TCG', tag: 'Cartes vs IA', file: 'dark-fantasy.html' },
-            { id: 'echecs', title: "Jeu d'Échecs", tag: 'Solo / 2 Joueurs', file: 'echecs.html' },
-            { id: 'foret-local', title: 'Écosystème Forêt (Scores)', tag: 'Draft Solo', file: 'ecosysteme-foret.html' },
-            { id: 'foret-solo', title: 'Écosystème Forêt (Classique)', tag: 'Draft Solo', file: 'ecosystemeforet-old.html' },
-            { id: 'explorateurs', title: 'Explorateurs Mobile', tag: 'Exploration vs IA', file: 'explorateurs.html' },
-            { id: 'got-five', title: 'Got Five !', tag: 'Déduction', file: 'got-five.html' },
-            { id: 'gemmes', title: 'Marchands de Gemmes', tag: 'Gestion / IA & 2J', file: 'splendor.html' },
-            { id: 'motocross', title: 'motocross', tag: 'jeux flash', file: 'motocross.html' },
-            { id: 'pokemon', title: 'pokemon', tag: 'rpg', file: 'poket11.html' },
-            { id: 'souris', title: 'jeux des souris', tag: 'plateau', file: 'souris7.html' },
-            { id: 'salade', title: 'salade de point', tag: 'jeux de carte', file: 'salade.html' },
-            { id: 'skullking', title: 'skull kings', tag: 'jeux de carte', file: 'skull-king.html' },
-            { id: 'shotten', title: 'shotten totten', tag: 'jeux de carte', file: 'schotten-totten.html' },
-            { id: 'monopoly', title: 'Monopoly Pocket', tag: 'Plateau 2 Joueurs', file: 'Monopoly.html' }
+    <!-- Modale Avis & Notes d'un jeu -->
+    <div id="reviews-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-amber-500/50 rounded-2xl p-6 max-w-lg w-full max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-start mb-3">
+                <div>
+                    <h2 id="reviews-modal-title" class="text-xl font-bold text-amber-400">Avis des joueurs</h2>
+                    <p id="reviews-modal-summary" class="text-xs text-slate-400 mt-0.5">Aucune note pour le moment</p>
+                </div>
+                <button onclick="closeReviewsModal()" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+
+            <form onsubmit="submitReview(event)" class="bg-slate-950 border border-slate-800 rounded-xl p-4 mb-4 flex flex-col gap-3 shrink-0">
+                <div class="flex flex-col sm:flex-row gap-2 justify-between sm:items-center">
+                    <input id="review-author" type="text" maxlength="25" placeholder="Votre pseudo (optionnel)"
+                           class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm flex-1 focus:outline-none focus:border-amber-400">
+                    <div class="flex items-center gap-1" id="star-selector">
+                        <button type="button" onclick="setRating(1)" data-star="1" class="text-2xl text-amber-400 transition hover:scale-110">★</button>
+                        <button type="button" onclick="setRating(2)" data-star="2" class="text-2xl text-amber-400 transition hover:scale-110">★</button>
+                        <button type="button" onclick="setRating(3)" data-star="3" class="text-2xl text-amber-400 transition hover:scale-110">★</button>
+                        <button type="button" onclick="setRating(4)" data-star="4" class="text-2xl text-amber-400 transition hover:scale-110">★</button>
+                        <button type="button" onclick="setRating(5)" data-star="5" class="text-2xl text-amber-400 transition hover:scale-110">★</button>
+                    </div>
+                </div>
+                <textarea id="review-comment" rows="2" required maxlength="300" placeholder="Qu'avez-vous pensé de ce jeu ?"
+                          class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"></textarea>
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2 rounded-xl text-sm transition">
+                    ⭐ Publier mon avis
+                </button>
+            </form>
+
+            <div id="reviews-list" class="overflow-y-auto space-y-2.5 pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Modale Accès Illimité : Formulaire vers benouse13 + Code lié au périphérique (3 max) -->
+    <div id="unlock-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-amber-500/50 rounded-2xl p-6 max-w-md w-full max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-2">
+                <div>
+                    <h2 class="text-2xl font-bold text-amber-400">♾️ Accès illimité</h2>
+                    <p id="modal-game-name" class="text-xs text-slate-300 mt-0.5"></p>
+                </div>
+                <button onclick="closeUnlockModal()" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 mb-4 text-xs flex flex-col gap-1">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400">ID de ce périphérique :</span>
+                    <span id="current-device-badge" class="font-mono font-bold text-cyan-400 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded"></span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400">Périphériques activés :</span>
+                    <span id="devices-quota-badge" class="font-bold text-amber-300">0 / 3</span>
+                </div>
+            </div>
+
+            <form onsubmit="requestUnlimitedCodeEmail(event)" class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 mb-4 space-y-2.5 text-left">
+                <div class="text-xs font-bold uppercase text-indigo-400">1. Demander un code à benouse13</div>
+                <input id="req-name" type="text" required maxlength="40" placeholder="Votre pseudo ou nom"
+                       class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs focus:outline-none focus:border-indigo-400">
+                <input id="req-email" type="email" required placeholder="Votre adresse email de retour"
+                       class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs focus:outline-none focus:border-indigo-400">
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                    ✉️ Envoyer la demande à benouse13
+                </button>
+            </form>
+
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-center">
+                <div class="text-xs font-bold uppercase text-emerald-400 mb-2">2. Activer avec le code de ce périphérique</div>
+                <input id="unlock-code-input" type="text" placeholder="Ex : ARC-XXXXXXXX-XX"
+                       class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-center mb-2.5 uppercase font-mono text-sm focus:outline-none focus:border-emerald-400">
+                <div class="flex gap-2">
+                    <button onclick="verifyDeviceCode()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-xl text-sm transition">
+                        Valider le code
+                    </button>
+                    <button onclick="closeUnlockModal()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2 rounded-xl text-sm transition">
+                        Fermer
+                    </button>
+                </div>
+                <p id="unlock-error" class="text-xs text-red-400 mt-2 hidden"></p>
+                <p id="unlock-success" class="text-xs text-emerald-400 mt-2 hidden"></p>
+            </div>
+
+            <div id="activated-devices-section" class="mt-4 text-left hidden">
+                <div class="text-[11px] font-bold uppercase text-slate-400 mb-1.5">Périphériques enregistrés (max 3) :</div>
+                <div id="activated-devices-list" class="space-y-1.5 text-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Bug / Demande d'évolution / Suggestion par Email -->
+    <div id="feedback-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-indigo-500/50 rounded-2xl p-6 max-w-md w-full">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-xl font-bold text-indigo-400">🐛 Bug ou demande d'évolution</h2>
+                <button onclick="closeFeedbackModal()" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">
+                Signalez un bug ou proposez une évolution : votre message ouvrira votre messagerie dans un nouvel onglet vers <span class="text-slate-200 font-semibold">benouse13@gmail.com</span>.
+            </p>
+            <form onsubmit="sendFeedbackEmail(event)" class="flex flex-col gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Type de retour</label>
+                    <select id="feedback-type-select" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+                        <option value="Bug">🐛 Bug</option>
+                        <option value="Demande d'évolution">✨ Demande d'évolution</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Jeu concerné</label>
+                    <select id="feedback-game-select" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+                        <option value="Portail Général">Portail Général</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Détails</label>
+                    <textarea id="feedback-message" rows="4" required placeholder="Décrivez le bug rencontré ou l'évolution souhaitée..."
+                              class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"></textarea>
+                </div>
+                <div class="flex gap-2 mt-2">
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl">
+                        📤 Envoyer par email
+                    </button>
+                    <button type="button" onclick="closeFeedbackModal()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl">
+                        Annuler
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modale Boutique Partenaire GuyaJeux -->
+    <div id="partners-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-emerald-500/50 rounded-2xl p-6 max-w-lg w-full max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="text-xl font-bold text-emerald-400">🏪 Boutique Partenaire</h2>
+                <button onclick="closePartnersModal()" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+            <p id="geo-status" class="text-xs text-slate-400 mb-3">
+                Entrez votre code postal pour connaître votre distance par rapport au magasin.
+            </p>
+            <form onsubmit="searchByPostalCode(event, 'modal-cp')" class="flex gap-2 mb-4 shrink-0">
+                <input id="modal-cp" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required
+                       placeholder="Votre code postal (ex : 13300)"
+                       class="flex-1 px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-400">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm">
+                    Calculer
+                </button>
+            </form>
+            <div id="partners-list" class="overflow-y-auto space-y-3 pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const FIREBASE_CONFIG = {
+            // apiKey: "...",
+            // authDomain: "...",
+            // projectId: "...",
+        };
+
+        let db = null;
+        if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+            try {
+                const app = initializeApp(FIREBASE_CONFIG);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+                signInAnonymously(auth).catch(() => {});
+            } catch (e) {
+                console.warn("Firebase non initialisé, bascule en stockage local.", e);
+            }
+        }
+
+        const GAME_TYPES = [
+            { id: 'cartes', label: '🃏 Jeux de cartes & plis' },
+            { id: 'strategie', label: '🌿 Placement & stratégie' },
+            { id: 'plateau', label: '♟️ Plateau & déduction' },
+            { id: 'arcade', label: '⚡ Action & arcade' }
         ];
 
-        // Code unique pour débloquer tous les jeux
-        const UNIVERSAL_CODE = 'ALR242016';
-        const PAYMENT_URL = 'https://example.com/paiement';
+        const GAMES = [
+            {
+                id: 'solitaire',
+                type: 'cartes',
+                title: 'Solitaire',
+                tag: 'Solo • Cartes',
+                file: 'solitaire.html',
+                released: true,
+                sponsorable: true,
+                publisherName: 'Classique',
+                publisherUrl: 'https://fr.wikipedia.org/wiki/Klondike_(solitaire)'
+            },
+            {
+                id: 'tcg',
+                type: 'cartes',
+                title: 'Dark Fantasy TCG',
+                tag: 'Cartes vs IA',
+                file: 'dark-fantasy.html',
+                released: false,
+                sponsorable: true
+            },
+            {
+                id: 'assiette',
+                type: 'strategie',
+                title: "L'Assiette Équilibrée",
+                tag: '2 Joueurs • Tuiles',
+                file: 'assiette-multi.html',
+                released: false,
+                sponsorable: true
+            },
+            {
+                id: 'empire',
+                type: 'strategie',
+                title: "L'Âge des Rois",
+                tag: 'Gestion / Mobile',
+                file: 'empire-rois.html',
+                released: false,
+                sponsorable: true
+            },
+            {
+                id: 'echecs',
+                type: 'plateau',
+                title: "Jeu d'Échecs",
+                tag: 'Création • Solo / 2J',
+                file: 'echecs.html',
+                released: false,
+                sponsorable: false
+            },
+            {
+                id: 'souris',
+                type: 'plateau',
+                title: 'Jeu des Petites Souris',
+                tag: 'Plateau 2J',
+                file: 'souris7.html',
+                released: false,
+                sponsorable: true
+            },
+            {
+                id: 'motocross',
+                type: 'arcade',
+                title: 'Motocross',
+                tag: 'Jeu flash',
+                file: 'motocross.html',
+                released: false,
+                sponsorable: false
+            }
+        ];
 
+        const SPONSOR_REWARDS = [
+            {
+                id: 'release',
+                icon: '🚀',
+                title: 'Avoir le jeu à sa sortie',
+                desc: 'Accès prioritaire dès la sortie officielle du jeu et badge de soutien.'
+            },
+            {
+                id: 'collector',
+                icon: '👑',
+                title: 'Avoir une édition collector',
+                desc: 'Édition collector avec contenus exclusifs, visuels bonus et mention dédiée.'
+            },
+            {
+                id: 'unlimited',
+                icon: '♾️',
+                title: 'Avoir un accès illimité à ce jeu',
+                desc: 'Débloque immédiatement les parties illimitées sur ce jeu sans limite quotidienne.'
+            }
+        ];
+
+        const PARTNERS = [
+            {
+                name: "GuyaJeux Salon-de-Provence",
+                city: "Salon-de-Provence",
+                postalCode: "13300",
+                address: "124 Boulevard Jean Jaurès, 13300 Salon-de-Provence",
+                phone: "09 81 46 71 64",
+                lat: 43.6391,
+                lon: 5.0984,
+                description: "Boutique de jeux de société, TCG (Magic, Lorcana, Pokémon, One Piece, Altered), figurines Warhammer et bar à jeux (400+ jeux en accès libre).",
+                hours: "Mar & Ven : 14h-23h • Mer & Jeu : 10h-12h / 14h-18h • Sam : 10h-23h • Dim : 14h-18h (Fermé le lundi)",
+                websiteUrl: "https://guyajeux-salon.fr/",
+                mapUrl: "https://www.google.com/maps/search/?api=1&query=GuyaJeux+124+Boulevard+Jean+Jaures+13300+Salon-de-Provence"
+            }
+        ];
+
+        const MAX_DEVICES = 3;
+        const DEVICE_SECRET_SALT = 'BENOUSE13_ARCADE_2026';
+        const FEEDBACK_EMAIL = 'benouse13@gmail.com';
+        const DEVICE_ID_KEY = 'arcade_device_id_v1';
+        const ACTIVATED_DEVICES_KEY = 'arcade_activated_devices_v1';
+        const LOCAL_REVIEWS_KEY = 'arcade_game_reviews_v1';
+        const LOCAL_SPONSORS_KEY = 'arcade_game_sponsors_v1';
+        const UNLIMITED_GAMES_KEY = 'arcade_unlimited_games_v1';
+
+        let allReviews = {};
+        let activeReviewGame = null;
+        let selectedRating = 5;
+        let activeTypeFilter = 'all';
+        let activeSponsorGame = null;
+        let selectedRewardId = SPONSOR_REWARDS[0].id;
+        let activeUnlockTargetGame = null;
+
+        // --- IDENTIFIANT PÉRIPHÉRIQUE & LIMITE 3 PÉRIPHÉRIQUES ---
+        function getDeviceId() {
+            let id = localStorage.getItem(DEVICE_ID_KEY);
+            if (!id) {
+                const rand = Math.random().toString(16).substring(2, 8).toUpperCase();
+                id = `DEV-${rand}`;
+                localStorage.setItem(DEVICE_ID_KEY, id);
+            }
+            return id;
+        }
+
+        function computeDeviceCode(deviceId, gameId = 'ALL') {
+            const input = `${deviceId}|${gameId}|${DEVICE_SECRET_SALT}`;
+            let hash = 2166136261;
+            for (let i = 0; i < input.length; i++) {
+                hash ^= input.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            const suffix = (hash >>> 0).toString(36).toUpperCase().padStart(5, '0').slice(-5);
+            return `${deviceId}-${suffix}`;
+        }
+
+        function getActivatedDevices() {
+            try {
+                return JSON.parse(localStorage.getItem(ACTIVATED_DEVICES_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function saveActivatedDevices(list) {
+            localStorage.setItem(ACTIVATED_DEVICES_KEY, JSON.stringify(list));
+        }
+
+        function isCurrentDeviceActivated(gameId = null) {
+            const myId = getDeviceId();
+            const list = getActivatedDevices();
+            return list.some(d => d.deviceId === myId && (d.scope === 'ALL' || (gameId && d.scope === gameId)));
+        }
+
+        function isPassActive() {
+            return isCurrentDeviceActivated(null) || localStorage.getItem('unlocked_all') === '1';
+        }
+
+        function updateUnlockModalDeviceUI() {
+            const devId = getDeviceId();
+            const devices = getActivatedDevices();
+            document.getElementById('current-device-badge').textContent = devId;
+            document.getElementById('devices-quota-badge').textContent = `${devices.length} / ${MAX_DEVICES}`;
+
+            const section = document.getElementById('activated-devices-section');
+            const listEl = document.getElementById('activated-devices-list');
+
+            if (devices.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            listEl.innerHTML = devices.map(d => {
+                const isThisDevice = d.deviceId === devId;
+                const scopeLabel = d.scope === 'ALL' ? 'Tous les jeux' : d.scope;
+                return `
+                    <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5">
+                        <div>
+                            <span class="font-mono font-bold ${isThisDevice ? 'text-cyan-400' : 'text-slate-200'}">${escapeHTML(d.deviceId)}</span>
+                            ${isThisDevice ? '<span class="text-[10px] text-cyan-300 ml-1">(Ce périphérique)</span>' : ''}
+                            <span class="text-slate-400 ml-2">• ${escapeHTML(scopeLabel)}</span>
+                        </div>
+                        <button type="button" onclick="removeActivatedDevice('${escapeHTML(d.deviceId)}')"
+                                class="text-[11px] text-red-400 hover:text-red-300 font-bold">
+                            Retirer
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.removeActivatedDevice = function(deviceIdToRemove) {
+            const updated = getActivatedDevices().filter(d => d.deviceId !== deviceIdToRemove);
+            saveActivatedDevices(updated);
+            updateUnlockModalDeviceUI();
+            renderCatalog();
+        };
+
+        window.requestUnlimitedCodeEmail = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('req-name').value.trim();
+            const email = document.getElementById('req-email').value.trim();
+            const devId = getDeviceId();
+            const gameLabel = activeUnlockTargetGame ? activeUnlockTargetGame.title : 'Tous les jeux';
+            const gameScope = activeUnlockTargetGame ? activeUnlockTargetGame.id : 'ALL';
+            const expectedCode = computeDeviceCode(devId, gameScope);
+
+            const subject = encodeURIComponent(`[Arcade HTML] Demande code accès illimité - ${devId}`);
+            const body = encodeURIComponent(
+                `Bonjour benouse13,\n\nJe souhaite obtenir un code d'accès illimité lié à mon périphérique.\n\n` +
+                `Nom / Pseudo : ${name}\n` +
+                `Email : ${email}\n` +
+                `Jeu concerné : ${gameLabel}\n` +
+                `ID du périphérique : ${devId}\n` +
+                `Code généré pour ce périphérique : ${expectedCode}\n`
+            );
+
+            window.open(`mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`, '_blank', 'noopener');
+        };
+
+        window.verifyDeviceCode = function() {
+            const code = document.getElementById('unlock-code-input').value.trim().toUpperCase();
+            const errEl = document.getElementById('unlock-error');
+            const okEl = document.getElementById('unlock-success');
+            errEl.classList.add('hidden');
+            okEl.classList.add('hidden');
+
+            const devId = getDeviceId();
+            const validGlobal = computeDeviceCode(devId, 'ALL');
+            const validGame = activeUnlockTargetGame ? computeDeviceCode(devId, activeUnlockTargetGame.id) : null;
+
+            let matchedScope = null;
+            if (code === validGlobal) {
+                matchedScope = 'ALL';
+            } else if (validGame && code === validGame) {
+                matchedScope = activeUnlockTargetGame.id;
+            }
+
+            if (!matchedScope) {
+                errEl.textContent = "Code invalide ou non lié à ce périphérique.";
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            let devices = getActivatedDevices();
+            const existingIdx = devices.findIndex(d => d.deviceId === devId);
+
+            if (existingIdx === -1 && devices.length >= MAX_DEVICES) {
+                errEl.textContent = `Limite atteinte : ${MAX_DEVICES} périphériques maximum sont déjà enregistrés.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const entry = {
+                deviceId: devId,
+                scope: matchedScope,
+                activatedAt: new Date().toLocaleDateString('fr-FR')
+            };
+
+            if (existingIdx >= 0) {
+                devices[existingIdx] = entry;
+            } else {
+                devices.push(entry);
+            }
+
+            saveActivatedDevices(devices);
+            if (matchedScope !== 'ALL') {
+                unlockUnlimitedForGame(matchedScope);
+            }
+
+            updateUnlockModalDeviceUI();
+            renderCatalog();
+            okEl.textContent = `✅ Accès illimité activé sur ce périphérique (${devices.length}/${MAX_DEVICES} utilisés).`;
+            okEl.classList.remove('hidden');
+        };
+
+        // --- SPONSORING & CONTREPARTIES ---
+        function getUnlimitedGames() {
+            try {
+                return JSON.parse(localStorage.getItem(UNLIMITED_GAMES_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function unlockUnlimitedForGame(gameId) {
+            const list = getUnlimitedGames();
+            if (!list.includes(gameId)) {
+                list.push(gameId);
+                localStorage.setItem(UNLIMITED_GAMES_KEY, JSON.stringify(list));
+            }
+        }
+
+        function isGameUnlocked(gameId) {
+            return isPassActive() || isCurrentDeviceActivated(gameId) || getUnlimitedGames().includes(gameId);
+        }
+
+        window.openSponsorModal = function(gameId) {
+            activeSponsorGame = GAMES.find(g => g.id === gameId);
+            if (!activeSponsorGame || activeSponsorGame.sponsorable === false) return;
+
+            selectedRewardId = SPONSOR_REWARDS[0].id;
+            document.getElementById('sponsor-modal-title').textContent = `Sponsoriser : ${activeSponsorGame.title}`;
+            document.getElementById('sponsor-feedback').classList.add('hidden');
+            renderSponsorRewards();
+
+            const modal = document.getElementById('sponsor-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeSponsorModal = function() {
+            const modal = document.getElementById('sponsor-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeSponsorGame = null;
+        };
+
+        window.selectSponsorReward = function(rewardId) {
+            selectedRewardId = rewardId;
+            renderSponsorRewards();
+        };
+
+        function renderSponsorRewards() {
+            const container = document.getElementById('sponsor-rewards-list');
+            container.innerHTML = SPONSOR_REWARDS.map(r => {
+                const isSelected = selectedRewardId === r.id;
+                return `
+                    <button type="button" onclick="selectSponsorReward('${r.id}')"
+                            class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${isSelected
+                                ? 'bg-amber-500/15 border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,0.5)]'
+                                : 'bg-slate-950 border-slate-800 hover:border-slate-700'}">
+                        <span class="text-2xl leading-none mt-0.5">${r.icon}</span>
+                        <div class="flex-1">
+                            <div class="font-bold text-sm text-white flex items-center justify-between gap-2">
+                                <span>${escapeHTML(r.title)}</span>
+                                <span class="text-xs px-2 py-0.5 rounded-full ${isSelected ? 'bg-amber-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-400'}">
+                                    ${isSelected ? 'Sélectionné' : 'Choisir'}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1 leading-snug">${escapeHTML(r.desc)}</p>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.submitSponsorship = function(e) {
+            e.preventDefault();
+            if (!activeSponsorGame) return;
+
+            const name = document.getElementById('sponsor-name').value.trim();
+            const email = document.getElementById('sponsor-email').value.trim();
+            const reward = SPONSOR_REWARDS.find(r => r.id === selectedRewardId) || SPONSOR_REWARDS[0];
+
+            const sponsors = JSON.parse(localStorage.getItem(LOCAL_SPONSORS_KEY) || '[]');
+            sponsors.unshift({
+                gameId: activeSponsorGame.id,
+                gameTitle: activeSponsorGame.title,
+                rewardId: reward.id,
+                rewardTitle: reward.title,
+                name,
+                email,
+                deviceId: getDeviceId(),
+                date: new Date().toLocaleDateString('fr-FR')
+            });
+            localStorage.setItem(LOCAL_SPONSORS_KEY, JSON.stringify(sponsors));
+
+            let extraMsg = '';
+            if (reward.id === 'unlimited') {
+                unlockUnlimitedForGame(activeSponsorGame.id);
+                renderCatalog();
+                extraMsg = ' L’accès illimité à ce jeu est activé sur ce périphérique !';
+            }
+
+            const fb = document.getElementById('sponsor-feedback');
+            fb.textContent = `✅ Merci ${name} ! Contrepartie « ${reward.title} » enregistrée pour ${activeSponsorGame.title}.${extraMsg}`;
+            fb.classList.remove('hidden');
+        };
+
+        window.sendSponsorshipByEmail = function() {
+            if (!activeSponsorGame) return;
+            const name = document.getElementById('sponsor-name').value.trim() || 'Non précisé';
+            const email = document.getElementById('sponsor-email').value.trim() || 'Non précisé';
+            const reward = SPONSOR_REWARDS.find(r => r.id === selectedRewardId) || SPONSOR_REWARDS[0];
+
+            const subject = encodeURIComponent(`[Arcade HTML] Sponsoring - ${activeSponsorGame.title}`);
+            const body = encodeURIComponent(
+                `Bonjour,\n\nJe souhaite sponsoriser le jeu : ${activeSponsorGame.title}\n` +
+                `Contrepartie choisie : ${reward.title}\n` +
+                `Nom / Pseudo : ${name}\nEmail : ${email}\nID périphérique : ${getDeviceId()}\n`
+            );
+
+            window.open(`mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`, '_blank', 'noopener');
+        };
+
+        // --- GESTION DES AVIS & NOTES ---
+        function getLocalReviews() {
+            try {
+                return JSON.parse(localStorage.getItem(LOCAL_REVIEWS_KEY) || '{}');
+            } catch {
+                return {};
+            }
+        }
+
+        function saveLocalReview(gameId, review) {
+            const current = getLocalReviews();
+            if (!current[gameId]) current[gameId] = [];
+            current[gameId].unshift(review);
+            localStorage.setItem(LOCAL_REVIEWS_KEY, JSON.stringify(current));
+            allReviews = current;
+        }
+
+        async function loadAllReviews() {
+            allReviews = getLocalReviews();
+            if (db) {
+                try {
+                    const snap = await getDocs(collection(db, 'arcade_reviews'));
+                    const cloudReviews = {};
+                    snap.forEach(doc => {
+                        const d = doc.data();
+                        if (!cloudReviews[d.gameId]) cloudReviews[d.gameId] = [];
+                        cloudReviews[d.gameId].push(d);
+                    });
+                    Object.keys(cloudReviews).forEach(gId => {
+                        cloudReviews[gId].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    });
+                    allReviews = cloudReviews;
+                } catch (e) {
+                    console.warn("Lecture Firestore impossible, utilisation du localStorage.", e);
+                }
+            }
+            renderCatalog();
+        }
+
+        function getGameRatingStats(gameId) {
+            const list = allReviews[gameId] || [];
+            if (list.length === 0) return { avg: null, count: 0 };
+            const sum = list.reduce((acc, r) => acc + Number(r.rating || 0), 0);
+            return { avg: (sum / list.length).toFixed(1), count: list.length };
+        }
+
+        window.openReviewsModal = function(gameId) {
+            activeReviewGame = GAMES.find(g => g.id === gameId);
+            if (!activeReviewGame) return;
+
+            document.getElementById('reviews-modal-title').textContent = `Avis : ${activeReviewGame.title}`;
+            document.getElementById('review-comment').value = '';
+            setRating(5);
+            renderReviewsList();
+
+            const modal = document.getElementById('reviews-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeReviewsModal = function() {
+            const modal = document.getElementById('reviews-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeReviewGame = null;
+        };
+
+        window.setRating = function(val) {
+            selectedRating = val;
+            document.querySelectorAll('#star-selector button').forEach(btn => {
+                const starVal = Number(btn.getAttribute('data-star'));
+                btn.className = starVal <= val
+                    ? 'text-2xl text-amber-400 transition hover:scale-110'
+                    : 'text-2xl text-slate-600 transition hover:scale-110';
+            });
+        };
+
+        window.submitReview = async function(e) {
+            e.preventDefault();
+            if (!activeReviewGame) return;
+
+            const author = document.getElementById('review-author').value.trim() || 'Joueur anonyme';
+            const comment = document.getElementById('review-comment').value.trim();
+            if (!comment) return;
+
+            const newReview = {
+                gameId: activeReviewGame.id,
+                author,
+                rating: selectedRating,
+                comment,
+                date: new Date().toLocaleDateString('fr-FR'),
+                timestamp: Date.now()
+            };
+
+            saveLocalReview(activeReviewGame.id, newReview);
+
+            if (db) {
+                try {
+                    await addDoc(collection(db, 'arcade_reviews'), newReview);
+                } catch (err) {
+                    console.warn("Erreur envoi Firestore :", err);
+                }
+            }
+
+            document.getElementById('review-comment').value = '';
+            renderReviewsList();
+            renderCatalog();
+        };
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderReviewsList() {
+            if (!activeReviewGame) return;
+            const list = allReviews[activeReviewGame.id] || [];
+            const stats = getGameRatingStats(activeReviewGame.id);
+
+            document.getElementById('reviews-modal-summary').textContent = stats.count > 0
+                ? `Note moyenne : ★ ${stats.avg} / 5 (${stats.count} avis)`
+                : 'Soyez le premier à noter et commenter ce jeu !';
+
+            const container = document.getElementById('reviews-list');
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-center text-xs text-slate-500 py-6">Aucun commentaire pour l'instant.</p>`;
+                return;
+            }
+
+            container.innerHTML = list.map(r => {
+                const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+                return `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-bold text-slate-200">${escapeHTML(r.author)}</span>
+                            <span class="text-amber-400 font-bold tracking-wider">${stars}</span>
+                        </div>
+                        <p class="text-sm text-slate-300 leading-snug">${escapeHTML(r.comment)}</p>
+                        <div class="text-[10px] text-slate-500 mt-1 text-right">${escapeHTML(r.date || '')}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- LIMITE 1 PARTIE PAR JOUR & ACCÈS ILLIMITÉ ---
         function getTodayKey() {
             const now = new Date();
             const year = now.getFullYear();
             const month = String(now.getMonth() + 1).padStart(2, '0');
             const day = String(now.getDate()).padStart(2, '0');
             return `${year}-${month}-${day}`;
-        }
-
-        function isPassActive() {
-            return localStorage.getItem('unlocked_all') === '1';
         }
 
         function getDailyPlaysCount(gameId) {
@@ -101,37 +856,30 @@
             localStorage.setItem('plays_day_' + gameId, String(current + 1));
         }
 
-        function openUnlockModal(game = null) {
+        window.openUnlockModal = function(game = null) {
+            activeUnlockTargetGame = game;
             document.getElementById('modal-game-name').innerText = game
                 ? `Jeu concerné : ${game.title}`
-                : 'Accès illimité à tous les jeux';
-            document.getElementById('payment-link').href = PAYMENT_URL;
+                : 'Accès illimité sur ce périphérique (3 périphériques max)';
             document.getElementById('unlock-error').classList.add('hidden');
+            document.getElementById('unlock-success').classList.add('hidden');
             document.getElementById('unlock-code-input').value = '';
+            updateUnlockModalDeviceUI();
+
             const modal = document.getElementById('unlock-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-        }
+        };
 
-        function closeUnlockModal() {
+        window.closeUnlockModal = function() {
             const modal = document.getElementById('unlock-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-        }
-
-        function verifyUniversalCode() {
-            const code = document.getElementById('unlock-code-input').value.trim().toUpperCase();
-            if (code === UNIVERSAL_CODE) {
-                localStorage.setItem('unlocked_all', '1');
-                closeUnlockModal();
-                renderCatalog();
-            } else {
-                document.getElementById('unlock-error').classList.remove('hidden');
-            }
-        }
+            activeUnlockTargetGame = null;
+        };
 
         function handleLaunchGame(game) {
-            if (isPassActive() || getDailyPlaysCount(game.id) < 1) {
+            if (isGameUnlocked(game.id) || getDailyPlaysCount(game.id) < 1) {
                 incrementDailyPlays(game.id);
                 window.location.href = game.file;
             } else {
@@ -139,46 +887,309 @@
             }
         }
 
+        // --- BUGS & DEMANDES D'ÉVOLUTION PAR EMAIL ---
+        function populateFeedbackSelect() {
+            const select = document.getElementById('feedback-game-select');
+            GAMES.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.title;
+                opt.textContent = g.title;
+                select.appendChild(opt);
+            });
+        }
+
+        window.openFeedbackModal = function(gameTitle = null, defaultType = "Demande d'évolution") {
+            const typeSelect = document.getElementById('feedback-type-select');
+            const gameSelect = document.getElementById('feedback-game-select');
+
+            typeSelect.value = defaultType;
+            gameSelect.value = gameTitle && [...gameSelect.options].some(o => o.value === gameTitle)
+                ? gameTitle
+                : 'Portail Général';
+
+            document.getElementById('feedback-message').value = '';
+            const modal = document.getElementById('feedback-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeFeedbackModal = function() {
+            const modal = document.getElementById('feedback-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.sendFeedbackEmail = function(e) {
+            e.preventDefault();
+            const feedbackType = document.getElementById('feedback-type-select').value;
+            const gameTitle = document.getElementById('feedback-game-select').value;
+            const message = document.getElementById('feedback-message').value.trim();
+
+            const subject = encodeURIComponent(`[Arcade HTML] ${feedbackType} - ${gameTitle}`);
+            const body = encodeURIComponent(
+                `Bonjour,\n\nType de retour : ${feedbackType}\n` +
+                `Jeu concerné : ${gameTitle}\n` +
+                `Périphérique : ${getDeviceId()}\n\n` +
+                `Détails :\n${message}\n`
+            );
+
+            window.open(`mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`, '_blank', 'noopener');
+            closeFeedbackModal();
+        };
+
+        // --- PARTENAIRE GUYAJEUX PAR CODE POSTAL ---
+        window.openPartnersModal = function() {
+            const savedCp = localStorage.getItem('user_postal_code') || '';
+            if (savedCp) {
+                document.getElementById('modal-cp').value = savedCp;
+                searchByPostalCode(null, 'modal-cp');
+                return;
+            }
+            renderPartnersList(PARTNERS);
+            const modal = document.getElementById('partners-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closePartnersModal = function() {
+            const modal = document.getElementById('partners-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        function getDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        window.searchByPostalCode = async function(event, inputId) {
+            if (event) event.preventDefault();
+            const cp = document.getElementById(inputId).value.trim();
+            if (!/^\d{5}$/.test(cp)) return;
+
+            document.getElementById('banner-cp').value = cp;
+            document.getElementById('modal-cp').value = cp;
+            localStorage.setItem('user_postal_code', cp);
+
+            const modal = document.getElementById('partners-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const statusEl = document.getElementById('geo-status');
+            statusEl.textContent = `⏳ Calcul de la distance depuis le code postal ${cp}...`;
+
+            try {
+                const response = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${cp}&postcode=${cp}&type=municipality&limit=1`);
+                const data = await response.json();
+
+                if (!data.features || data.features.length === 0) {
+                    statusEl.textContent = `❌ Code postal ${cp} introuvable. Vérifiez votre saisie.`;
+                    renderPartnersList(PARTNERS);
+                    return;
+                }
+
+                const [userLon, userLat] = data.features[0].geometry.coordinates;
+                const cityName = data.features[0].properties.city || cp;
+
+                const withDistance = PARTNERS.map(p => ({
+                    ...p,
+                    distance: getDistanceKm(userLat, userLon, p.lat, p.lon)
+                }));
+
+                const dist = withDistance[0].distance.toFixed(1);
+                statusEl.innerHTML = `✅ Distance calculée depuis <strong class="text-white">${cityName} (${cp})</strong> :`;
+                renderPartnersList(withDistance);
+
+                document.getElementById('nearest-partner-banner').innerHTML =
+                    `124 Bd Jean Jaurès, 13300 Salon-de-Provence • À <strong class="text-emerald-400">${dist} km</strong> de <strong>${cityName} (${cp})</strong>.`;
+            } catch (error) {
+                statusEl.textContent = "⚠️ Erreur réseau lors de la recherche du code postal.";
+                renderPartnersList(PARTNERS);
+            }
+        };
+
+        function renderPartnersList(list) {
+            const container = document.getElementById('partners-list');
+            container.innerHTML = list.map(p => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <h3 class="font-bold text-lg text-white">${p.name}</h3>
+                            ${p.distance !== undefined ? `<span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2.5 py-1 rounded-full font-bold">À ${p.distance.toFixed(1)} km</span>` : ''}
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">📍 ${p.address}</p>
+                        <p class="text-xs text-slate-300 mt-1">📞 <a href="tel:${p.phone.replace(/\s+/g, '')}" class="underline hover:text-emerald-400">${p.phone}</a></p>
+                        <p class="text-xs text-slate-400 mt-2 leading-relaxed">${p.description}</p>
+                        <p class="text-xs text-amber-400 font-medium mt-2">🕒 ${p.hours}</p>
+                    </div>
+                    <div class="flex gap-2 pt-2 border-t border-slate-800">
+                        <a href="${p.websiteUrl}" target="_blank" rel="noopener"
+                           class="flex-1 text-center bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 px-3 rounded-lg transition">
+                            🌐 Voir le site & événements
+                        </a>
+                        <a href="${p.mapUrl}" target="_blank" rel="noopener"
+                           class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold py-2.5 px-3 rounded-lg transition">
+                            🗺️ Itinéraire
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- FILTRES & RENDU PAR TYPE DE JEU ---
+        window.setTypeFilter = function(typeId) {
+            activeTypeFilter = typeId;
+            renderFilters();
+            renderCatalog();
+        };
+
+        function renderFilters() {
+            const container = document.getElementById('type-filters');
+            const options = [{ id: 'all', label: 'Tous les types' }, ...GAME_TYPES];
+
+            container.innerHTML = options.map(opt => {
+                const isSelected = activeTypeFilter === opt.id;
+                return `
+                    <button onclick="setTypeFilter('${opt.id}')"
+                            class="px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${isSelected
+                                ? 'bg-amber-500 text-slate-950 border-amber-400'
+                                : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-600'}">
+                        ${opt.label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function createGameCard(game, passActive) {
+            const unlocked = passActive || isGameUnlocked(game.id);
+            const playsToday = getDailyPlaysCount(game.id);
+            const freeLeftToday = !unlocked && playsToday < 1;
+            const rating = getGameRatingStats(game.id);
+            const canSponsor = game.sponsorable !== false;
+
+            const availabilityBadge = game.released
+                ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/70">
+                       ✅ Déjà sorti${game.publisherName ? ` • ${escapeHTML(game.publisherName)}` : ''}
+                   </span>`
+                : `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-purple-950/80 text-purple-300 border border-purple-800/70">
+                       🌐 Uniquement sur ce site
+                   </span>`;
+
+            const publisherLink = game.released && game.publisherUrl
+                ? `<a href="${game.publisherUrl}" target="_blank" rel="noopener noreferrer"
+                      title="Voir le site de l'éditeur"
+                      class="bg-slate-800 hover:bg-slate-700 border border-emerald-700/60 text-emerald-300 font-bold px-2.5 py-2 rounded-xl text-xs transition flex items-center gap-1 shrink-0">
+                       🌐 Éditeur
+                   </a>`
+                : '';
+
+            const secondaryActionBtn = canSponsor
+                ? `<button onclick="openSponsorModal('${game.id}')"
+                           class="w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                       🤝 Sponsoriser & contreparties
+                   </button>`
+                : `<button onclick="openUnlockModal({ id: '${game.id}', title: '${escapeHTML(game.title)}' })"
+                           class="w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                       ♾️ ${unlocked ? 'Accès illimité actif' : 'Demander / activer accès illimité'}
+                   </button>`;
+
+            const card = document.createElement('div');
+            card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between min-w-0';
+            card.innerHTML = `
+                <div class="min-w-0">
+                    <div class="flex justify-between items-center gap-2">
+                        <span class="text-xs uppercase font-bold text-amber-400 truncate">${escapeHTML(game.tag)}</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full shrink-0 ${unlocked ? 'bg-emerald-950 text-emerald-400' : (freeLeftToday ? 'bg-blue-950 text-blue-300' : 'bg-amber-950 text-amber-300')}">
+                            ${unlocked ? 'Illimité' : (freeLeftToday ? '1 essai / jour' : 'Revenu demain / Pass')}
+                        </span>
+                    </div>
+                    <h3 class="text-xl font-bold mt-2 mb-2 break-words">${escapeHTML(game.title)}</h3>
+                    <div class="mb-3">${availabilityBadge}</div>
+                    <div class="text-xs text-slate-400 mb-4 flex items-center gap-1.5">
+                        ${rating.count > 0
+                            ? `<span class="text-amber-400 font-bold">★ ${rating.avg}/5</span> <span>(${rating.count} avis)</span>`
+                            : `<span>Aucune note</span>`}
+                    </div>
+                </div>
+                <div class="flex flex-col gap-2 min-w-0">
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <button class="play-btn flex-1 min-w-[90px] ${unlocked || freeLeftToday ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-amber-600 hover:bg-amber-500'} text-white font-bold py-2.5 px-3 rounded-xl transition text-sm truncate">
+                            ${unlocked || freeLeftToday ? 'Jouer' : 'Débloquer'}
+                        </button>
+                        ${publisherLink}
+                        <button onclick="openReviewsModal('${game.id}')" title="Noter et commenter"
+                                class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold px-2.5 py-2 rounded-xl text-xs transition flex items-center gap-1 shrink-0">
+                            💬 Avis
+                        </button>
+                        <button onclick="openFeedbackModal('${escapeHTML(game.title)}', 'Bug')" title="Signaler un bug ou demander une évolution"
+                                class="bg-slate-800 hover:bg-slate-700 border border-indigo-700/60 text-indigo-300 font-bold px-2.5 py-2 rounded-xl text-xs transition flex items-center gap-1 shrink-0">
+                            🐛 Bug / Évol.
+                        </button>
+                    </div>
+                    ${secondaryActionBtn}
+                </div>
+            `;
+            card.querySelector('.play-btn').onclick = () => handleLaunchGame(game);
+            return card;
+        }
+
         function renderCatalog() {
+            getDeviceId();
             const active = isPassActive();
+            const devicesCount = getActivatedDevices().length;
+
             document.getElementById('pass-status').innerText = active
-                ? '✅ Pass activé : rejouabilité illimitée sur tous les jeux'
-                : '1 partie offerte par jeu et par jour • Pass illimité disponible';
+                ? `✅ Accès illimité actif sur ce périphérique (${devicesCount}/${MAX_DEVICES} périphériques enregistrés)`
+                : `1 partie offerte par jeu et par jour • Accès illimité (${devicesCount}/${MAX_DEVICES} périphériques)`;
 
             const codeBtn = document.getElementById('header-code-btn');
             codeBtn.style.display = active ? 'none' : 'inline-block';
 
-            const grid = document.getElementById('games-grid');
-            grid.innerHTML = '';
+            const container = document.getElementById('categories-container');
+            container.innerHTML = '';
 
-            GAMES.forEach(game => {
-                const playsToday = getDailyPlaysCount(game.id);
-                const freeLeftToday = !active && playsToday < 1;
+            const visibleTypes = activeTypeFilter === 'all'
+                ? GAME_TYPES
+                : GAME_TYPES.filter(t => t.id === activeTypeFilter);
 
-                const card = document.createElement('div');
-                card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between';
-                card.innerHTML = `
-                    <div>
-                        <div class="flex justify-between items-center gap-2">
-                            <span class="text-xs uppercase font-bold text-amber-400">${game.tag}</span>
-                            <span class="text-xs px-2 py-0.5 rounded-full ${active ? 'bg-emerald-950 text-emerald-400' : (freeLeftToday ? 'bg-blue-950 text-blue-300' : 'bg-amber-950 text-amber-300')}">
-                                ${active ? 'Illimité' : (freeLeftToday ? '1 essai / jour' : 'Revenu demain / Pass')}
-                            </span>
-                        </div>
-                        <h2 class="text-xl font-bold mt-2 mb-4">${game.title}</h2>
+            visibleTypes.forEach(typeObj => {
+                const gamesInType = GAMES.filter(g => g.type === typeObj.id);
+                if (gamesInType.length === 0) return;
+
+                const section = document.createElement('section');
+                section.innerHTML = `
+                    <div class="flex items-center gap-3 mb-5">
+                        <h2 class="text-2xl font-black text-amber-400">${typeObj.label}</h2>
+                        <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full font-bold">${gamesInType.length} jeu${gamesInType.length > 1 ? 'x' : ''}</span>
                     </div>
-                    <button class="w-full ${active || freeLeftToday ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-amber-600 hover:bg-amber-500'} text-white font-bold py-2.5 rounded-xl">
-                        ${active || freeLeftToday ? 'Jouer' : 'Débloquer'}
-                    </button>
+                    <div class="type-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
                 `;
-                card.querySelector('button').onclick = () => handleLaunchGame(game);
-                grid.appendChild(card);
+
+                const grid = section.querySelector('.type-grid');
+                gamesInType.forEach(game => grid.appendChild(createGameCard(game, active)));
+                container.appendChild(section);
             });
         }
 
+        // Initialisation
         const params = new URLSearchParams(window.location.search);
         const paywallId = params.get('paywall');
-        renderCatalog();
+        populateFeedbackSelect();
+        renderFilters();
+        loadAllReviews();
+
+        const savedPostalCode = localStorage.getItem('user_postal_code');
+        if (savedPostalCode) {
+            document.getElementById('banner-cp').value = savedPostalCode;
+            document.getElementById('modal-cp').value = savedPostalCode;
+        }
+
         if (paywallId && !isPassActive()) {
             const found = GAMES.find(g => g.id === paywallId);
             openUnlockModal(found || null);
