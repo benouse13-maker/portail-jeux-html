@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chroniques des Châteaux</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #140f0a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .overlay-view {
+      width: 100vw;
+      height: 100dvh;
+      overflow-y: auto;
+      background: #120d08;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+    .panel-card {
+      width: 100%;
+      max-width: 560px;
+      background: #231910;
+      border: 2px solid #d4a349;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+    }
+
+    .combat-card {
+      width: 96vw;
+      max-width: 780px;
+      height: 92dvh;
+      max-height: 92dvh;
+      padding: 16px;
+      gap: 10px;
+    }
+    .combat-card .list-box {
+      flex: 1 1 auto;
+      max-height: none;
+      height: 100%;
+      justify-content: space-between;
+    }
+    .combat-card .row-card {
+      flex: 1 1 auto;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+    .combat-card .die {
+      min-width: 54px;
+      height: 54px;
+      font-size: 0.96rem;
+    }
+    .combat-card .combo-guide {
+      font-size: 0.76rem;
+      gap: 6px;
+      padding: 8px;
+    }
+    .combat-card .hp-track {
+      height: 14px;
+    }
+
+    h1, h2 { margin: 0; text-align: center; color: #f6d365; font-size: 1.15rem; }
+    .desc { font-size: 0.8rem; color: #e2d5be; text-align: center; }
+    label { font-size: 0.76rem; font-weight: 700; color: #f3dfb8; }
+    select, button {
+      border-radius: 7px;
+      border: 1px solid #8c6223;
+      padding: 9px 11px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      background: #140e08;
+      color: #f8fafc;
+    }
+    button {
+      background: #d4a349;
+      color: #1a1209;
+      transition: 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.ok { background: #2ea043; color: #f8fafc; border-color: #1b6b2b; }
+    button.gold { background: #f5c542; color: #1a1209; border-color: #9e7412; }
+    button.danger { background: #c93b2b; color: #fff; border-color: #7d1d12; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 230px;
+      overflow-y: auto;
+      background: #140e08;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #6b4b1b;
+    }
+    .row-card {
+      background: #231910;
+      border: 1px solid #5c4018;
+      border-radius: 7px;
+      padding: 8px;
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .row-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+
+    .hp-block { display: flex; flex-direction: column; gap: 3px; }
+    .hp-label { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; }
+    .hp-track {
+      width: 100%;
+      height: 11px;
+      background: #0d0805;
+      border: 1px solid #6b4b1b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .hp-fill {
+      height: 100%;
+      transition: width 0.22s ease;
+    }
+    .hp-hero { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .hp-enemy { background: linear-gradient(90deg, #b91c1c, #f87171); }
+
+    .combo-guide {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: #19110a;
+      border: 1px solid #5c4018;
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 0.67rem;
+      color: #e7d7b7;
+    }
+    .combo-pill {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.04);
+    }
+    .combo-pill.active-combo {
+      background: rgba(245, 197, 66, 0.24);
+      color: #fde68a;
+      font-weight: 800;
+    }
+
+    #mapScreen {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: none;
+      flex-direction: column;
+      background: #1a1209;
+    }
+    .hud-top {
+      position: relative;
+      z-index: 6;
+      height: 28px;
+      background: linear-gradient(180deg, #3b2816, #21150a);
+      border-bottom: 1px solid #d4a349;
+      padding: 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+    .map-stage {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border: 3px solid #b8862d;
+      box-shadow: inset 0 0 0 2px #4a3112;
+    }
+    canvas#mapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      image-rendering: pixelated;
+    }
+    canvas#mapCanvas:active { cursor: grabbing; }
+
+    .mini-toast {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 16, 8, 0.88);
+      color: #fde68a;
+      border: 1px solid #d4a349;
+      border-radius: 6px;
+      padding: 2px 10px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      max-width: 92%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .zoom-stack {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 5;
+    }
+    .z-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      background: rgba(35, 25, 16, 0.9);
+      color: #f6d365;
+      border: 1px solid #d4a349;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-bottom {
+      position: relative;
+      z-index: 6;
+      height: 36px;
+      background: linear-gradient(180deg, #2b1d10, #191008);
+      border-top: 1px solid #d4a349;
+      padding: 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .bar-btn {
+      height: 26px;
+      padding: 0 10px;
+      font-size: 0.7rem;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 5, 2, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      z-index: 30;
+    }
+    .modal-bg.open { display: flex; }
+    .dice-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .die {
+      min-width: 44px;
+      height: 44px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.84rem;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .die.held { background: #22c55e; color: #052e16; border-color: #dcfce7; }
+    .die.sp { background: #facc15; color: #1c1917; cursor: default; }
+    .die-sub { font-size: 0.58rem; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <!-- 1. ACCUEIL -->
+  <div id="homeScreen" class="overlay-view">
+    <div class="panel-card">
+      <h1>🏰 Chroniques des Châteaux</h1>
+      <div class="desc">Choisis ta carte et ta race pour entrer dans ton château.</div>
+
+      <label>Carte</label>
+      <select id="homeMapSelect">
+        <option value="1">Carte 1 — Grande Carte (9×9)</option>
+        <option value="2">Carte 2 — Grande Carte à 2 Châteaux (9×9)</option>
+      </select>
+
+      <label>Race</label>
+      <select id="homeRaceSelect">
+        <option value="nains">Nains (Bonus Diamants · Montagne · Dé ×2/÷2)</option>
+        <option value="elfes">Elfes (Bonus Diamants · Forêt · Dé Butin ×2/÷2)</option>
+        <option value="humains">Humains (Bonus Or · Route · Dé +10/+20 PV)</option>
+        <option value="orques">Orques (Bonus Émeraudes · Désert · Dé +10/+20 Dégâts)</option>
+      </select>
+
+      <label>Mode (Carte 2)</label>
+      <select id="homeAiSelect">
+        <option value="solo">Tour par tour (2 Châteaux)</option>
+        <option value="ia">Château 2 contrôlé par l'IA</option>
+      </select>
+
+      <button class="ok" onclick="startGame()">▶️ Entrer dans le Château</button>
+    </div>
+  </div>
+
+  <!-- 2. VUE CHÂTEAU -->
+  <div id="castleScreen" class="overlay-view" style="display:none;">
+    <div class="panel-card">
+      <h2 id="castleTitle">🏰 Château</h2>
+      <div id="castleResSummary" class="desc"></div>
+
+      <div class="grid-2">
+        <button class="gold" onclick="setCastleTab('buildings')">🏗️ Bâtiments</button>
+        <button onclick="setCastleTab('heroes')">⚔️ Héros & Groupe</button>
+        <button onclick="setCastleTab('tavern')">🍺 Taverne</button>
+        <button class="ok" onclick="openMapScreen()">🗺️ Voir la Carte</button>
+      </div>
+
+      <div id="castleList" class="list-box"></div>
+
+      <div class="grid-2">
+        <button onclick="endTurn()">⏭️ Fin de tour</button>
+        <button class="danger" onclick="backToHome()">🏠 Accueil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. VUE CARTE PLEIN ÉCRAN -->
+  <div id="mapScreen">
+    <div id="mapHudTop" class="hud-top"></div>
+
+    <div id="mapStage" class="map-stage">
+      <div id="mapToast" class="mini-toast">Glisse pour explorer · Touche une case entourée d'or</div>
+      <canvas id="mapCanvas"></canvas>
+
+      <div class="zoom-stack">
+        <button class="z-btn" onclick="adjustZoom(0.25)">+</button>
+        <button class="z-btn" onclick="adjustZoom(-0.25)">-</button>
+        <button class="z-btn" onclick="resetCamera()">⌖</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <button class="bar-btn ok" onclick="openInventoryModal()">🎒 Inventaire</button>
+      <div style="display:flex; gap:6px;">
+        <button class="bar-btn gold" onclick="endTurn()">⏭️ Tour</button>
+        <button class="bar-btn" onclick="openCastleScreen()">🏰 Château</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE INVENTAIRE -->
+  <div id="inventoryModal" class="modal-bg" onclick="closeInventoryModal(event)">
+    <div class="panel-card" onclick="event.stopPropagation()">
+      <h2>🎒 Inventaire & Groupe</h2>
+      <div id="inventoryBody" class="list-box"></div>
+      <button class="danger" onclick="closeInventoryModal()">Fermer</button>
+    </div>
+  </div>
+
+  <!-- MODALE COMBAT AGRANDIE -->
+  <div id="combatModal" class="modal-bg">
+    <div class="panel-card combat-card">
+      <h2 id="combatTitle">⚔️ Combat</h2>
+      <div id="combatBody" class="list-box"></div>
+      <div class="grid-3">
+        <button id="btnRollDice" class="gold" onclick="rollDiceStep()">🎲 Lancer (3 max)</button>
+        <button id="btnUsePotion" class="ok" onclick="useCombatPotion()">🧪 Potion</button>
+        <button id="btnLaunchAttack" class="danger" onclick="triggerComboAttack()">⚔️ Attaquer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GRID_SIZE = 9;
+
+    const RACES = {
+      nains: {
+        name: 'Nains', fav: 'montagne', bonus: { diamants: 5 }, spName: 'Dé Nain',
+        rollSp: () => {
+          const r = Math.random();
+          if (r < 0.34) return { mult: 2, addAtk: 0, addHp: 0, label: 'Butin ×2' };
+          if (r < 0.67) return { mult: 0.5, addAtk: 0, addHp: 0, label: 'Butin ÷2' };
+          return { mult: 1, addAtk: 0, addHp: 0, label: 'Neutre' };
+        }
+      },
+      elfes: {
+        name: 'Elfes', fav: 'foret', bonus: { diamants: 5 }, spName: 'Dé Elfe',
+        rollSp: () => {
+          const r = Math.random();
+          if (r < 0.34) return { mult: 2, addAtk: 0, addHp: 0, label: 'Butin ×2' };
+          if (r < 0.67) return { mult: 0.5, addAtk: 0, addHp: 0, label: 'Butin ÷2' };
+          return { mult: 1, addAtk: 0, addHp: 0, label: 'Neutre' };
+        }
+      },
+      humains: {
+        name: 'Humains', fav: 'route', bonus: { or: 25 }, spName: 'Dé Humain',
+        rollSp: () => {
+          const hp = Math.random() < 0.5 ? 10 : 20;
+          return { mult: 1, addAtk: 0, addHp: hp, label: `+${hp} PV` };
+        }
+      },
+      orques: {
+        name: 'Orques', fav: 'desert', bonus: { emeraudes: 5 }, spName: 'Dé Orque',
+        rollSp: () => {
+          const dmg = Math.random() < 0.5 ? 10 : 20;
+          return { mult: 1, addAtk: dmg, addHp: 0, label: `+${dmg} Dégâts` };
+        }
+      }
+    };
+
+    const RES_LABEL = {
+      or: 'Or',
+      rubis: 'Rubis',
+      emeraudes: 'Émeraudes',
+      diamants: 'Diamants',
+      acier: 'Acier'
+    };
+
+    const COMBO_LIST = [
+      { key: 'yams', rule: '5 identiques', attackName: 'Cataclysme du Yam\'s', mult: 2.3, bonus: 16 },
+      { key: 'suite', rule: 'Suite (4+ consécutifs)', attackName: 'Lame du Vent', mult: 1.9, bonus: 11 },
+      { key: 'carre', rule: '4 identiques', attackName: 'Fureur du Tétrade', mult: 1.65, bonus: 8 },
+      { key: 'full', rule: 'Full (3 + 2 identiques)', attackName: 'Bastion d\'Harmonie', mult: 1.5, bonus: 6 },
+      { key: 'brelan', rule: '3 identiques', attackName: 'Frappe des Trois', mult: 1.25, bonus: 4 },
+      { key: 'rapide', rule: 'Autre tirage', attackName: 'Estocade Rapide', mult: 0.9, bonus: 0 }
+    ];
+
+    const COST = { route: 1, foret: 2, montagne: 3, desert: 2, chateau: 1 };
+    const TAVERN_HEROES = [
+      { id: 'ecuyer', name: 'Écuyer', lvlReq: 1, gold: 15, atk: 6, hp: 24, mp: 4 },
+      { id: 'necromancien', name: 'Nécromancien', lvlReq: 2, gold: 35, atk: 10, hp: 20, mp: 4 },
+      { id: 'cabaliste', name: 'Cabaliste', lvlReq: 3, gold: 55, atk: 13, hp: 22, mp: 4 },
+      { id: 'shaman', name: 'Shaman', lvlReq: 4, gold: 75, atk: 15, hp: 26, mp: 5 },
+      { id: 'pretre', name: 'Prêtre', lvlReq: 5, gold: 95, atk: 14, hp: 30, mp: 4 }
+    ];
+
+    const ENEMIES = {
+      1: ['Gobelin', 'Loup', 'Voleur', 'Squelette', 'Slime', 'Bandit'],
+      2: ['Minotaure', 'Gorgone', 'Manticore', 'Troll', 'Basilic', 'Spectre'],
+      3: ['Dragon', 'Géant', 'Cyclope', 'Hydre', 'Liche', 'Wyverne']
+    };
+
+    let G = {};
+    let currentScreen = 'home';
+    let castleTab = 'buildings';
+    let cam = { x: 0, y: 0, scale: 1.05 };
+    let drag = { active: false, startX: 0, startY: 0, origX: 0, origY: 0, moved: false };
+    let terrainCache = null;
+
+    function toast(msg) {
+      if (G.logs) {
+        G.logs.unshift(msg);
+        if (G.logs.length > 25) G.logs.pop();
+      }
+      const el = document.getElementById('mapToast');
+      if (el) el.textContent = msg;
+    }
+
+    function xpNeed(lvl) { return lvl * 35; }
+
+    function heroClassTitle(baseId, lvl, fallbackName) {
+      if (baseId === 'ecuyer') {
+        if (lvl >= 7) return 'Paladin';
+        if (lvl >= 4) return 'Chevalier';
+        return 'Écuyer';
+      }
+      return fallbackName;
+    }
+
+    function formatLootMap(lootObj, mult = 1) {
+      if (!lootObj) return 'Aucun butin';
+      return Object.entries(lootObj).map(([k, v]) => {
+        const amt = Math.max(1, Math.round(v * mult));
+        return `${amt} ${RES_LABEL[k] || k}`;
+      }).join(', ');
+    }
+
+    function makeKingdom(id, raceKey, pos) {
+      const bonus = RACES[raceKey].bonus;
+      return {
+        id, raceKey, pos: { ...pos }, castleLvl: 1, potions: 1,
+        resources: {
+          or: 40 + (bonus.or || 0),
+          rubis: 2,
+          emeraudes: 2 + (bonus.emeraudes || 0),
+          diamants: 2 + (bonus.diamants || 0),
+          acier: 3
+        },
+        heroes: [
+          { uid: `${id}-h1`, baseId: 'ecuyer', name: 'Écuyer', level: 1, xp: 0, hp: 24, maxHp: 24, atk: 6, mp: 4, maxMp: 4 }
+        ],
+        partyIds: [`${id}-h1`]
+      };
+    }
+
+    function createMap(mapNum) {
+      const terrains = ['route', 'foret', 'montagne', 'desert'];
+      const tiles = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          tiles.push({
+            r, c,
+            terrain: terrains[(r * 3 + c * 2) % terrains.length],
+            node: null,
+            seed: (r * 31 + c * 17 + mapNum * 13) % 97
+          });
+        }
+      }
+      const at = (r, c) => tiles[r * GRID_SIZE + c];
+
+      at(1, 1).terrain = 'chateau';
+      at(1, 1).node = { kind: 'castle', ownerId: 1 };
+      if (mapNum === 2) {
+        at(7, 7).terrain = 'chateau';
+        at(7, 7).node = { kind: 'castle', ownerId: 2 };
+      }
+
+      at(1, 4).node = { kind: 'mine', level: 1, ownerId: null, res: 'acier', amt: 3, monster: 'Gobelin' };
+      at(2, 6).node = { kind: 'mine', level: 1, ownerId: null, res: 'or', amt: 15, monster: 'Squelette' };
+      at(4, 3).node = { kind: 'mine', level: 2, ownerId: null, res: 'rubis', amt: 2, monster: 'Minotaure' };
+      at(5, 7).node = { kind: 'mine', level: 2, ownerId: null, res: 'emeraudes', amt: 2, monster: 'Troll' };
+      at(7, 2).node = { kind: 'mine', level: 3, ownerId: null, res: 'diamants', amt: 2, monster: 'Dragon' };
+      at(6, 5).node = { kind: 'mine', level: 3, ownerId: null, res: 'rubis', amt: 3, monster: 'Hydre' };
+
+      at(2, 2).node = { kind: 'chest', level: 1, loot: { or: 30, acier: 2 }, xp: 20, monster: 'Voleur' };
+      at(1, 7).node = { kind: 'chest', level: 1, loot: { or: 35, emeraudes: 1 }, xp: 22, monster: 'Bandit' };
+      at(3, 5).node = { kind: 'chest', level: 2, loot: { or: 55, rubis: 2, acier: 2 }, xp: 35, monster: 'Gorgone' };
+      at(6, 1).node = { kind: 'chest', level: 2, loot: { or: 60, diamants: 1 }, xp: 38, monster: 'Manticore' };
+      at(4, 7).node = { kind: 'chest', level: 3, loot: { or: 90, diamants: 2, rubis: 2 }, xp: 55, monster: 'Liche' };
+
+      at(4, 1).node = { kind: 'resource', level: 1, loot: { emeraudes: 2, or: 15 }, xp: 15, monster: 'Loup' };
+      at(7, 4).node = { kind: 'resource', level: 1, loot: { acier: 3, or: 20 }, xp: 18, monster: 'Slime' };
+      at(2, 8).node = { kind: 'resource', level: 2, loot: { rubis: 2, emeraudes: 2 }, xp: 32, monster: 'Basilic' };
+      at(8, 3).node = { kind: 'resource', level: 3, loot: { diamants: 2, or: 70 }, xp: 50, monster: 'Cyclope' };
+      at(5, 4).node = { kind: 'resource', level: 3, loot: { emeraudes: 3, acier: 4 }, xp: 52, monster: 'Wyverne' };
+
+      terrainCache = null;
+      return tiles;
+    }
+
+    function startGame() {
+      const mapNum = Number(document.getElementById('homeMapSelect').value);
+      const race1 = document.getElementById('homeRaceSelect').value;
+      const aiMode = document.getElementById('homeAiSelect').value;
+      const race2 = race1 === 'orques' ? 'humains' : 'orques';
+
+      const kingdoms = { 1: makeKingdom(1, race1, { r: 1, c: 1 }) };
+      if (mapNum === 2) kingdoms[2] = makeKingdom(2, race2, { r: 7, c: 7 });
+
+      G = {
+        mapNum, aiMode, day: 1, week: 1, turn: 1, activeId: 1,
+        tiles: createMap(mapNum), kingdoms, combat: null, logs: []
+      };
+
+      currentScreen = 'castle';
+      castleTab = 'buildings';
+      cam = { x: 0, y: 0, scale: 1.05 };
+      toast(`Bienvenue dans le Château (${RACES[race1].name}) — Carte 9×9.`);
+      render();
+    }
+
+    function backToHome() { currentScreen = 'home'; render(); }
+    function openMapScreen() { if (!G.combat) { currentScreen = 'map'; render(); } }
+    function openCastleScreen() { if (!G.combat) { currentScreen = 'castle'; render(); } }
+    function setCastleTab(tab) { castleTab = tab; render(); }
+    function activeK() { return G.kingdoms[G.activeId]; }
+    function activeParty(k = activeK()) { return k.heroes.filter(h => k.partyIds.includes(h.uid)); }
+
+    function stepCost(k, tile) {
+      if (tile.terrain === 'chateau') return 1;
+      const base = COST[tile.terrain] || 2;
+      return RACES[k.raceKey].fav === tile.terrain ? Math.max(1, base - 1) : base;
+    }
+
+    function canMoveTo(k, tile) {
+      const dist = Math.abs(k.pos.r - tile.r) + Math.abs(k.pos.c - tile.c);
+      if (dist !== 1) return false;
+      const team = activeParty(k);
+      if (!team.length) return false;
+      return Math.min(...team.map(h => h.mp)) >= stepCost(k, tile);
+    }
+
+    function moveToTile(tile) {
+      if (G.combat || drag.moved) return;
+      const k = activeK();
+      if (!canMoveTo(k, tile)) {
+        toast('Déplacement impossible (case éloignée ou PM insuffisants).');
+        return;
+      }
+      const c = stepCost(k, tile);
+      activeParty(k).forEach(h => { h.mp = Math.max(0, h.mp - c); });
+      k.pos = { r: tile.r, c: tile.c };
+      toast(`Avancée en (${tile.r + 1},${tile.c + 1}) [-${c} PM].`);
+
+      if (tile.node && tile.node.kind === 'castle' && tile.node.ownerId === k.id) {
+        activeParty(k).forEach(h => { h.hp = h.maxHp; });
+        toast('🏰 Héros soignés au château.');
+        render();
+        return;
+      }
+      if (tile.node && tile.node.kind === 'mine' && tile.node.ownerId === k.id) {
+        toast(`⛏️ Mine Nv.${tile.node.level} déjà conquise (+${tile.node.amt * tile.node.level} ${RES_LABEL[tile.node.res]}/sem).`);
+        render();
+        return;
+      }
+      if (tile.node) beginCombat(k, tile);
+      render();
+    }
+
+    function upgradeCastle() {
+      const k = activeK();
+      if (k.castleLvl >= 5) return;
+      const gc = k.castleLvl * 40, sc = k.castleLvl * 2;
+      if (k.resources.or < gc || k.resources.acier < sc) {
+        toast(`Besoin de ${gc} Or et ${sc} Acier.`); render(); return;
+      }
+      k.resources.or -= gc; k.resources.acier -= sc; k.castleLvl += 1;
+      toast(`🏰 Château niveau ${k.castleLvl} !`); render();
+    }
+
+    function restInn() {
+      const k = activeK();
+      if (k.resources.or < 10) { toast('Pas assez d’or (10).'); render(); return; }
+      k.resources.or -= 10; k.heroes.forEach(h => { h.hp = h.maxHp; });
+      toast('🛌 Auberge : héros soignés.'); render();
+    }
+
+    function buyShopPotion() {
+      const k = activeK();
+      if (k.resources.or < 15) { toast('Pas assez d’or (15).'); render(); return; }
+      k.resources.or -= 15; k.potions += 1;
+      toast(`🧪 Potion achetée (${k.potions}).`); render();
+    }
+
+    function recruitTavern(id) {
+      const k = activeK();
+      const tpl = TAVERN_HEROES.find(x => x.id === id);
+      if (!tpl || k.castleLvl < tpl.lvlReq || k.resources.or < tpl.gold) return;
+      k.resources.or -= tpl.gold;
+      const nh = {
+        uid: `${k.id}-${id}-${Date.now()}`, baseId: id, name: tpl.name,
+        level: 1, xp: 0, hp: tpl.hp, maxHp: tpl.hp, atk: tpl.atk, mp: tpl.mp, maxMp: tpl.mp
+      };
+      k.heroes.push(nh); k.partyIds.push(nh.uid);
+      toast(`🍺 ${tpl.name} recruté !`); render();
+    }
+
+    function toggleParty(uid) {
+      const k = activeK();
+      if (k.partyIds.includes(uid)) {
+        if (k.partyIds.length <= 1) return;
+        k.partyIds = k.partyIds.filter(x => x !== uid);
+      } else {
+        k.partyIds.push(uid);
+      }
+      render();
+    }
+
+    function openInventoryModal() {
+      const k = activeK(); const r = k.resources;
+      document.getElementById('inventoryBody').innerHTML = `
+        <div class="row-card">
+          <div class="row-top"><span>Ressources & Sac</span><span>🧪 Potions : ${k.potions}</span></div>
+          <div>🪙 Or : ${r.or} · ♦️ Rubis : ${r.rubis} · 💚 Émeraudes : ${r.emeraudes} · 💎 Diamants : ${r.diamants} · ⚙️ Acier : ${r.acier}</div>
+        </div>
+        ${k.heroes.map(h => `
+          <div class="row-card">
+            <div class="row-top"><span>${h.name} (Nv.${h.level}/10)</span><span>${k.partyIds.includes(h.uid) ? 'En groupe' : 'Réserve'}</span></div>
+            <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
+          </div>
+        `).join('')}
+      `;
+      document.getElementById('inventoryModal').classList.add('open');
+    }
+
+    function closeInventoryModal(e) {
+      if (!e || e.target.id === 'inventoryModal' || e.target.tagName === 'BUTTON') {
+        document.getElementById('inventoryModal').classList.remove('open');
+      }
+    }
+
+    function hasSuite(dice) {
+      const uniq = Array.from(new Set(dice)).sort((a, b) => a - b);
+      let run = 1;
+      for (let i = 1; i < uniq.length; i++) {
+        if (uniq[i] === uniq[i - 1] + 1) {
+          run += 1;
+          if (run >= 4) return true;
+        } else {
+          run = 1;
+        }
+      }
+      return false;
+    }
+
+    function evaluateDiceCombo(dice) {
+      const counts = {};
+      for (const d of dice) counts[d] = (counts[d] || 0) + 1;
+      const vals = Object.values(counts);
+      const maxSame = Math.max(...vals);
+      const hasPair = vals.includes(2);
+      const sum = dice.reduce((a, b) => a + b, 0);
+
+      if (maxSame >= 5) {
+        const meta = COMBO_LIST[0];
+        return { ...meta, label: `Yams — ${meta.attackName}`, sum };
+      }
+      if (hasSuite(dice)) {
+        const meta = COMBO_LIST[1];
+        return { ...meta, label: `Suite — ${meta.attackName}`, sum };
+      }
+      if (maxSame === 4) {
+        const meta = COMBO_LIST[2];
+        return { ...meta, label: `Carré — ${meta.attackName}`, sum };
+      }
+      if (maxSame === 3 && hasPair) {
+        const meta = COMBO_LIST[3];
+        return { ...meta, label: `Full — ${meta.attackName}`, sum };
+      }
+      if (maxSame === 3) {
+        const meta = COMBO_LIST[4];
+        return { ...meta, label: `Brelan — ${meta.attackName}`, sum };
+      }
+      const meta = COMBO_LIST[5];
+      return { ...meta, label: meta.attackName, sum };
+    }
+
+    function beginCombat(k, tile) {
+      const isMine = tile.node.kind === 'mine';
+      const lvl = tile.node.level || 1;
+      const pool = ENEMIES[Math.min(3, lvl)] || ENEMIES[1];
+      const enemyName = tile.node.monster || pool[(G.turn + tile.r + tile.c) % pool.length];
+      const sp = RACES[k.raceKey].rollSp();
+      const baseTeamHp = activeParty(k).reduce((s, h) => s + h.hp, 0);
+      const heroHp = baseTeamHp + sp.addHp;
+
+      const lootSummary = isMine
+        ? `Conquête mine : +${tile.node.amt * lvl} ${RES_LABEL[tile.node.res] || tile.node.res}/semaine`
+        : `${formatLootMap(tile.node.loot, 1)} · +${tile.node.xp || lvl * 20} XP`;
+
+      G.combat = {
+        kId: k.id, tIdx: G.tiles.indexOf(tile), isMine, lvl, enemyName,
+        enemyHp: isMine ? lvl * 28 : lvl * 18, enemyMaxHp: isMine ? lvl * 28 : lvl * 18,
+        enemyAtk: isMine ? lvl * 7 : lvl * 5,
+        heroHp, heroMaxHp: heroHp,
+        startBaseHp: baseTeamHp,
+        bonusShieldHp: sp.addHp,
+        sp,
+        lootSummary,
+        rollsLeft: 3, dice: [1, 1, 1, 1, 1], held: [false, false, false, false, false],
+        hasRolledOnce: false, msg: 'Lancer 1/3 : clique sur "Lancer" puis choisis les dés à garder.'
+      };
+      toast(`⚔️ ${enemyName} (${lootSummary})`);
+      render();
+    }
+
+    function useCombatPotion() {
+      const c = G.combat;
+      if (!c) return;
+      const k = G.kingdoms[c.kId];
+      if (k.potions <= 0 || c.heroHp >= c.heroMaxHp) return;
+      k.potions -= 1;
+      const healed = Math.min(15, c.heroMaxHp - c.heroHp);
+      c.heroHp += healed;
+      c.msg = `🧪 Potion utilisée (+${healed} PV). Reste ${k.potions} potion(s).`;
+      render();
+    }
+
+    function toggleHoldDie(idx) {
+      const c = G.combat;
+      if (!c || !c.hasRolledOnce || c.rollsLeft <= 0) return;
+      c.held[idx] = !c.held[idx]; render();
+    }
+
+    function rollDiceStep() {
+      const c = G.combat;
+      if (!c || c.rollsLeft <= 0) return;
+      for (let i = 0; i < 5; i++) if (!c.held[i]) c.dice[i] = Math.floor(Math.random() * 6) + 1;
+      c.hasRolledOnce = true; c.rollsLeft -= 1;
+      const combo = evaluateDiceCombo(c.dice);
+      c.msg = c.rollsLeft === 0
+        ? `Dernier lancer (${combo.label}). Clique sur "Attaquer" !`
+        : `Tirage : ${combo.label}. Garde tes dés puis relance (${c.rollsLeft} restant(s)).`;
+      render();
+    }
+
+    function triggerComboAttack() {
+      const c = G.combat;
+      if (!c || !c.hasRolledOnce) return;
+      const k = G.kingdoms[c.kId];
+      const atkBase = activeParty(k).reduce((s, h) => s + h.atk, 0);
+      const combo = evaluateDiceCombo(c.dice);
+      const dmg = Math.max(2, Math.round((atkBase + combo.sum + combo.bonus) * 0.35 * combo.mult) + c.sp.addAtk);
+
+      c.enemyHp = Math.max(0, c.enemyHp - dmg);
+      if (c.enemyHp <= 0) { endCombat(true); render(); return; }
+
+      const riposte = Math.max(2, Math.round((c.enemyAtk + (Math.floor(Math.random() * 6) + 1)) * 0.45));
+      c.heroHp = Math.max(0, c.heroHp - riposte);
+      c.msg = `${combo.label} (-${dmg} PV). ${c.enemyName} riposte (-${riposte} PV). 3 nouveaux lancers.`;
+      c.rollsLeft = 3; c.held = [false, false, false, false, false]; c.hasRolledOnce = false;
+      if (c.heroHp <= 0) endCombat(false);
+      render();
+    }
+
+    function applyCombatHpToParty(team, finalCombatHp) {
+      if (!team.length) return;
+      const maxTeamHp = team.reduce((s, h) => s + h.maxHp, 0);
+      const remaining = Math.max(1, Math.min(maxTeamHp, Math.round(finalCombatHp)));
+
+      const weights = team.map(h => Math.max(1, h.hp));
+      const totalW = weights.reduce((a, b) => a + b, 0);
+
+      let distributed = 0;
+      team.forEach((h, i) => {
+        if (i === team.length - 1) {
+          h.hp = Math.max(1, Math.min(h.maxHp, remaining - distributed));
+        } else {
+          const share = Math.max(1, Math.min(h.maxHp, Math.round((weights[i] / totalW) * remaining)));
+          h.hp = share;
+          distributed += share;
+        }
+      });
+    }
+
+    function endCombat(won) {
+      const c = G.combat; const k = G.kingdoms[c.kId]; const tile = G.tiles[c.tIdx];
+      const team = activeParty(k);
+
+      if (won) {
+        const effectiveHpLeft = Math.max(1, c.heroHp - (c.bonusShieldHp || 0));
+        const hpLost = Math.max(0, c.startBaseHp - effectiveHpLeft);
+        applyCombatHpToParty(team, effectiveHpLeft);
+
+        const sharedXp = Math.max(5, Math.round((tile.node.xp || c.lvl * 20) / Math.max(1, team.length)));
+        let anyLeveledUp = false;
+        team.forEach(h => {
+          h.xp += sharedXp;
+          while (h.level < 10 && h.xp >= xpNeed(h.level)) {
+            h.xp -= xpNeed(h.level);
+            h.level += 1;
+            h.maxHp += 6;
+            h.hp = h.maxHp;
+            h.atk += 3;
+            h.name = heroClassTitle(h.baseId, h.level, h.name);
+            anyLeveledUp = true;
+          }
+        });
+
+        const hpSummary = anyLeveledUp
+          ? ' (Niveau +1 : tous les PV restaurés !)'
+          : (hpLost > 0 ? ` (-${hpLost} PV conservés)` : '');
+
+        if (c.isMine) {
+          tile.node.ownerId = k.id;
+          toast(`🏆 Mine Nv.${c.lvl} conquise (+${tile.node.amt * tile.node.level} ${RES_LABEL[tile.node.res]}/sem, +${sharedXp} XP)${hpSummary}.`);
+        } else {
+          const loot = tile.node.loot || { or: 20 };
+          for (const [rk, val] of Object.entries(loot)) {
+            k.resources[rk] = (k.resources[rk] || 0) + Math.max(1, Math.round(val * c.sp.mult));
+          }
+          const gainedText = formatLootMap(loot, c.sp.mult);
+          tile.node = null;
+          toast(`🏆 Butin : ${gainedText} · +${sharedXp} XP${hpSummary}.`);
+        }
+      } else {
+        k.pos = { r: 1, c: 1 };
+        team.forEach(h => { h.hp = h.maxHp; });
+        toast('💀 Défaite : retour au château.');
+      }
+      G.combat = null;
+    }
+
+    function endTurn() {
+      if (G.combat) return;
+      const k = activeK();
+      k.heroes.forEach(h => { h.mp = h.maxMp; });
+      G.turn += 1; G.day += 1;
+      if (G.day > 7) {
+        G.day = 1; G.week += 1;
+        G.tiles.forEach(t => {
+          if (t.node && t.node.kind === 'mine' && t.node.ownerId) {
+            const ok = G.kingdoms[t.node.ownerId];
+            if (ok) ok.resources[t.node.res] = (ok.resources[t.node.res] || 0) + t.node.amt * t.node.level;
+          }
+        });
+        toast(`📅 Fin de semaine ${G.week - 1} : mines récoltées !`);
+      }
+      if (G.mapNum === 2 && G.kingdoms[2]) {
+        G.activeId = G.activeId === 1 ? 2 : 1;
+        if (G.activeId === 2 && G.aiMode === 'ia') {
+          const aiK = G.kingdoms[2];
+          aiK.heroes.forEach(h => { h.mp = h.maxMp; });
+          const opts = G.tiles.filter(t => canMoveTo(aiK, t));
+          if (opts.length) {
+            const pick = opts[Math.floor(Math.random() * opts.length)];
+            aiK.pos = { r: pick.r, c: pick.c };
+          }
+          G.activeId = 1;
+        }
+      }
+      render();
+    }
+
+    const WORLD_W = 1440;
+    const WORLD_H = 960;
+    let tileHitBoxes = [];
+
+    function tileCenter(r, c) {
+      return { x: 120 + c * 150, y: 95 + r * 96 };
+    }
+
+    function buildTerrainTextureCanvas() {
+      const off = document.createElement('canvas');
+      off.width = WORLD_W;
+      off.height = WORLD_H;
+      const ctx = off.getContext('2d');
+
+      ctx.fillStyle = '#4f7a28';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      const patches = [
+        { x: 260, y: 180, rx: 280, ry: 160, col: '#35661d' },
+        { x: 340, y: 470, rx: 320, ry: 190, col: '#3e7321' },
+        { x: 640, y: 420, rx: 250, ry: 330, col: '#8b5a2b' },
+        { x: 1030, y: 650, rx: 320, ry: 220, col: '#c9a66b' },
+        { x: 310, y: 780, rx: 300, ry: 140, col: '#7c5836' },
+        { x: 1120, y: 210, rx: 260, ry: 170, col: '#4a7a26' },
+        { x: 760, y: 170, rx: 240, ry: 130, col: '#3b6e20' }
+      ];
+      patches.forEach(p => {
+        ctx.save();
+        ctx.fillStyle = p.col;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.rx, p.ry, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      const cols = ['#2b5416', '#669933', '#9e6b3b', '#734a24', '#dfc085', '#254712'];
+      for (let i = 0; i < 6800; i++) {
+        const px = ((i * 73) % WORLD_W);
+        const py = ((i * 137 + Math.floor(i / 37) * 19) % WORLD_H);
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.fillRect(px, py, (i % 3) + 2, (i % 2) + 2);
+      }
+
+      ctx.save();
+      ctx.strokeStyle = '#1b55a8';
+      ctx.lineWidth = 82;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(1180, -20);
+      ctx.bezierCurveTo(1060, 220, 1250, 430, 1090, 690);
+      ctx.bezierCurveTo(1020, 810, 1140, 890, 1080, 990);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 36;
+      ctx.stroke();
+
+      ctx.fillStyle = '#93c5fd';
+      for (let w = 0; w < 34; w++) {
+        const wy = 40 + w * 28;
+        const wx = 1100 + Math.sin(w * 0.7) * 44;
+        ctx.fillRect(wx, wy, 13, 3);
+      }
+      ctx.restore();
+
+      for (let i = 0; i < 155; i++) {
+        const r = i % GRID_SIZE;
+        const c = Math.floor(i / GRID_SIZE) % GRID_SIZE;
+        const center = tileCenter(r, c);
+        const angle = i * 1.9;
+        const dist = 34 + (i % 28);
+        const tx = center.x + Math.cos(angle) * dist;
+        const ty = center.y + Math.sin(angle) * dist;
+        if (tx < 24 || tx > WORLD_W - 24 || ty < 24 || ty > WORLD_H - 24) continue;
+
+        if (i % 4 === 0) {
+          ctx.fillStyle = '#57534e';
+          ctx.beginPath();
+          ctx.moveTo(tx - 10, ty + 6); ctx.lineTo(tx - 2, ty - 8); ctx.lineTo(tx + 9, ty + 6);
+          ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillStyle = '#4a2e14';
+          ctx.fillRect(tx - 2, ty + 5, 4, 5);
+          ctx.fillStyle = i % 2 === 0 ? '#1b4d1b' : '#246622';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty - 13); ctx.lineTo(tx - 9, ty + 5); ctx.lineTo(tx + 9, ty + 5);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+
+      terrainCache = off;
+      return off;
+    }
+
+    function drawPixelEntity(ctx, x, y, kind, colorMain) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+
+      if (kind === 'hero') {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath(); ctx.ellipse(0, 14, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(-9, 0, 18, 11);
+        ctx.fillRect(-8, 10, 4, 5); ctx.fillRect(4, 10, 4, 5);
+        ctx.fillStyle = colorMain || '#3b82f6';
+        ctx.fillRect(-5, -10, 10, 10);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-4, -15, 8, 5);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(8, -18, 2, 22);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(10, -18, 7, 5);
+      } else if (kind === 'castle') {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.ellipse(0, 16, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-16, -8, 32, 22);
+        ctx.fillRect(-20, -14, 8, 28);
+        ctx.fillRect(12, -14, 8, 28);
+        ctx.fillStyle = colorMain || '#2563eb';
+        ctx.fillRect(-21, -20, 10, 6);
+        ctx.fillRect(11, -20, 10, 6);
+        ctx.fillRect(-6, -16, 12, 8);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-4, 4, 8, 10);
+      } else if (kind === 'mine') {
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath(); ctx.ellipse(0, 13, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#57534e';
+        ctx.beginPath(); ctx.arc(0, 4, 16, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = '#a8a29e';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(-7, -4, 14, 14);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-12, -14, 7, 5);
+        ctx.fillRect(-10, -9, 3, 5);
+      } else if (kind === 'chest') {
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath(); ctx.ellipse(0, 13, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(-12, -4, 24, 15);
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-12, -4, 24, 15);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-12, -7, 24, 5);
+        ctx.fillRect(-9, -4, 3, 15);
+        ctx.fillRect(6, -4, 3, 15);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-2, -3, 4, 6);
+      } else if (kind === 'resource') {
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath(); ctx.ellipse(0, 13, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.moveTo(0, -13); ctx.lineTo(11, -1); ctx.lineTo(6, 11); ctx.lineTo(-6, 11); ctx.lineTo(-11, -1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#a5f3fc';
+        ctx.beginPath();
+        ctx.moveTo(-2, -10); ctx.lineTo(3, -1); ctx.lineTo(-5, 2);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.ellipse(0, 14, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(-9, -11, 18, 21);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-10, -16, 4, 5); ctx.fillRect(6, -16, 4, 5);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-5, -6, 3, 3); ctx.fillRect(2, -6, 3, 3);
+        ctx.fillRect(-4, 3, 8, 3);
+      }
+
+      ctx.restore();
+    }
+
+    function drawMapCanvas(k) {
+      const canvas = document.getElementById('mapCanvas');
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      canvas.width = Math.round(rect.width);
+      canvas.height = Math.round(rect.height);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      if (!terrainCache) buildTerrainTextureCanvas();
+
+      ctx.fillStyle = '#140e08';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const baseScale = Math.max(canvas.width / WORLD_W, canvas.height / WORLD_H);
+      const totalScale = baseScale * cam.scale;
+      const offsetX = canvas.width * 0.5 + cam.x - (WORLD_W * 0.5) * totalScale;
+      const offsetY = canvas.height * 0.5 + cam.y - (WORLD_H * 0.5) * totalScale;
+
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(totalScale, totalScale);
+
+      ctx.drawImage(terrainCache, 0, 0);
+
+      tileHitBoxes = [];
+      G.tiles.forEach(t => {
+        const pt = tileCenter(t.r, t.c);
+        const reach = canMoveTo(k, t);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y + 8, 25, 14, 0, 0, Math.PI * 2);
+        if (reach) {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(255, 250, 220, 0.08)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 248, 214, 0.26)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        let label = '';
+        if (t.node) {
+          if (t.node.kind === 'castle') {
+            drawPixelEntity(ctx, pt.x, pt.y, 'castle', t.node.ownerId === 1 ? '#2563eb' : '#dc2626');
+            label = `Château ${t.node.ownerId}`;
+          } else if (t.node.kind === 'mine') {
+            drawPixelEntity(ctx, pt.x, pt.y, 'mine', null);
+            label = `${t.node.monster ? '⚔️ ' : ''}${t.node.monster || 'Mine'} Nv.${t.node.level}`;
+          } else if (t.node.kind === 'chest') {
+            drawPixelEntity(ctx, pt.x, pt.y, 'chest', null);
+            label = `${t.node.monster ? '⚔️ ' : ''}${t.node.monster || 'Coffre'} Nv.${t.node.level}`;
+          } else if (t.node.kind === 'resource') {
+            drawPixelEntity(ctx, pt.x, pt.y, 'resource', null);
+            label = `${t.node.monster ? '⚔️ ' : ''}${t.node.monster || 'Ress.'} Nv.${t.node.level}`;
+          }
+        }
+
+        const here1 = G.kingdoms[1].pos.r === t.r && G.kingdoms[1].pos.c === t.c;
+        const here2 = G.kingdoms[2] && G.kingdoms[2].pos.r === t.r && G.kingdoms[2].pos.c === t.c;
+        if (here1) {
+          drawPixelEntity(ctx, pt.x - (here2 ? 12 : 0), pt.y - 4, 'hero', '#3b82f6');
+          label = RACES[G.kingdoms[1].raceKey].name;
+        }
+        if (here2) {
+          drawPixelEntity(ctx, pt.x + (here1 ? 12 : 0), pt.y - 4, 'hero', '#ef4444');
+          label = here1 ? 'Ch.1 & Ch.2' : 'Château 2';
+        }
+
+        if (label) {
+          ctx.save();
+          ctx.font = 'bold 11px system-ui, sans-serif';
+          const tw = ctx.measureText(label).width + 10;
+          ctx.fillStyle = 'rgba(20, 14, 8, 0.85)';
+          ctx.fillRect(pt.x - tw * 0.5, pt.y + 18, tw, 15);
+          ctx.strokeStyle = '#d4a349';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(pt.x - tw * 0.5, pt.y + 18, tw, 15);
+          ctx.fillStyle = '#fde68a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, pt.x, pt.y + 25.5);
+          ctx.restore();
+        }
+
+        tileHitBoxes.push({ tile: t, x: pt.x, y: pt.y });
+      });
+
+      ctx.restore();
+    }
+
+    function clampCam() {
+      const maxX = WORLD_W * 0.45 * cam.scale;
+      const maxY = WORLD_H * 0.45 * cam.scale;
+      cam.x = Math.max(-maxX, Math.min(maxX, cam.x));
+      cam.y = Math.max(-maxY, Math.min(maxY, cam.y));
+    }
+
+    function adjustZoom(delta) {
+      cam.scale = Math.max(0.85, Math.min(2.2, Number((cam.scale + delta).toFixed(2))));
+      clampCam();
+      render();
+    }
+
+    function resetCamera() {
+      cam = { x: 0, y: 0, scale: 1.05 };
+      render();
+    }
+
+    function handleCanvasTap(clientX, clientY) {
+      if (drag.moved || G.combat || currentScreen !== 'map') return;
+      const canvas = document.getElementById('mapCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+
+      const baseScale = Math.max(canvas.width / WORLD_W, canvas.height / WORLD_H);
+      const totalScale = baseScale * cam.scale;
+      const offsetX = canvas.width * 0.5 + cam.x - (WORLD_W * 0.5) * totalScale;
+      const offsetY = canvas.height * 0.5 + cam.y - (WORLD_H * 0.5) * totalScale;
+
+      const wx = (sx - offsetX) / totalScale;
+      const wy = (sy - offsetY) / totalScale;
+
+      let best = null;
+      let bestDist = 48;
+      for (const hb of tileHitBoxes) {
+        const d = Math.hypot(wx - hb.x, wy - hb.y);
+        if (d < bestDist) {
+          bestDist = d;
+          best = hb.tile;
+        }
+      }
+      if (best) moveToTile(best);
+    }
+
+    function initCanvasGestures() {
+      const canvas = document.getElementById('mapCanvas');
+      canvas.addEventListener('pointerdown', (e) => {
+        drag.active = true;
+        drag.moved = false;
+        drag.startX = e.clientX;
+        drag.startY = e.clientY;
+        drag.origX = cam.x;
+        drag.origY = cam.y;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag.active) return;
+        const dx = e.clientX - drag.startX;
+        const dy = e.clientY - drag.startY;
+        if (Math.hypot(dx, dy) > 8) drag.moved = true;
+        if (drag.moved) {
+          cam.x = drag.origX + dx * 1.2;
+          cam.y = drag.origY + dy * 1.2;
+          clampCam();
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!drag.active) return;
+        drag.active = false;
+        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        if (!drag.moved) handleCanvasTap(e.clientX, e.clientY);
+        setTimeout(() => { drag.moved = false; }, 50);
+      });
+
+      window.addEventListener('resize', () => {
+        if (currentScreen === 'map') drawMapCanvas(activeK());
+      });
+    }
+
+    function render() {
+      document.getElementById('homeScreen').style.display = currentScreen === 'home' ? 'flex' : 'none';
+      document.getElementById('castleScreen').style.display = currentScreen === 'castle' ? 'flex' : 'none';
+      document.getElementById('mapScreen').style.display = currentScreen === 'map' ? 'flex' : 'none';
+
+      if (currentScreen !== 'home' && G.activeId) {
+        const k = activeK(); const r = k.resources;
+        const team = activeParty(k);
+        const mp = team.length ? Math.min(...team.map(h => h.mp)) : 0;
+
+        document.getElementById('mapHudTop').innerHTML = `
+          <span>🏰 ${RACES[k.raceKey].name} (Nv.${k.castleLvl}/5) · ⚡ ${mp} PM</span>
+          <span>🪙 ${r.or} · ♦️ ${r.rubis} · 💚 ${r.emeraudes} · 💎 ${r.diamants} · ⚙️ ${r.acier}</span>
+          <span>📅 J${G.day}/7 · S${G.week}</span>
+        `;
+
+        if (currentScreen === 'castle') {
+          document.getElementById('castleTitle').textContent = `🏰 Château — ${RACES[k.raceKey].name} (Nv.${k.castleLvl}/5)`;
+          document.getElementById('castleResSummary').textContent = `🪙 ${r.or} Or · ♦️ ${r.rubis} Rubis · 💚 ${r.emeraudes} Émeraudes · 💎 ${r.diamants} Diamants · ⚙️ ${r.acier} Acier · 🧪 ${k.potions} Potions`;
+
+          const list = document.getElementById('castleList');
+          if (castleTab === 'buildings') {
+            const gc = k.castleLvl * 40, sc = k.castleLvl * 2;
+            list.innerHTML = `
+              <div class="row-card">
+                <div class="row-top"><span>🏰 Château Niveau ${k.castleLvl}/5</span></div>
+                <button class="gold" ${k.castleLvl >= 5 ? 'disabled' : ''} onclick="upgradeCastle()">Améliorer (${gc} Or, ${sc} Acier)</button>
+              </div>
+              <div class="row-card">
+                <div class="row-top"><span>🛌 Auberge</span></div>
+                <button class="ok" onclick="restInn()">Se reposer & soigner (10 Or)</button>
+              </div>
+              <div class="row-card">
+                <div class="row-top"><span>🧪 Marché (Stock : ${k.potions})</span></div>
+                <button onclick="buyShopPotion()">Acheter une potion (15 Or)</button>
+              </div>
+            `;
+          } else if (castleTab === 'heroes') {
+            list.innerHTML = k.heroes.map(h => {
+              const inP = k.partyIds.includes(h.uid);
+              return `
+                <div class="row-card">
+                  <div class="row-top"><span>${h.name} (Nv.${h.level}/10)</span><button onclick="toggleParty('${h.uid}')">${inP ? '✅ Groupe' : '➕ Groupe'}</button></div>
+                  <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            list.innerHTML = TAVERN_HEROES.map(t => {
+              const okLvl = k.castleLvl >= t.lvlReq;
+              return `
+                <div class="row-card">
+                  <div class="row-top"><span>${t.name} (Château Nv.${t.lvlReq})</span><button ${!okLvl ? 'disabled' : ''} onclick="recruitTavern('${t.id}')">${t.gold} Or</button></div>
+                  <div>ATQ ${t.atk} · PV ${t.hp} · PM ${t.mp}</div>
+                </div>
+              `;
+            }).join('');
+          }
+        } else if (currentScreen === 'map') {
+          drawMapCanvas(k);
+        }
+      }
+
+      const cModal = document.getElementById('combatModal');
+      if (G.combat) {
+        cModal.classList.add('open');
+        const c = G.combat; const k = G.kingdoms[c.kId];
+        const combo = evaluateDiceCombo(c.dice);
+        const heroPct = Math.max(0, Math.min(100, Math.round((c.heroHp / Math.max(1, c.heroMaxHp)) * 100)));
+        const enemyPct = Math.max(0, Math.min(100, Math.round((c.enemyHp / Math.max(1, c.enemyMaxHp)) * 100)));
+
+        document.getElementById('combatTitle').textContent = `⚔️ ${c.enemyName} (Nv.${c.lvl}) — Lancers : ${c.rollsLeft}/3`;
+        document.getElementById('combatBody').innerHTML = `
+          <div class="row-card">
+            <div style="color:#fde68a; font-weight:800;">🎁 Butin en jeu : ${c.lootSummary}</div>
+
+            <div class="hp-block">
+              <div class="hp-label"><span>🛡️ Groupe (${RACES[k.raceKey].name})</span><span>${c.heroHp} / ${c.heroMaxHp} PV</span></div>
+              <div class="hp-track"><div class="hp-fill hp-hero" style="width:${heroPct}%;"></div></div>
+            </div>
+
+            <div class="hp-block">
+              <div class="hp-label"><span>👹 ${c.enemyName} (ATQ ${c.enemyAtk})</span><span>${c.enemyHp} / ${c.enemyMaxHp} PV</span></div>
+              <div class="hp-track"><div class="hp-fill hp-enemy" style="width:${enemyPct}%;"></div></div>
+            </div>
+
+            <div style="color:#facc15; font-weight:800;">
+              Tirage : ${c.hasRolledOnce ? `${combo.label} (Somme ${combo.sum})` : 'Aucun lancer effectué'}
+            </div>
+
+            <div class="dice-row">
+              <div class="die sp">${RACES[k.raceKey].spName}<span class="die-sub">${c.sp.label}</span></div>
+              ${c.dice.map((d, idx) => `
+                <div class="die ${c.held[idx] ? 'held' : ''}" onclick="toggleHoldDie(${idx})">
+                  ${c.hasRolledOnce ? d : '?'}
+                  <span class="die-sub">${c.held[idx] ? 'GARDÉ' : 'LIBRE'}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="combo-guide">
+              ${COMBO_LIST.map(item => {
+                const isAct = c.hasRolledOnce && combo.key === item.key;
+                return `
+                  <div class="combo-pill ${isAct ? 'active-combo' : ''}">
+                    <span>${item.attackName}</span>
+                    <span>${item.rule}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div style="font-weight:700; color:#e2e8f0;">${c.msg}</div>
+          </div>
+        `;
+        document.getElementById('btnRollDice').disabled = c.rollsLeft <= 0;
+        const btnPot = document.getElementById('btnUsePotion');
+        btnPot.textContent = `🧪 Potion (${k.potions})`;
+        btnPot.disabled = k.potions <= 0 || c.heroHp >= c.heroMaxHp;
+        document.getElementById('btnLaunchAttack').disabled = !c.hasRolledOnce;
+      } else {
+        cModal.classList.remove('open');
+      }
+    }
+
+    initCanvasGestures();
+  </script>
+</body>
+</html>
