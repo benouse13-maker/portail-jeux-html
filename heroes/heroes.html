@@ -29,7 +29,7 @@
     }
     .panel-card {
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       background: #231910;
       border: 2px solid #d4a349;
       border-radius: 12px;
@@ -41,12 +41,12 @@
     }
 
     .combat-card {
-      width: 96vw;
-      max-width: 780px;
-      height: 92dvh;
-      max-height: 92dvh;
-      padding: 16px;
-      gap: 10px;
+      width: 97vw;
+      max-width: 840px;
+      height: 94dvh;
+      max-height: 94dvh;
+      padding: 12px;
+      gap: 8px;
     }
     .combat-card .list-box {
       flex: 1 1 auto;
@@ -54,35 +54,21 @@
       height: 100%;
       justify-content: space-between;
     }
-    .combat-card .row-card {
-      flex: 1 1 auto;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.84rem;
-    }
     .combat-card .die {
-      min-width: 54px;
-      height: 54px;
-      font-size: 0.96rem;
-    }
-    .combat-card .combo-guide {
-      font-size: 0.76rem;
-      gap: 6px;
-      padding: 8px;
-    }
-    .combat-card .hp-track {
-      height: 14px;
+      min-width: 48px;
+      height: 48px;
+      font-size: 0.92rem;
     }
 
-    h1, h2 { margin: 0; text-align: center; color: #f6d365; font-size: 1.15rem; }
-    .desc { font-size: 0.8rem; color: #e2d5be; text-align: center; }
+    h1, h2 { margin: 0; text-align: center; color: #f6d365; font-size: 1.12rem; }
+    .desc { font-size: 0.78rem; color: #e2d5be; text-align: center; }
     label { font-size: 0.76rem; font-weight: 700; color: #f3dfb8; }
     select, button {
       border-radius: 7px;
       border: 1px solid #8c6223;
-      padding: 9px 11px;
+      padding: 8px 10px;
       font-weight: 800;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       cursor: pointer;
     }
     select {
@@ -107,7 +93,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 230px;
+      max-height: 250px;
       overflow-y: auto;
       background: #140e08;
       padding: 8px;
@@ -130,56 +116,99 @@
       object-fit: contain;
       image-rendering: pixelated;
       border-radius: 6px;
-      background: rgba(0, 0, 0, 0.3);
+      background: rgba(0, 0, 0, 0.35);
       border: 1px solid rgba(212, 163, 73, 0.45);
       padding: 2px;
       flex-shrink: 0;
     }
-    .party-strip {
+
+    .combat-arena {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      .combat-arena { grid-template-columns: 1fr; }
+    }
+    .side-col {
+      background: #19110a;
+      border: 1px solid #5c4018;
+      border-radius: 8px;
+      padding: 6px;
       display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .side-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #f6d365;
+      border-bottom: 1px solid #3f2b11;
+      padding-bottom: 3px;
+    }
+    .unit-card {
+      background: #231910;
+      border: 1px solid #4d3514;
+      border-radius: 6px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.72rem;
+    }
+    .unit-card.active-turn {
+      border: 2px solid #facc15;
+      background: #2f2112;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
+    }
+    .unit-card.targetable {
+      cursor: pointer;
+    }
+    .unit-card.selected-target {
+      border: 2px solid #ef4444;
+      background: #2e1414;
+    }
+    .unit-card.dead {
+      opacity: 0.4;
+      filter: grayscale(1);
     }
 
-    .hp-block { display: flex; flex-direction: column; gap: 3px; }
-    .hp-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 800; }
     .hp-track {
       width: 100%;
-      height: 11px;
+      height: 8px;
       background: #0d0805;
       border: 1px solid #6b4b1b;
       border-radius: 999px;
       overflow: hidden;
     }
-    .hp-fill {
-      height: 100%;
-      transition: width 0.22s ease;
-    }
+    .hp-fill { height: 100%; transition: width 0.22s ease; }
     .hp-hero { background: linear-gradient(90deg, #16a34a, #4ade80); }
     .hp-enemy { background: linear-gradient(90deg, #b91c1c, #f87171); }
 
     .combo-guide {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 4px;
       background: #19110a;
       border: 1px solid #5c4018;
       border-radius: 6px;
-      padding: 6px;
-      font-size: 0.67rem;
+      padding: 5px;
+      font-size: 0.65rem;
       color: #e7d7b7;
+    }
+    @media (max-width: 560px) {
+      .combo-guide { grid-template-columns: 1fr 1fr; }
     }
     .combo-pill {
       display: flex;
       justify-content: space-between;
-      gap: 6px;
-      padding: 4px 6px;
-      border-radius: 5px;
+      gap: 4px;
+      padding: 3px 5px;
+      border-radius: 4px;
       background: rgba(255,255,255,0.04);
     }
     .combo-pill.active-combo {
-      background: rgba(245, 197, 66, 0.24);
+      background: rgba(245, 197, 66, 0.28);
       color: #fde68a;
       font-weight: 800;
     }
@@ -195,7 +224,7 @@
     .hud-top {
       position: relative;
       z-index: 6;
-      height: 28px;
+      height: 30px;
       background: linear-gradient(180deg, #3b2816, #21150a);
       border-bottom: 1px solid #d4a349;
       padding: 0 8px;
@@ -208,6 +237,36 @@
       white-space: nowrap;
       overflow-x: auto;
     }
+    .hero-selector-bar {
+      position: relative;
+      z-index: 6;
+      background: #1d140c;
+      border-bottom: 1px solid #7c5821;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .hero-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #2b1d10;
+      border: 1px solid #6b4b1b;
+      color: #e2d5be;
+      font-size: 0.7rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .hero-chip.selected {
+      background: #d4a349;
+      color: #1a1209;
+      border-color: #fde68a;
+    }
+
     .map-stage {
       position: relative;
       flex: 1 1 auto;
@@ -232,14 +291,14 @@
       top: 6px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(24, 16, 8, 0.88);
+      background: rgba(24, 16, 8, 0.9);
       color: #fde68a;
       border: 1px solid #d4a349;
       border-radius: 6px;
-      padding: 2px 10px;
+      padding: 3px 10px;
       font-size: 0.68rem;
       font-weight: 700;
-      max-width: 92%;
+      max-width: 94%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -294,7 +353,7 @@
     .modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(8, 5, 2, 0.85);
+      background: rgba(8, 5, 2, 0.86);
       display: none;
       align-items: center;
       justify-content: center;
@@ -321,7 +380,7 @@
     }
     .die.held { background: #22c55e; color: #052e16; border-color: #dcfce7; }
     .die.sp { background: #facc15; color: #1c1917; cursor: default; }
-    .die-sub { font-size: 0.58rem; font-weight: 800; }
+    .die-sub { font-size: 0.56rem; font-weight: 800; }
   </style>
 </head>
 <body>
@@ -380,6 +439,7 @@
   <!-- 3. VUE CARTE PLEIN ÉCRAN -->
   <div id="mapScreen">
     <div id="mapHudTop" class="hud-top"></div>
+    <div id="heroSelectorBar" class="hero-selector-bar"></div>
 
     <div id="mapStage" class="map-stage">
       <div id="mapToast" class="mini-toast">Glisse pour explorer · Touche une case entourée d'or</div>
@@ -404,13 +464,13 @@
   <!-- MODALE INVENTAIRE -->
   <div id="inventoryModal" class="modal-bg" onclick="closeInventoryModal(event)">
     <div class="panel-card" onclick="event.stopPropagation()">
-      <h2>🎒 Inventaire & Groupe</h2>
+      <h2>🎒 Inventaire & Compagnons</h2>
       <div id="inventoryBody" class="list-box"></div>
       <button class="danger" onclick="closeInventoryModal()">Fermer</button>
     </div>
   </div>
 
-  <!-- MODALE COMBAT AGRANDIE -->
+  <!-- MODALE COMBAT -->
   <div id="combatModal" class="modal-bg">
     <div class="panel-card combat-card">
       <h2 id="combatTitle">⚔️ Combat</h2>
@@ -470,24 +530,61 @@
     };
 
     const COMBO_LIST = [
-      { key: 'yams', rule: '5 identiques', attackName: 'Cataclysme du Yam\'s', mult: 2.3, bonus: 16 },
-      { key: 'suite', rule: 'Suite (4+ consécutifs)', attackName: 'Lame du Vent', mult: 1.9, bonus: 11 },
-      { key: 'carre', rule: '4 identiques', attackName: 'Fureur du Tétrade', mult: 1.65, bonus: 8 },
-      { key: 'full', rule: 'Full (3 + 2 identiques)', attackName: 'Bastion d\'Harmonie', mult: 1.5, bonus: 6 },
-      { key: 'brelan', rule: '3 identiques', attackName: 'Frappe des Trois', mult: 1.25, bonus: 4 },
-      { key: 'rapide', rule: 'Autre tirage', attackName: 'Estocade Rapide', mult: 0.9, bonus: 0 }
+      { key: 'yams', rule: '5 identiques', mult: 2.2, bonus: 14, isSpecial: true },
+      { key: 'suite', rule: 'Suite (4+)', mult: 1.85, bonus: 10, isSpecial: true },
+      { key: 'carre', rule: '4 identiques', mult: 1.6, bonus: 7, isSpecial: true },
+      { key: 'full', rule: 'Full (3+2)', mult: 1.45, bonus: 5, isSpecial: true },
+      { key: 'brelan', rule: '3 identiques', mult: 1.25, bonus: 3, isSpecial: true },
+      { key: 'rapide', rule: 'Autre tirage', mult: 0.9, bonus: 0, isSpecial: false }
     ];
+
+    const HERO_ABILITIES = {
+      ecuyer: {
+        basicName: 'Coup d’Épée',
+        specialName: 'Charge Vaillante (+Bouclier)',
+        desc: 'Spécial (Brelan+) : Frappe puissante + rend 5 PV au héros.'
+      },
+      necromancien: {
+        basicName: 'Trait d’Ombre',
+        specialName: 'Nécromancie (Ressusciter)',
+        desc: 'Spécial (Brelan+) : Ressuscite le dernier ennemi tué comme compagnon jouable !'
+      },
+      cabaliste: {
+        basicName: 'Éclat Noir',
+        specialName: 'Invocation de Golem',
+        desc: 'Spécial (Brelan+) : Invoque un Golem de Pierre allié au combat !'
+      },
+      shaman: {
+        basicName: 'Frappe Élémentaire',
+        specialName: 'Chaîne d’Éclairs (Zone)',
+        desc: 'Spécial (Brelan+) : Frappe la cible + inflige 50% des dégâts à tous les autres ennemis.'
+      },
+      pretre: {
+        basicName: 'Lumière Vive',
+        specialName: 'Châtiment & Soin de Groupe',
+        desc: 'Spécial (Brelan+) : Frappe l’ennemi et soigne 6 PV à chaque allié vivant.'
+      },
+      undead: {
+        basicName: 'Griffes Spectrale',
+        specialName: 'Morsure Maudite',
+        desc: 'Compagnon mort-vivant ressuscité par le Nécromancien.'
+      },
+      golem: {
+        basicName: 'Poing de Granit',
+        specialName: 'Séisme de Pierre',
+        desc: 'Golem invoqué par le Cabaliste.'
+      }
+    };
 
     const COST = { route: 1, foret: 2, montagne: 3, desert: 2, chateau: 1 };
     const TAVERN_HEROES = [
-      { id: 'ecuyer', name: 'Écuyer', lvlReq: 1, gold: 15, atk: 6, hp: 24, mp: 4 },
-      { id: 'necromancien', name: 'Nécromancien', lvlReq: 2, gold: 35, atk: 10, hp: 20, mp: 4 },
-      { id: 'cabaliste', name: 'Cabaliste', lvlReq: 3, gold: 55, atk: 13, hp: 22, mp: 4 },
-      { id: 'shaman', name: 'Shaman', lvlReq: 4, gold: 75, atk: 15, hp: 26, mp: 5 },
-      { id: 'pretre', name: 'Prêtre', lvlReq: 5, gold: 95, atk: 14, hp: 30, mp: 4 }
+      { id: 'ecuyer', name: 'Écuyer', lvlReq: 1, gold: 15, atk: 7, hp: 26, mp: 4 },
+      { id: 'necromancien', name: 'Nécromancien', lvlReq: 2, gold: 35, atk: 10, hp: 22, mp: 4 },
+      { id: 'cabaliste', name: 'Cabaliste', lvlReq: 3, gold: 55, atk: 12, hp: 24, mp: 4 },
+      { id: 'shaman', name: 'Shaman', lvlReq: 4, gold: 75, atk: 14, hp: 28, mp: 5 },
+      { id: 'pretre', name: 'Prêtre', lvlReq: 5, gold: 95, atk: 13, hp: 32, mp: 4 }
     ];
 
-    // Chargement des sprites PNG des héros (placés dans le même dossier que heroes.html)
     const HERO_SPRITE_PATHS = {
       ecuyer: 'ecuyer.png',
       necromancien: 'necro.png',
@@ -511,10 +608,13 @@
       return img && img.complete && img.naturalWidth > 0 ? img : null;
     }
 
-    function heroAvatarHtml(baseId, size = 34) {
+    function heroAvatarHtml(baseId, size = 32) {
       const src = HERO_SPRITE_PATHS[baseId];
-      if (!src) return '';
-      return `<img class="hero-avatar" src="${src}" alt="${baseId}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" />`;
+      if (src) {
+        return `<img class="hero-avatar" src="${src}" alt="${baseId}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" />`;
+      }
+      const icon = baseId === 'golem' ? '🗿' : (baseId === 'undead' ? '🧟' : '⚔️');
+      return `<span class="hero-avatar" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.6)}px;">${icon}</span>`;
     }
 
     const ENEMIES = {
@@ -560,19 +660,25 @@
 
     function makeKingdom(id, raceKey, pos) {
       const bonus = RACES[raceKey].bonus;
+      const startHeroUid = `${id}-h1`;
       return {
-        id, raceKey, pos: { ...pos }, castleLvl: 1, potions: 1,
+        id, raceKey, castlePos: { ...pos }, castleLvl: 1, potions: 2,
         resources: {
-          or: 40 + (bonus.or || 0),
+          or: 50 + (bonus.or || 0),
           rubis: 2,
           emeraudes: 2 + (bonus.emeraudes || 0),
           diamants: 2 + (bonus.diamants || 0),
-          acier: 3
+          acier: 4
         },
         heroes: [
-          { uid: `${id}-h1`, baseId: 'ecuyer', name: 'Écuyer', level: 1, xp: 0, hp: 24, maxHp: 24, atk: 6, mp: 4, maxMp: 4 }
+          {
+            uid: startHeroUid, baseId: 'ecuyer', name: 'Écuyer',
+            level: 1, xp: 0, hp: 26, maxHp: 26, atk: 7, mp: 4, maxMp: 4,
+            pos: { ...pos }, isSummon: false
+          }
         ],
-        partyIds: [`${id}-h1`]
+        partyIds: [startHeroUid],
+        selectedControl: 'group' // 'group' ou uid d'un héros précis
       };
     }
 
@@ -598,24 +704,27 @@
         at(7, 7).node = { kind: 'castle', ownerId: 2 };
       }
 
-      at(1, 4).node = { kind: 'mine', level: 1, ownerId: null, res: 'acier', amt: 3, monster: 'Gobelin' };
-      at(2, 6).node = { kind: 'mine', level: 1, ownerId: null, res: 'or', amt: 15, monster: 'Squelette' };
-      at(4, 3).node = { kind: 'mine', level: 2, ownerId: null, res: 'rubis', amt: 2, monster: 'Minotaure' };
-      at(5, 7).node = { kind: 'mine', level: 2, ownerId: null, res: 'emeraudes', amt: 2, monster: 'Troll' };
-      at(7, 2).node = { kind: 'mine', level: 3, ownerId: null, res: 'diamants', amt: 2, monster: 'Dragon' };
-      at(6, 5).node = { kind: 'mine', level: 3, ownerId: null, res: 'rubis', amt: 3, monster: 'Hydre' };
+      // Mines gardées par 1 à 3 ennemis selon le niveau
+      at(1, 4).node = { kind: 'mine', level: 1, ownerId: null, res: 'acier', amt: 3, monsters: ['Gobelin'] };
+      at(2, 6).node = { kind: 'mine', level: 1, ownerId: null, res: 'or', amt: 15, monsters: ['Squelette', 'Gobelin'] };
+      at(4, 3).node = { kind: 'mine', level: 2, ownerId: null, res: 'rubis', amt: 2, monsters: ['Minotaure', 'Troll'] };
+      at(5, 7).node = { kind: 'mine', level: 2, ownerId: null, res: 'emeraudes', amt: 2, monsters: ['Troll', 'Spectre'] };
+      at(7, 2).node = { kind: 'mine', level: 3, ownerId: null, res: 'diamants', amt: 2, monsters: ['Dragon', 'Géant', 'Liche'] };
+      at(6, 5).node = { kind: 'mine', level: 3, ownerId: null, res: 'rubis', amt: 3, monsters: ['Hydre', 'Cyclope'] };
 
-      at(2, 2).node = { kind: 'chest', level: 1, loot: { or: 30, acier: 2 }, xp: 20, monster: 'Voleur' };
-      at(1, 7).node = { kind: 'chest', level: 1, loot: { or: 35, emeraudes: 1 }, xp: 22, monster: 'Bandit' };
-      at(3, 5).node = { kind: 'chest', level: 2, loot: { or: 55, rubis: 2, acier: 2 }, xp: 35, monster: 'Gorgone' };
-      at(6, 1).node = { kind: 'chest', level: 2, loot: { or: 60, diamants: 1 }, xp: 38, monster: 'Manticore' };
-      at(4, 7).node = { kind: 'chest', level: 3, loot: { or: 90, diamants: 2, rubis: 2 }, xp: 55, monster: 'Liche' };
+      // Coffres gardés par plusieurs ennemis
+      at(2, 2).node = { kind: 'chest', level: 1, loot: { or: 35, acier: 2 }, xp: 24, monsters: ['Voleur', 'Bandit'] };
+      at(1, 7).node = { kind: 'chest', level: 1, loot: { or: 40, emeraudes: 1 }, xp: 26, monsters: ['Bandit', 'Loup'] };
+      at(3, 5).node = { kind: 'chest', level: 2, loot: { or: 60, rubis: 2, acier: 2 }, xp: 40, monsters: ['Gorgone', 'Manticore'] };
+      at(6, 1).node = { kind: 'chest', level: 2, loot: { or: 65, diamants: 1 }, xp: 42, monsters: ['Manticore', 'Basilic'] };
+      at(4, 7).node = { kind: 'chest', level: 3, loot: { or: 95, diamants: 2, rubis: 2 }, xp: 65, monsters: ['Liche', 'Spectre', 'Wyverne'] };
 
-      at(4, 1).node = { kind: 'resource', level: 1, loot: { emeraudes: 2, or: 15 }, xp: 15, monster: 'Loup' };
-      at(7, 4).node = { kind: 'resource', level: 1, loot: { acier: 3, or: 20 }, xp: 18, monster: 'Slime' };
-      at(2, 8).node = { kind: 'resource', level: 2, loot: { rubis: 2, emeraudes: 2 }, xp: 32, monster: 'Basilic' };
-      at(8, 3).node = { kind: 'resource', level: 3, loot: { diamants: 2, or: 70 }, xp: 50, monster: 'Cyclope' };
-      at(5, 4).node = { kind: 'resource', level: 3, loot: { emeraudes: 3, acier: 4 }, xp: 52, monster: 'Wyverne' };
+      // Ressources gardées par plusieurs ennemis
+      at(4, 1).node = { kind: 'resource', level: 1, loot: { emeraudes: 2, or: 15 }, xp: 20, monsters: ['Loup', 'Slime'] };
+      at(7, 4).node = { kind: 'resource', level: 1, loot: { acier: 3, or: 20 }, xp: 22, monsters: ['Slime', 'Gobelin'] };
+      at(2, 8).node = { kind: 'resource', level: 2, loot: { rubis: 2, emeraudes: 2 }, xp: 38, monsters: ['Basilic', 'Minotaure'] };
+      at(8, 3).node = { kind: 'resource', level: 3, loot: { diamants: 2, or: 75 }, xp: 60, monsters: ['Cyclope', 'Troll', 'Géant'] };
+      at(5, 4).node = { kind: 'resource', level: 3, loot: { emeraudes: 3, acier: 4 }, xp: 62, monsters: ['Wyverne', 'Dragon'] };
 
       terrainCache = null;
       return tiles;
@@ -647,7 +756,37 @@
     function openCastleScreen() { if (!G.combat) { currentScreen = 'castle'; render(); } }
     function setCastleTab(tab) { castleTab = tab; render(); }
     function activeK() { return G.kingdoms[G.activeId]; }
-    function activeParty(k = activeK()) { return k.heroes.filter(h => k.partyIds.includes(h.uid)); }
+
+    // Retourne les héros principaux (non-invocations purement temporaires, ou les compagnons persistants)
+    function mainHeroes(k = activeK()) {
+      return k.heroes.filter(h => !h.isTempGolem);
+    }
+
+    // Héros sélectionnés pour se déplacer ensemble ou individuellement
+    function getControlledUnits(k = activeK()) {
+      const movable = k.heroes.filter(h => !h.isTempGolem);
+      if (!movable.length) return [];
+
+      if (k.selectedControl && k.selectedControl !== 'group') {
+        const one = movable.find(h => h.uid === k.selectedControl);
+        if (one) return [one];
+      }
+      // Mode groupe : prend tous les héros en groupe qui sont sur la même case que le leader du groupe
+      const party = movable.filter(h => k.partyIds.includes(h.uid));
+      const lead = party[0] || movable[0];
+      return party.filter(h => h.pos.r === lead.pos.r && h.pos.c === lead.pos.c);
+    }
+
+    // Tous les alliés du royaume présents sur une case donnée (pour le combat)
+    function getAlliesAt(k, r, c) {
+      return k.heroes.filter(h => h.pos.r === r && h.pos.c === c && (k.partyIds.includes(h.uid) || h.isUndead));
+    }
+
+    function selectMapControl(mode) {
+      const k = activeK();
+      k.selectedControl = mode;
+      render();
+    }
 
     function stepCost(k, tile) {
       if (tile.terrain === 'chateau') return 1;
@@ -656,11 +795,12 @@
     }
 
     function canMoveTo(k, tile) {
-      const dist = Math.abs(k.pos.r - tile.r) + Math.abs(k.pos.c - tile.c);
+      const units = getControlledUnits(k);
+      if (!units.length) return false;
+      const origin = units[0].pos;
+      const dist = Math.abs(origin.r - tile.r) + Math.abs(origin.c - tile.c);
       if (dist !== 1) return false;
-      const team = activeParty(k);
-      if (!team.length) return false;
-      return Math.min(...team.map(h => h.mp)) >= stepCost(k, tile);
+      return Math.min(...units.map(h => h.mp)) >= stepCost(k, tile);
     }
 
     function moveToTile(tile) {
@@ -671,13 +811,25 @@
         return;
       }
       const c = stepCost(k, tile);
-      activeParty(k).forEach(h => { h.mp = Math.max(0, h.mp - c); });
-      k.pos = { r: tile.r, c: tile.c };
-      toast(`Avancée en (${tile.r + 1},${tile.c + 1}) [-${c} PM].`);
+      const movers = getControlledUnits(k);
+      movers.forEach(h => {
+        h.mp = Math.max(0, h.mp - c);
+        h.pos = { r: tile.r, c: tile.c };
+      });
+      // Si un Nécromancien se déplace, ses morts-vivants ressuscités le suivent
+      const hasNecro = movers.some(h => h.baseId === 'necromancien');
+      if (hasNecro) {
+        k.heroes.filter(h => h.isUndead).forEach(u => {
+          u.pos = { r: tile.r, c: tile.c };
+        });
+      }
+
+      const moverLabel = movers.length > 1 ? `Groupe (${movers.length})` : movers[0].name;
+      toast(`${moverLabel} avance en (${tile.r + 1},${tile.c + 1}) [-${c} PM].`);
 
       if (tile.node && tile.node.kind === 'castle' && tile.node.ownerId === k.id) {
-        activeParty(k).forEach(h => { h.hp = h.maxHp; });
-        toast('🏰 Héros soignés au château.');
+        getAlliesAt(k, tile.r, tile.c).forEach(h => { h.hp = h.maxHp; });
+        toast('🏰 Alliés présents soignés au château.');
         render();
         return;
       }
@@ -705,7 +857,7 @@
       const k = activeK();
       if (k.resources.or < 10) { toast('Pas assez d’or (10).'); render(); return; }
       k.resources.or -= 10; k.heroes.forEach(h => { h.hp = h.maxHp; });
-      toast('🛌 Auberge : héros soignés.'); render();
+      toast('🛌 Auberge : tous les héros et compagnons soignés.'); render();
     }
 
     function buyShopPotion() {
@@ -722,10 +874,13 @@
       k.resources.or -= tpl.gold;
       const nh = {
         uid: `${k.id}-${id}-${Date.now()}`, baseId: id, name: tpl.name,
-        level: 1, xp: 0, hp: tpl.hp, maxHp: tpl.hp, atk: tpl.atk, mp: tpl.mp, maxMp: tpl.mp
+        level: 1, xp: 0, hp: tpl.hp, maxHp: tpl.hp, atk: tpl.atk, mp: tpl.mp, maxMp: tpl.mp,
+        pos: { ...k.castlePos }, isUndead: false
       };
-      k.heroes.push(nh); k.partyIds.push(nh.uid);
-      toast(`🍺 ${tpl.name} recruté !`); render();
+      k.heroes.push(nh);
+      k.partyIds.push(nh.uid);
+      toast(`🍺 ${tpl.name} recruté au château !`);
+      render();
     }
 
     function toggleParty(uid) {
@@ -746,18 +901,22 @@
           <div class="row-top"><span>Ressources & Sac</span><span>🧪 Potions : ${k.potions}</span></div>
           <div>🪙 Or : ${r.or} · ♦️ Rubis : ${r.rubis} · 💚 Émeraudes : ${r.emeraudes} · 💎 Diamants : ${r.diamants} · ⚙️ Acier : ${r.acier}</div>
         </div>
-        ${k.heroes.map(h => `
-          <div class="row-card">
-            <div class="row-top">
-              <span style="display:flex;align-items:center;gap:8px;">
-                ${heroAvatarHtml(h.baseId, 34)}
-                <span>${h.name} (Nv.${h.level}/10)</span>
-              </span>
-              <span>${k.partyIds.includes(h.uid) ? 'En groupe' : 'Réserve'}</span>
+        ${k.heroes.map(h => {
+          const ab = HERO_ABILITIES[h.baseId] || HERO_ABILITIES.ecuyer;
+          return `
+            <div class="row-card">
+              <div class="row-top">
+                <span style="display:flex;align-items:center;gap:8px;">
+                  ${heroAvatarHtml(h.baseId, 34)}
+                  <span>${h.name} (Nv.${h.level}) — Pos (${h.pos.r + 1},${h.pos.c + 1})</span>
+                </span>
+                <span>${h.isUndead ? '🧟 Mort-vivant' : (k.partyIds.includes(h.uid) ? 'En groupe' : 'Réserve')}</span>
+              </div>
+              <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
+              <div style="color:#fde68a;font-size:0.7rem;">⚔️ ${ab.basicName} · ✨ ${ab.specialName}</div>
             </div>
-            <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
-          </div>
-        `).join('')}
+          `;
+        }).join('')}
       `;
       document.getElementById('inventoryModal').classList.add('open');
     }
@@ -782,64 +941,108 @@
       return false;
     }
 
-    function evaluateDiceCombo(dice) {
+    function evaluateDiceCombo(dice, baseId = 'ecuyer') {
       const counts = {};
       for (const d of dice) counts[d] = (counts[d] || 0) + 1;
       const vals = Object.values(counts);
       const maxSame = Math.max(...vals);
       const hasPair = vals.includes(2);
       const sum = dice.reduce((a, b) => a + b, 0);
+      const ab = HERO_ABILITIES[baseId] || HERO_ABILITIES.ecuyer;
 
       if (maxSame >= 5) {
         const meta = COMBO_LIST[0];
-        return { ...meta, label: `Yams — ${meta.attackName}`, sum };
+        return { ...meta, label: `Yams — ${ab.specialName}`, sum };
       }
       if (hasSuite(dice)) {
         const meta = COMBO_LIST[1];
-        return { ...meta, label: `Suite — ${meta.attackName}`, sum };
+        return { ...meta, label: `Suite — ${ab.specialName}`, sum };
       }
       if (maxSame === 4) {
         const meta = COMBO_LIST[2];
-        return { ...meta, label: `Carré — ${meta.attackName}`, sum };
+        return { ...meta, label: `Carré — ${ab.specialName}`, sum };
       }
       if (maxSame === 3 && hasPair) {
         const meta = COMBO_LIST[3];
-        return { ...meta, label: `Full — ${meta.attackName}`, sum };
+        return { ...meta, label: `Full — ${ab.specialName}`, sum };
       }
       if (maxSame === 3) {
         const meta = COMBO_LIST[4];
-        return { ...meta, label: `Brelan — ${meta.attackName}`, sum };
+        return { ...meta, label: `Brelan — ${ab.specialName}`, sum };
       }
       const meta = COMBO_LIST[5];
-      return { ...meta, label: meta.attackName, sum };
+      return { ...meta, label: `${ab.basicName}`, sum };
     }
 
     function beginCombat(k, tile) {
       const isMine = tile.node.kind === 'mine';
       const lvl = tile.node.level || 1;
-      const pool = ENEMIES[Math.min(3, lvl)] || ENEMIES[1];
-      const enemyName = tile.node.monster || pool[(G.turn + tile.r + tile.c) % pool.length];
       const sp = RACES[k.raceKey].rollSp();
-      const baseTeamHp = activeParty(k).reduce((s, h) => s + h.hp, 0);
-      const heroHp = baseTeamHp + sp.addHp;
+
+      // Récupère tous les alliés présents sur la case du combat
+      const presentAllies = getAlliesAt(k, tile.r, tile.c);
+      const allies = presentAllies.map((h, i) => ({
+        uid: h.uid,
+        baseId: h.baseId,
+        name: h.name,
+        level: h.level,
+        atk: h.atk,
+        hp: h.hp + (i === 0 ? sp.addHp : 0),
+        maxHp: h.maxHp + (i === 0 ? sp.addHp : 0),
+        startHp: h.hp,
+        bonusShield: i === 0 ? sp.addHp : 0,
+        isSummon: false,
+        isUndead: !!h.isUndead
+      }));
+
+      // Construction de la liste des ennemis (plusieurs ennemis sur la case)
+      const rawNames = tile.node.monsters && tile.node.monsters.length
+        ? tile.node.monsters
+        : [tile.node.monster || ENEMIES[Math.min(3, lvl)][0]];
+
+      const enemies = rawNames.map((mName, idx) => {
+        const baseHp = isMine ? lvl * 18 : lvl * 13;
+        const baseAtk = isMine ? lvl * 5 : lvl * 4;
+        return {
+          id: `e-${idx}-${Date.now()}`,
+          name: mName,
+          level: lvl,
+          hp: baseHp,
+          maxHp: baseHp,
+          atk: baseAtk
+        };
+      });
 
       const lootSummary = isMine
-        ? `Conquête mine : +${tile.node.amt * lvl} ${RES_LABEL[tile.node.res] || tile.node.res}/semaine`
+        ? `Mine : +${tile.node.amt * lvl} ${RES_LABEL[tile.node.res] || tile.node.res}/sem`
         : `${formatLootMap(tile.node.loot, 1)} · +${tile.node.xp || lvl * 20} XP`;
 
       G.combat = {
-        kId: k.id, tIdx: G.tiles.indexOf(tile), isMine, lvl, enemyName,
-        enemyHp: isMine ? lvl * 28 : lvl * 18, enemyMaxHp: isMine ? lvl * 28 : lvl * 18,
-        enemyAtk: isMine ? lvl * 7 : lvl * 5,
-        heroHp, heroMaxHp: heroHp,
-        startBaseHp: baseTeamHp,
-        bonusShieldHp: sp.addHp,
+        kId: k.id,
+        tIdx: G.tiles.indexOf(tile),
+        isMine,
+        lvl,
+        allies,
+        enemies,
+        activeAllyIdx: 0,
+        targetEnemyIdx: 0,
+        lastSlainEnemy: null,
         sp,
         lootSummary,
-        rollsLeft: 3, dice: [1, 1, 1, 1, 1], held: [false, false, false, false, false],
-        hasRolledOnce: false, msg: 'Lancer 1/3 : clique sur "Lancer" puis choisis les dés à garder.'
+        rollsLeft: 3,
+        dice: [1, 1, 1, 1, 1],
+        held: [false, false, false, false, false],
+        hasRolledOnce: false,
+        msg: `Tour de ${allies[0].name} : lance les dés (3 lancers max).`
       };
-      toast(`⚔️ ${enemyName} (${lootSummary})`);
+      toast(`⚔️ Combat contre ${enemies.map(e => e.name).join(', ')} !`);
+      render();
+    }
+
+    function selectCombatTarget(idx) {
+      const c = G.combat;
+      if (!c || !c.enemies[idx] || c.enemies[idx].hp <= 0) return;
+      c.targetEnemyIdx = idx;
       render();
     }
 
@@ -847,83 +1050,236 @@
       const c = G.combat;
       if (!c) return;
       const k = G.kingdoms[c.kId];
-      if (k.potions <= 0 || c.heroHp >= c.heroMaxHp) return;
+      const actor = c.allies[c.activeAllyIdx];
+      if (!actor || k.potions <= 0 || actor.hp >= actor.maxHp) return;
       k.potions -= 1;
-      const healed = Math.min(15, c.heroMaxHp - c.heroHp);
-      c.heroHp += healed;
-      c.msg = `🧪 Potion utilisée (+${healed} PV). Reste ${k.potions} potion(s).`;
+      const healed = Math.min(15, actor.maxHp - actor.hp);
+      actor.hp += healed;
+      c.msg = `🧪 Potion sur ${actor.name} (+${healed} PV). Reste ${k.potions} potion(s).`;
       render();
     }
 
     function toggleHoldDie(idx) {
       const c = G.combat;
       if (!c || !c.hasRolledOnce || c.rollsLeft <= 0) return;
-      c.held[idx] = !c.held[idx]; render();
+      c.held[idx] = !c.held[idx];
+      render();
     }
 
     function rollDiceStep() {
       const c = G.combat;
       if (!c || c.rollsLeft <= 0) return;
+      const actor = c.allies[c.activeAllyIdx];
       for (let i = 0; i < 5; i++) if (!c.held[i]) c.dice[i] = Math.floor(Math.random() * 6) + 1;
-      c.hasRolledOnce = true; c.rollsLeft -= 1;
-      const combo = evaluateDiceCombo(c.dice);
+      c.hasRolledOnce = true;
+      c.rollsLeft -= 1;
+      const combo = evaluateDiceCombo(c.dice, actor ? actor.baseId : 'ecuyer');
       c.msg = c.rollsLeft === 0
         ? `Dernier lancer (${combo.label}). Clique sur "Attaquer" !`
-        : `Tirage : ${combo.label}. Garde tes dés puis relance (${c.rollsLeft} restant(s)).`;
+        : `${actor.name} tire : ${combo.label}. Garde tes dés puis relance (${c.rollsLeft} restant(s)).`;
       render();
+    }
+
+    function nextLivingAllyIndex(allies, startIdx) {
+      for (let i = startIdx + 1; i < allies.length; i++) {
+        if (allies[i].hp > 0) return i;
+      }
+      return -1;
     }
 
     function triggerComboAttack() {
       const c = G.combat;
       if (!c || !c.hasRolledOnce) return;
-      const k = G.kingdoms[c.kId];
-      const atkBase = activeParty(k).reduce((s, h) => s + h.atk, 0);
-      const combo = evaluateDiceCombo(c.dice);
-      const dmg = Math.max(2, Math.round((atkBase + combo.sum + combo.bonus) * 0.35 * combo.mult) + c.sp.addAtk);
+      const actor = c.allies[c.activeAllyIdx];
+      if (!actor || actor.hp <= 0) return;
 
-      c.enemyHp = Math.max(0, c.enemyHp - dmg);
-      if (c.enemyHp <= 0) { endCombat(true); render(); return; }
+      // Assure qu'une cible vivante est sélectionnée
+      if (!c.enemies[c.targetEnemyIdx] || c.enemies[c.targetEnemyIdx].hp <= 0) {
+        c.targetEnemyIdx = c.enemies.findIndex(e => e.hp > 0);
+      }
+      const target = c.enemies[c.targetEnemyIdx];
+      if (!target) { endCombat(true); render(); return; }
 
-      const riposte = Math.max(2, Math.round((c.enemyAtk + (Math.floor(Math.random() * 6) + 1)) * 0.45));
-      c.heroHp = Math.max(0, c.heroHp - riposte);
-      c.msg = `${combo.label} (-${dmg} PV). ${c.enemyName} riposte (-${riposte} PV). 3 nouveaux lancers.`;
-      c.rollsLeft = 3; c.held = [false, false, false, false, false]; c.hasRolledOnce = false;
-      if (c.heroHp <= 0) endCombat(false);
+      const combo = evaluateDiceCombo(c.dice, actor.baseId);
+      const dmg = Math.max(2, Math.round((actor.atk + combo.sum + combo.bonus) * 0.42 * combo.mult) + c.sp.addAtk);
+
+      target.hp = Math.max(0, target.hp - dmg);
+      let extraLog = '';
+
+      if (target.hp <= 0) {
+        c.lastSlainEnemy = { name: target.name, atk: target.atk, maxHp: target.maxHp, level: target.level };
+        extraLog += ` 💀 ${target.name} est vaincu !`;
+      }
+
+      // Pouvoirs spéciaux propres à chaque classe (activés dès Brelan ou supérieur)
+      if (combo.isSpecial) {
+        if (actor.baseId === 'ecuyer') {
+          const heal = Math.min(5, actor.maxHp - actor.hp);
+          actor.hp += heal;
+          extraLog += ` 🛡️ Charge Vaillante (+${heal} PV) !`;
+        } else if (actor.baseId === 'cabaliste') {
+          const golemCount = c.allies.filter(a => a.baseId === 'golem' && a.hp > 0).length;
+          if (golemCount < 2) {
+            const golemHp = 18 + actor.level * 4;
+            const golemAtk = 7 + actor.level * 2;
+            c.allies.push({
+              uid: `golem-${Date.now()}-${Math.random()}`,
+              baseId: 'golem',
+              name: 'Golem de Pierre',
+              level: actor.level,
+              atk: golemAtk,
+              hp: golemHp,
+              maxHp: golemHp,
+              startHp: golemHp,
+              bonusShield: 0,
+              isSummon: true,
+              isUndead: false
+            });
+            extraLog += ` 🗿 Golem de Pierre invoqué (${golemHp} PV) !`;
+          } else {
+            extraLog += ` 🗿 Golems renforcés !`;
+          }
+        } else if (actor.baseId === 'necromancien') {
+          if (c.lastSlainEnemy) {
+            const undeadName = `${c.lastSlainEnemy.name} Ressuscité`;
+            const uHp = Math.max(12, Math.round(c.lastSlainEnemy.maxHp * 0.85));
+            const uAtk = Math.max(5, Math.round(c.lastSlainEnemy.atk * 0.9));
+            c.allies.push({
+              uid: `undead-${Date.now()}-${Math.random()}`,
+              baseId: 'undead',
+              name: undeadName,
+              level: c.lastSlainEnemy.level,
+              atk: uAtk,
+              hp: uHp,
+              maxHp: uHp,
+              startHp: uHp,
+              bonusShield: 0,
+              isSummon: false,
+              isUndead: true,
+              persistAfterCombat: true
+            });
+            extraLog += ` 🧟 ${undeadName} rejoint ton groupe !`;
+            c.lastSlainEnemy = null;
+          } else {
+            extraLog += ` 🕯️ Aucun cadavre à ressusciter pour l'instant.`;
+          }
+        } else if (actor.baseId === 'shaman') {
+          const splash = Math.max(2, Math.round(dmg * 0.5));
+          let hitOthers = 0;
+          c.enemies.forEach((en, idx) => {
+            if (idx !== c.targetEnemyIdx && en.hp > 0) {
+              en.hp = Math.max(0, en.hp - splash);
+              hitOthers++;
+              if (en.hp <= 0) {
+                c.lastSlainEnemy = { name: en.name, atk: en.atk, maxHp: en.maxHp, level: en.level };
+              }
+            }
+          });
+          if (hitOthers > 0) extraLog += ` ⚡ Chaîne d'éclairs (-${splash} PV aux autres ennemis) !`;
+        } else if (actor.baseId === 'pretre') {
+          c.allies.forEach(a => {
+            if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 6);
+          });
+          extraLog += ` ✨ Bénédiction (+6 PV à tout le groupe) !`;
+        }
+      }
+
+      // Vérifie si tous les ennemis sont vaincus
+      if (c.enemies.every(e => e.hp <= 0)) {
+        endCombat(true);
+        render();
+        return;
+      }
+
+      // Passe au prochain allié vivant du groupe
+      const nextIdx = nextLivingAllyIndex(c.allies, c.activeAllyIdx);
+      if (nextIdx !== -1) {
+        c.activeAllyIdx = nextIdx;
+        if (!c.enemies[c.targetEnemyIdx] || c.enemies[c.targetEnemyIdx].hp <= 0) {
+          c.targetEnemyIdx = c.enemies.findIndex(e => e.hp > 0);
+        }
+        c.rollsLeft = 3;
+        c.held = [false, false, false, false, false];
+        c.hasRolledOnce = false;
+        c.msg = `${actor.name} : ${combo.label} (-${dmg} PV sur ${target.name}).${extraLog} Au tour de ${c.allies[nextIdx].name} !`;
+        render();
+        return;
+      }
+
+      // Tous les alliés ont joué -> Riposte de chaque ennemi vivant
+      let riposteSummary = [];
+      c.enemies.forEach(en => {
+        if (en.hp <= 0) return;
+        const livingAllies = c.allies.filter(a => a.hp > 0);
+        if (!livingAllies.length) return;
+        // Les Golems attirent davantage les coups ennemis
+        const golems = livingAllies.filter(a => a.baseId === 'golem');
+        const pool = golems.length && Math.random() < 0.65 ? golems : livingAllies;
+        const victim = pool[Math.floor(Math.random() * pool.length)];
+        const ripDmg = Math.max(2, Math.round((en.atk + Math.floor(Math.random() * 4)) * 0.45));
+        victim.hp = Math.max(0, victim.hp - ripDmg);
+        riposteSummary.push(`${en.name} → ${victim.name} (-${ripDmg})`);
+      });
+
+      if (c.allies.every(a => a.hp <= 0)) {
+        endCombat(false);
+        render();
+        return;
+      }
+
+      // Nouveau round : revient au premier allié vivant
+      c.activeAllyIdx = nextLivingAllyIndex(c.allies, -1);
+      if (!c.enemies[c.targetEnemyIdx] || c.enemies[c.targetEnemyIdx].hp <= 0) {
+        c.targetEnemyIdx = c.enemies.findIndex(e => e.hp > 0);
+      }
+      c.rollsLeft = 3;
+      c.held = [false, false, false, false, false];
+      c.hasRolledOnce = false;
+      c.msg = `${actor.name} (-${dmg} PV).${extraLog} Riposte : ${riposteSummary.join(', ')}. Tour de ${c.allies[c.activeAllyIdx].name}.`;
       render();
     }
 
-    function applyCombatHpToParty(team, finalCombatHp) {
-      if (!team.length) return;
-      const maxTeamHp = team.reduce((s, h) => s + h.maxHp, 0);
-      const remaining = Math.max(1, Math.min(maxTeamHp, Math.round(finalCombatHp)));
-
-      const weights = team.map(h => Math.max(1, h.hp));
-      const totalW = weights.reduce((a, b) => a + b, 0);
-
-      let distributed = 0;
-      team.forEach((h, i) => {
-        if (i === team.length - 1) {
-          h.hp = Math.max(1, Math.min(h.maxHp, remaining - distributed));
-        } else {
-          const share = Math.max(1, Math.min(h.maxHp, Math.round((weights[i] / totalW) * remaining)));
-          h.hp = share;
-          distributed += share;
-        }
-      });
-    }
-
     function endCombat(won) {
-      const c = G.combat; const k = G.kingdoms[c.kId]; const tile = G.tiles[c.tIdx];
-      const team = activeParty(k);
+      const c = G.combat;
+      const k = G.kingdoms[c.kId];
+      const tile = G.tiles[c.tIdx];
 
       if (won) {
-        const effectiveHpLeft = Math.max(1, c.heroHp - (c.bonusShieldHp || 0));
-        const hpLost = Math.max(0, c.startBaseHp - effectiveHpLeft);
-        applyCombatHpToParty(team, effectiveHpLeft);
+        // Met à jour les PV des héros et compagnons existants
+        c.allies.forEach(a => {
+          if (a.isSummon) return; // Le golem est temporaire au combat
+          const existing = k.heroes.find(h => h.uid === a.uid);
+          if (existing) {
+            existing.hp = Math.max(1, a.hp - (a.bonusShield || 0));
+          } else if (a.persistAfterCombat && a.hp > 0) {
+            // Ajoute le compagnon ressuscité par le Nécromancien dans l'effectif permanent du joueur !
+            k.heroes.push({
+              uid: a.uid,
+              baseId: 'undead',
+              name: a.name,
+              level: a.level,
+              xp: 0,
+              hp: a.hp,
+              maxHp: a.maxHp,
+              atk: a.atk,
+              mp: 4,
+              maxMp: 4,
+              pos: { r: tile.r, c: tile.c },
+              isUndead: true
+            });
+            k.partyIds.push(a.uid);
+          }
+        });
 
-        const sharedXp = Math.max(5, Math.round((tile.node.xp || c.lvl * 20) / Math.max(1, team.length)));
+        // Retire les morts-vivants tombés au combat
+        k.heroes = k.heroes.filter(h => !h.isUndead || c.allies.some(a => a.uid === h.uid && a.hp > 0));
+        k.partyIds = k.partyIds.filter(id => k.heroes.some(h => h.uid === id));
+
+        const livingHeroes = k.heroes.filter(h => h.pos.r === tile.r && h.pos.c === tile.c && !h.isUndead);
+        const sharedXp = Math.max(6, Math.round((tile.node.xp || c.lvl * 22) / Math.max(1, livingHeroes.length)));
         let anyLeveledUp = false;
-        team.forEach(h => {
+
+        livingHeroes.forEach(h => {
           h.xp += sharedXp;
           while (h.level < 10 && h.xp >= xpNeed(h.level)) {
             h.xp -= xpNeed(h.level);
@@ -936,13 +1292,10 @@
           }
         });
 
-        const hpSummary = anyLeveledUp
-          ? ' (Niveau +1 : tous les PV restaurés !)'
-          : (hpLost > 0 ? ` (-${hpLost} PV conservés)` : '');
-
+        const lvlText = anyLeveledUp ? ' (Niveau +1 : PV restaurés !)' : '';
         if (c.isMine) {
           tile.node.ownerId = k.id;
-          toast(`🏆 Mine Nv.${c.lvl} conquise (+${tile.node.amt * tile.node.level} ${RES_LABEL[tile.node.res]}/sem, +${sharedXp} XP)${hpSummary}.`);
+          toast(`🏆 Mine Nv.${c.lvl} conquise (+${tile.node.amt * tile.node.level} ${RES_LABEL[tile.node.res]}/sem, +${sharedXp} XP)${lvlText}.`);
         } else {
           const loot = tile.node.loot || { or: 20 };
           for (const [rk, val] of Object.entries(loot)) {
@@ -950,12 +1303,19 @@
           }
           const gainedText = formatLootMap(loot, c.sp.mult);
           tile.node = null;
-          toast(`🏆 Butin : ${gainedText} · +${sharedXp} XP${hpSummary}.`);
+          toast(`🏆 Victoire ! Butin : ${gainedText} · +${sharedXp} XP${lvlText}.`);
         }
       } else {
-        k.pos = { r: 1, c: 1 };
-        team.forEach(h => { h.hp = h.maxHp; });
-        toast('💀 Défaite : retour au château.');
+        // Défaite : les héros sur cette case retournent au château
+        k.heroes = k.heroes.filter(h => !h.isUndead);
+        k.partyIds = k.partyIds.filter(id => k.heroes.some(h => h.uid === id));
+        k.heroes.forEach(h => {
+          if (h.pos.r === tile.r && h.pos.c === tile.c) {
+            h.pos = { ...k.castlePos };
+            h.hp = h.maxHp;
+          }
+        });
+        toast('💀 Défaite : héros rapatriés au château.');
       }
       G.combat = null;
     }
@@ -983,7 +1343,7 @@
           const opts = G.tiles.filter(t => canMoveTo(aiK, t));
           if (opts.length) {
             const pick = opts[Math.floor(Math.random() * opts.length)];
-            aiK.pos = { r: pick.r, c: pick.c };
+            aiK.heroes.forEach(h => { h.pos = { r: pick.r, c: pick.c }; });
           }
           G.activeId = 1;
         }
@@ -1156,25 +1516,12 @@
         ctx.moveTo(-2, -10); ctx.lineTo(3, -1); ctx.lineTo(-5, 2);
         ctx.closePath();
         ctx.fill();
-      } else {
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.beginPath(); ctx.ellipse(0, 14, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#b91c1c';
-        ctx.fillRect(-9, -11, 18, 21);
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(-10, -16, 4, 5); ctx.fillRect(6, -16, 4, 5);
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(-5, -6, 3, 3); ctx.fillRect(2, -6, 3, 3);
-        ctx.fillRect(-4, 3, 8, 3);
       }
-
       ctx.restore();
     }
 
-    function drawHeroSprite(ctx, x, y, kingdom, fallbackColor) {
-      const team = activeParty(kingdom);
-      const lead = team[0] || kingdom.heroes[0];
-      const img = lead ? getHeroImage(lead.baseId) : null;
+    function drawSingleHeroSprite(ctx, x, y, heroObj, borderColor, isSelected) {
+      const img = heroObj ? getHeroImage(heroObj.baseId) : null;
 
       if (img) {
         ctx.save();
@@ -1185,17 +1532,17 @@
         ctx.ellipse(Math.round(x), Math.round(y + 15), 14, 5, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(20, 14, 8, 0.85)';
+        ctx.fillStyle = 'rgba(20, 14, 8, 0.88)';
         ctx.fillRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
 
-        ctx.strokeStyle = fallbackColor || '#3b82f6';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = isSelected ? '#facc15' : (borderColor || '#3b82f6');
+        ctx.lineWidth = isSelected ? 2.5 : 2;
         ctx.strokeRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
 
         ctx.drawImage(img, Math.round(x - 17), Math.round(y - 19), 34, 34);
         ctx.restore();
       } else {
-        drawPixelEntity(ctx, x, y, 'hero', fallbackColor);
+        drawPixelEntity(ctx, x, y, 'hero', borderColor);
       }
     }
 
@@ -1225,6 +1572,9 @@
 
       ctx.drawImage(terrainCache, 0, 0);
 
+      const controlled = getControlledUnits(k);
+      const controlledIds = new Set(controlled.map(u => u.uid));
+
       tileHitBoxes = [];
       G.tiles.forEach(t => {
         const pt = tileCenter(t.r, t.c);
@@ -1236,7 +1586,7 @@
         if (reach) {
           ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
           ctx.fill();
-          ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
           ctx.lineWidth = 2.5;
           ctx.stroke();
         } else {
@@ -1255,32 +1605,47 @@
             label = `Château ${t.node.ownerId}`;
           } else if (t.node.kind === 'mine') {
             drawPixelEntity(ctx, pt.x, pt.y, 'mine', null);
-            label = `${t.node.monster ? '⚔️ ' : ''}${t.node.monster || 'Mine'} Nv.${t.node.level}`;
+            const mText = (t.node.monsters || []).join('+');
+            label = `⚔️ ${mText} Nv.${t.node.level}`;
           } else if (t.node.kind === 'chest') {
             drawPixelEntity(ctx, pt.x, pt.y, 'chest', null);
-            label = `${t.node.monster ? '⚔️ ' : ''}${t.node.monster || 'Coffre'} Nv.${t.node.level}`;
+            const mText = (t.node.monsters || []).join('+');
+            label = `⚔️ ${mText} Nv.${t.node.level}`;
           } else if (t.node.kind === 'resource') {
             drawPixelEntity(ctx, pt.x, pt.y, 'resource', null);
-            label = `${t.node.monster ? '⚔️ ' : ''}${t.node.monster || 'Ress.'} Nv.${t.node.level}`;
+            const mText = (t.node.monsters || []).join('+');
+            label = `⚔️ ${mText} Nv.${t.node.level}`;
           }
         }
 
-        const here1 = G.kingdoms[1].pos.r === t.r && G.kingdoms[1].pos.c === t.c;
-        const here2 = G.kingdoms[2] && G.kingdoms[2].pos.r === t.r && G.kingdoms[2].pos.c === t.c;
-        if (here1) {
-          drawHeroSprite(ctx, pt.x - (here2 ? 18 : 0), pt.y - 4, G.kingdoms[1], '#3b82f6');
-          label = RACES[G.kingdoms[1].raceKey].name;
-        }
-        if (here2) {
-          drawHeroSprite(ctx, pt.x + (here1 ? 18 : 0), pt.y - 4, G.kingdoms[2], '#ef4444');
-          label = here1 ? 'Ch.1 & Ch.2' : 'Château 2';
+        // Récupère tous les héros (K1 et K2) présents sur cette case
+        const k1Here = mainHeroes(G.kingdoms[1]).filter(h => h.pos.r === t.r && h.pos.c === t.c);
+        const k2Here = G.kingdoms[2] ? mainHeroes(G.kingdoms[2]).filter(h => h.pos.r === t.r && h.pos.c === t.c) : [];
+        const allHere = [
+          ...k1Here.map(h => ({ h, color: '#3b82f6', kId: 1 })),
+          ...k2Here.map(h => ({ h, color: '#ef4444', kId: 2 }))
+        ];
+
+        if (allHere.length > 0) {
+          allHere.forEach((item, idx) => {
+            const offset = (idx - (allHere.length - 1) / 2) * 24;
+            const isSel = item.kId === G.activeId && controlledIds.has(item.h.uid);
+            drawSingleHeroSprite(ctx, pt.x + offset, pt.y - 4, item.h, item.color, isSel);
+          });
+          if (k1Here.length && k2Here.length) {
+            label = 'Ch.1 & Ch.2';
+          } else if (k1Here.length) {
+            label = k1Here.map(h => h.name).join(' + ');
+          } else {
+            label = k2Here.map(h => h.name).join(' + ');
+          }
         }
 
         if (label) {
           ctx.save();
-          ctx.font = 'bold 11px system-ui, sans-serif';
+          ctx.font = 'bold 10px system-ui, sans-serif';
           const tw = ctx.measureText(label).width + 10;
-          ctx.fillStyle = 'rgba(20, 14, 8, 0.85)';
+          ctx.fillStyle = 'rgba(20, 14, 8, 0.88)';
           ctx.fillRect(pt.x - tw * 0.5, pt.y + 18, tw, 15);
           ctx.strokeStyle = '#d4a349';
           ctx.lineWidth = 1;
@@ -1388,14 +1753,38 @@
 
       if (currentScreen !== 'home' && G.activeId) {
         const k = activeK(); const r = k.resources;
-        const team = activeParty(k);
-        const mp = team.length ? Math.min(...team.map(h => h.mp)) : 0;
+        const controlled = getControlledUnits(k);
+        const mp = controlled.length ? Math.min(...controlled.map(h => h.mp)) : 0;
 
         document.getElementById('mapHudTop').innerHTML = `
           <span>🏰 ${RACES[k.raceKey].name} (Nv.${k.castleLvl}/5) · ⚡ ${mp} PM</span>
           <span>🪙 ${r.or} · ♦️ ${r.rubis} · 💚 ${r.emeraudes} · 💎 ${r.diamants} · ⚙️ ${r.acier}</span>
           <span>📅 J${G.day}/7 · S${G.week}</span>
         `;
+
+        // Barre de sélection des héros pour se déplacer individuellement ou en groupe
+        const movableHeroes = mainHeroes(k);
+        const partyOnSameTile = movableHeroes.filter(h => k.partyIds.includes(h.uid));
+        const sameTile = partyOnSameTile.length > 1 && partyOnSameTile.every(h => h.pos.r === partyOnSameTile[0].pos.r && h.pos.c === partyOnSameTile[0].pos.c);
+
+        let selectorHtml = `<span style="font-size:0.68rem;color:#f3dfb8;font-weight:700;">Déplacer :</span>`;
+        if (sameTile) {
+          selectorHtml += `
+            <button class="hero-chip ${k.selectedControl === 'group' ? 'selected' : ''}" onclick="selectMapControl('group')">
+              👥 Groupe (${partyOnSameTile.length})
+            </button>
+          `;
+        }
+        movableHeroes.forEach(h => {
+          const isSel = k.selectedControl === h.uid || (!sameTile && controlled.length === 1 && controlled[0].uid === h.uid);
+          selectorHtml += `
+            <button class="hero-chip ${isSel ? 'selected' : ''}" onclick="selectMapControl('${h.uid}')">
+              ${heroAvatarHtml(h.baseId, 18)}
+              <span>${h.name} (${h.mp} PM)</span>
+            </button>
+          `;
+        });
+        document.getElementById('heroSelectorBar').innerHTML = selectorHtml;
 
         if (currentScreen === 'castle') {
           document.getElementById('castleTitle').textContent = `🏰 Château — ${RACES[k.raceKey].name} (Nv.${k.castleLvl}/5)`;
@@ -1411,7 +1800,7 @@
               </div>
               <div class="row-card">
                 <div class="row-top"><span>🛌 Auberge</span></div>
-                <button class="ok" onclick="restInn()">Se reposer & soigner (10 Or)</button>
+                <button class="ok" onclick="restInn()">Se reposer & soigner tout le monde (10 Or)</button>
               </div>
               <div class="row-card">
                 <div class="row-top"><span>🧪 Marché (Stock : ${k.potions})</span></div>
@@ -1421,22 +1810,25 @@
           } else if (castleTab === 'heroes') {
             list.innerHTML = k.heroes.map(h => {
               const inP = k.partyIds.includes(h.uid);
+              const ab = HERO_ABILITIES[h.baseId] || HERO_ABILITIES.ecuyer;
               return `
                 <div class="row-card">
                   <div class="row-top">
                     <span style="display:flex;align-items:center;gap:8px;">
                       ${heroAvatarHtml(h.baseId, 34)}
-                      <span>${h.name} (Nv.${h.level}/10)</span>
+                      <span>${h.name} (Nv.${h.level}) · Case (${h.pos.r + 1},${h.pos.c + 1})</span>
                     </span>
-                    <button onclick="toggleParty('${h.uid}')">${inP ? '✅ Groupe' : '➕ Groupe'}</button>
+                    ${h.isUndead ? '<span>🧟 Compagnon</span>' : `<button onclick="toggleParty('${h.uid}')">${inP ? '✅ Groupe' : '➕ Groupe'}</button>`}
                   </div>
                   <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
+                  <div style="color:#fde68a;font-size:0.7rem;">⚔️ ${ab.basicName} · ✨ ${ab.specialName}</div>
                 </div>
               `;
             }).join('');
           } else {
             list.innerHTML = TAVERN_HEROES.map(t => {
               const okLvl = k.castleLvl >= t.lvlReq;
+              const ab = HERO_ABILITIES[t.id] || HERO_ABILITIES.ecuyer;
               return `
                 <div class="row-card">
                   <div class="row-top">
@@ -1447,6 +1839,7 @@
                     <button ${!okLvl ? 'disabled' : ''} onclick="recruitTavern('${t.id}')">${t.gold} Or</button>
                   </div>
                   <div>ATQ ${t.atk} · PV ${t.hp} · PM ${t.mp}</div>
+                  <div style="color:#fde68a;font-size:0.7rem;">${ab.desc}</div>
                 </div>
               `;
             }).join('');
@@ -1459,66 +1852,88 @@
       const cModal = document.getElementById('combatModal');
       if (G.combat) {
         cModal.classList.add('open');
-        const c = G.combat; const k = G.kingdoms[c.kId];
-        const combo = evaluateDiceCombo(c.dice);
-        const heroPct = Math.max(0, Math.min(100, Math.round((c.heroHp / Math.max(1, c.heroMaxHp)) * 100)));
-        const enemyPct = Math.max(0, Math.min(100, Math.round((c.enemyHp / Math.max(1, c.enemyMaxHp)) * 100)));
-        const partyAvatars = activeParty(k).map(h => heroAvatarHtml(h.baseId, 28)).join('');
+        const c = G.combat;
+        const k = G.kingdoms[c.kId];
+        const actor = c.allies[c.activeAllyIdx] || c.allies[0];
+        const combo = evaluateDiceCombo(c.dice, actor.baseId);
+        const ab = HERO_ABILITIES[actor.baseId] || HERO_ABILITIES.ecuyer;
 
-        document.getElementById('combatTitle').textContent = `⚔️ ${c.enemyName} (Nv.${c.lvl}) — Lancers : ${c.rollsLeft}/3`;
+        document.getElementById('combatTitle').textContent = `⚔️ Combat (Nv.${c.lvl}) — Tour de ${actor.name}`;
         document.getElementById('combatBody').innerHTML = `
-          <div class="row-card">
-            <div style="color:#fde68a; font-weight:800;">🎁 Butin en jeu : ${c.lootSummary}</div>
+          <div style="color:#fde68a; font-weight:800; font-size:0.75rem;">🎁 Butin : ${c.lootSummary} · ${ab.desc}</div>
 
-            <div class="hp-block">
-              <div class="hp-label">
-                <span style="display:flex;align-items:center;gap:6px;">
-                  <span>🛡️ Groupe (${RACES[k.raceKey].name})</span>
-                  <span class="party-strip">${partyAvatars}</span>
-                </span>
-                <span>${c.heroHp} / ${c.heroMaxHp} PV</span>
-              </div>
-              <div class="hp-track"><div class="hp-fill hp-hero" style="width:${heroPct}%;"></div></div>
-            </div>
-
-            <div class="hp-block">
-              <div class="hp-label"><span>👹 ${c.enemyName} (ATQ ${c.enemyAtk})</span><span>${c.enemyHp} / ${c.enemyMaxHp} PV</span></div>
-              <div class="hp-track"><div class="hp-fill hp-enemy" style="width:${enemyPct}%;"></div></div>
-            </div>
-
-            <div style="color:#facc15; font-weight:800;">
-              Tirage : ${c.hasRolledOnce ? `${combo.label} (Somme ${combo.sum})` : 'Aucun lancer effectué'}
-            </div>
-
-            <div class="dice-row">
-              <div class="die sp">${RACES[k.raceKey].spName}<span class="die-sub">${c.sp.label}</span></div>
-              ${c.dice.map((d, idx) => `
-                <div class="die ${c.held[idx] ? 'held' : ''}" onclick="toggleHoldDie(${idx})">
-                  ${c.hasRolledOnce ? d : '?'}
-                  <span class="die-sub">${c.held[idx] ? 'GARDÉ' : 'LIBRE'}</span>
-                </div>
-              `).join('')}
-            </div>
-
-            <div class="combo-guide">
-              ${COMBO_LIST.map(item => {
-                const isAct = c.hasRolledOnce && combo.key === item.key;
+          <div class="combat-arena">
+            <div class="side-col">
+              <div class="side-title">🛡️ Ton Groupe (${c.allies.filter(a => a.hp > 0).length} actif(s))</div>
+              ${c.allies.map((a, idx) => {
+                const pct = Math.max(0, Math.min(100, Math.round((a.hp / Math.max(1, a.maxHp)) * 100)));
+                const isTurn = idx === c.activeAllyIdx && a.hp > 0;
                 return `
-                  <div class="combo-pill ${isAct ? 'active-combo' : ''}">
-                    <span>${item.attackName}</span>
-                    <span>${item.rule}</span>
+                  <div class="unit-card ${isTurn ? 'active-turn' : ''} ${a.hp <= 0 ? 'dead' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                      <span style="display:flex;align-items:center;gap:6px;font-weight:800;">
+                        ${heroAvatarHtml(a.baseId, 26)}
+                        <span>${a.name} ${isTurn ? '◀' : ''}</span>
+                      </span>
+                      <span>${a.hp}/${a.maxHp} PV · ⚔️${a.atk}</span>
+                    </div>
+                    <div class="hp-track"><div class="hp-fill hp-hero" style="width:${pct}%;"></div></div>
                   </div>
                 `;
               }).join('')}
             </div>
 
-            <div style="font-weight:700; color:#e2e8f0;">${c.msg}</div>
+            <div class="side-col">
+              <div class="side-title">👹 Ennemis (Touche pour cibler)</div>
+              ${c.enemies.map((en, idx) => {
+                const pct = Math.max(0, Math.min(100, Math.round((en.hp / Math.max(1, en.maxHp)) * 100)));
+                const isTgt = idx === c.targetEnemyIdx && en.hp > 0;
+                return `
+                  <div class="unit-card targetable ${isTgt ? 'selected-target' : ''} ${en.hp <= 0 ? 'dead' : ''}" onclick="selectCombatTarget(${idx})">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;">
+                      <span>${isTgt ? '🎯 ' : ''}${en.name}</span>
+                      <span>${en.hp}/${en.maxHp} PV · ⚔️${en.atk}</span>
+                    </div>
+                    <div class="hp-track"><div class="hp-fill hp-enemy" style="width:${pct}%;"></div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
+
+          <div style="color:#facc15; font-weight:800; font-size:0.78rem;">
+            Tirage de ${actor.name} : ${c.hasRolledOnce ? `${combo.label} (Somme ${combo.sum})` : 'En attente de lancer'}
+          </div>
+
+          <div class="dice-row">
+            <div class="die sp">${RACES[k.raceKey].spName}<span class="die-sub">${c.sp.label}</span></div>
+            ${c.dice.map((d, idx) => `
+              <div class="die ${c.held[idx] ? 'held' : ''}" onclick="toggleHoldDie(${idx})">
+                ${c.hasRolledOnce ? d : '?'}
+                <span class="die-sub">${c.held[idx] ? 'GARDÉ' : 'LIBRE'}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="combo-guide">
+            ${COMBO_LIST.map(item => {
+              const isAct = c.hasRolledOnce && combo.key === item.key;
+              const labelName = item.isSpecial ? `✨ ${ab.specialName}` : ab.basicName;
+              return `
+                <div class="combo-pill ${isAct ? 'active-combo' : ''}">
+                  <span>${labelName}</span>
+                  <span>${item.rule}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="font-weight:700; color:#e2e8f0; font-size:0.76rem;">${c.msg}</div>
         `;
         document.getElementById('btnRollDice').disabled = c.rollsLeft <= 0;
         const btnPot = document.getElementById('btnUsePotion');
         btnPot.textContent = `🧪 Potion (${k.potions})`;
-        btnPot.disabled = k.potions <= 0 || c.heroHp >= c.heroMaxHp;
+        btnPot.disabled = k.potions <= 0 || actor.hp >= actor.maxHp;
         document.getElementById('btnLaunchAttack').disabled = !c.hasRolledOnce;
       } else {
         cModal.classList.remove('open');
