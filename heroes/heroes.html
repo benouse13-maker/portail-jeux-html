@@ -585,6 +585,15 @@
       { id: 'pretre', name: 'Prêtre', lvlReq: 5, gold: 95, atk: 13, hp: 32, mp: 4 }
     ];
 
+    // Liste de chemins candidats par classe pour éviter tout problème de casse ou d'extension
+    const HERO_SPRITE_CANDIDATES = {
+      ecuyer: ['ecuyer.png', 'Ecuyer.png', './ecuyer.png', 'img/ecuyer.png'],
+      necromancien: ['necro.png', 'necromancien.png', 'Necro.png', './necro.png', 'img/necro.png'],
+      cabaliste: ['cabaliste.png', 'Cabaliste.png', './cabaliste.png', 'img/cabaliste.png'],
+      shaman: ['shaman.png', 'Shaman.png', './shaman.png', 'img/shaman.png'],
+      pretre: ['pretre.png', 'Pretre.png', './pretre.png', 'img/pretre.png']
+    };
+
     const HERO_SPRITE_PATHS = {
       ecuyer: 'ecuyer.png',
       necromancien: 'necro.png',
@@ -594,14 +603,32 @@
     };
 
     const HERO_IMAGES = {};
-    Object.entries(HERO_SPRITE_PATHS).forEach(([id, src]) => {
-      const img = new Image();
-      img.src = src;
-      img.onload = () => {
-        if (currentScreen === 'map' && G.activeId) drawMapCanvas(activeK());
-      };
-      HERO_IMAGES[id] = img;
-    });
+
+    function loadHeroSprites() {
+      Object.entries(HERO_SPRITE_CANDIDATES).forEach(([id, candidates]) => {
+        const img = new Image();
+        let attemptIdx = 0;
+
+        function tryNext() {
+          if (attemptIdx >= candidates.length) return;
+          img.src = candidates[attemptIdx++];
+        }
+
+        img.onload = () => {
+          if (img.naturalWidth > 0) {
+            HERO_SPRITE_PATHS[id] = img.getAttribute('src');
+            HERO_IMAGES[id] = img;
+            render();
+          }
+        };
+
+        img.onerror = () => {
+          tryNext();
+        };
+
+        tryNext();
+      });
+    }
 
     function getHeroImage(baseId) {
       const img = HERO_IMAGES[baseId];
@@ -609,12 +636,22 @@
     }
 
     function heroAvatarHtml(baseId, size = 32) {
-      const src = HERO_SPRITE_PATHS[baseId];
-      if (src) {
+      const img = getHeroImage(baseId);
+      if (img) {
+        const src = img.getAttribute('src') || HERO_SPRITE_PATHS[baseId];
         return `<img class="hero-avatar" src="${src}" alt="${baseId}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" />`;
       }
-      const icon = baseId === 'golem' ? '🗿' : (baseId === 'undead' ? '🧟' : '⚔️');
-      return `<span class="hero-avatar" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.6)}px;">${icon}</span>`;
+      const fallbackIcons = {
+        ecuyer: '🛡️',
+        necromancien: '💀',
+        cabaliste: '🔮',
+        shaman: '⚡',
+        pretre: '✨',
+        golem: '🗿',
+        undead: '🧟'
+      };
+      const icon = fallbackIcons[baseId] || '⚔️';
+      return `<span class="hero-avatar" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.58)}px;">${icon}</span>`;
     }
 
     const ENEMIES = {
@@ -674,11 +711,11 @@
           {
             uid: startHeroUid, baseId: 'ecuyer', name: 'Écuyer',
             level: 1, xp: 0, hp: 26, maxHp: 26, atk: 7, mp: 4, maxMp: 4,
-            pos: { ...pos }, isSummon: false
+            pos: { ...pos }, isUndead: false
           }
         ],
         partyIds: [startHeroUid],
-        selectedControl: 'group' // 'group' ou uid d'un héros précis
+        selectedControl: startHeroUid
       };
     }
 
@@ -704,7 +741,6 @@
         at(7, 7).node = { kind: 'castle', ownerId: 2 };
       }
 
-      // Mines gardées par 1 à 3 ennemis selon le niveau
       at(1, 4).node = { kind: 'mine', level: 1, ownerId: null, res: 'acier', amt: 3, monsters: ['Gobelin'] };
       at(2, 6).node = { kind: 'mine', level: 1, ownerId: null, res: 'or', amt: 15, monsters: ['Squelette', 'Gobelin'] };
       at(4, 3).node = { kind: 'mine', level: 2, ownerId: null, res: 'rubis', amt: 2, monsters: ['Minotaure', 'Troll'] };
@@ -712,14 +748,12 @@
       at(7, 2).node = { kind: 'mine', level: 3, ownerId: null, res: 'diamants', amt: 2, monsters: ['Dragon', 'Géant', 'Liche'] };
       at(6, 5).node = { kind: 'mine', level: 3, ownerId: null, res: 'rubis', amt: 3, monsters: ['Hydre', 'Cyclope'] };
 
-      // Coffres gardés par plusieurs ennemis
       at(2, 2).node = { kind: 'chest', level: 1, loot: { or: 35, acier: 2 }, xp: 24, monsters: ['Voleur', 'Bandit'] };
       at(1, 7).node = { kind: 'chest', level: 1, loot: { or: 40, emeraudes: 1 }, xp: 26, monsters: ['Bandit', 'Loup'] };
       at(3, 5).node = { kind: 'chest', level: 2, loot: { or: 60, rubis: 2, acier: 2 }, xp: 40, monsters: ['Gorgone', 'Manticore'] };
       at(6, 1).node = { kind: 'chest', level: 2, loot: { or: 65, diamants: 1 }, xp: 42, monsters: ['Manticore', 'Basilic'] };
       at(4, 7).node = { kind: 'chest', level: 3, loot: { or: 95, diamants: 2, rubis: 2 }, xp: 65, monsters: ['Liche', 'Spectre', 'Wyverne'] };
 
-      // Ressources gardées par plusieurs ennemis
       at(4, 1).node = { kind: 'resource', level: 1, loot: { emeraudes: 2, or: 15 }, xp: 20, monsters: ['Loup', 'Slime'] };
       at(7, 4).node = { kind: 'resource', level: 1, loot: { acier: 3, or: 20 }, xp: 22, monsters: ['Slime', 'Gobelin'] };
       at(2, 8).node = { kind: 'resource', level: 2, loot: { rubis: 2, emeraudes: 2 }, xp: 38, monsters: ['Basilic', 'Minotaure'] };
@@ -757,27 +791,24 @@
     function setCastleTab(tab) { castleTab = tab; render(); }
     function activeK() { return G.kingdoms[G.activeId]; }
 
-    // Retourne les héros principaux (non-invocations purement temporaires, ou les compagnons persistants)
     function mainHeroes(k = activeK()) {
-      return k.heroes.filter(h => !h.isTempGolem);
+      return k.heroes.filter(h => !h.isUndead);
     }
 
-    // Héros sélectionnés pour se déplacer ensemble ou individuellement
+    // Retourne les unités contrôlées pour le déplacement sur la carte
     function getControlledUnits(k = activeK()) {
-      const movable = k.heroes.filter(h => !h.isTempGolem);
+      const movable = mainHeroes(k);
       if (!movable.length) return [];
 
-      if (k.selectedControl && k.selectedControl !== 'group') {
-        const one = movable.find(h => h.uid === k.selectedControl);
-        if (one) return [one];
+      if (k.selectedControl === 'group') {
+        const party = movable.filter(h => k.partyIds.includes(h.uid));
+        return party.length ? party : [movable[0]];
       }
-      // Mode groupe : prend tous les héros en groupe qui sont sur la même case que le leader du groupe
-      const party = movable.filter(h => k.partyIds.includes(h.uid));
-      const lead = party[0] || movable[0];
-      return party.filter(h => h.pos.r === lead.pos.r && h.pos.c === lead.pos.c);
+
+      const single = movable.find(h => h.uid === k.selectedControl);
+      return [single || movable[0]];
     }
 
-    // Tous les alliés du royaume présents sur une case donnée (pour le combat)
     function getAlliesAt(k, r, c) {
       return k.heroes.filter(h => h.pos.r === r && h.pos.c === c && (k.partyIds.includes(h.uid) || h.isUndead));
     }
@@ -785,6 +816,12 @@
     function selectMapControl(mode) {
       const k = activeK();
       k.selectedControl = mode;
+      const units = getControlledUnits(k);
+      if (mode === 'group') {
+        toast(`Mode Groupe (${units.length} héros).`);
+      } else if (units[0]) {
+        toast(`${units[0].name} sélectionné (${units[0].mp}/${units[0].maxMp} PM) — (${units[0].pos.r + 1},${units[0].pos.c + 1}).`);
+      }
       render();
     }
 
@@ -794,20 +831,23 @@
       return RACES[k.raceKey].fav === tile.terrain ? Math.max(1, base - 1) : base;
     }
 
+    // Permet de déplacer une unité seule ou un groupe si toutes les unités du groupe sont adjacentes à la case cible
     function canMoveTo(k, tile) {
       const units = getControlledUnits(k);
       if (!units.length) return false;
-      const origin = units[0].pos;
-      const dist = Math.abs(origin.r - tile.r) + Math.abs(origin.c - tile.c);
-      if (dist !== 1) return false;
-      return Math.min(...units.map(h => h.mp)) >= stepCost(k, tile);
+      const cost = stepCost(k, tile);
+
+      return units.every(h => {
+        const dist = Math.abs(h.pos.r - tile.r) + Math.abs(h.pos.c - tile.c);
+        return dist === 1 && h.mp >= cost;
+      });
     }
 
     function moveToTile(tile) {
       if (G.combat || drag.moved) return;
       const k = activeK();
       if (!canMoveTo(k, tile)) {
-        toast('Déplacement impossible (case éloignée ou PM insuffisants).');
+        toast('Déplacement impossible : vérifie la distance (1 case) et les PM de chaque héros sélectionné.');
         return;
       }
       const c = stepCost(k, tile);
@@ -816,7 +856,7 @@
         h.mp = Math.max(0, h.mp - c);
         h.pos = { r: tile.r, c: tile.c };
       });
-      // Si un Nécromancien se déplace, ses morts-vivants ressuscités le suivent
+
       const hasNecro = movers.some(h => h.baseId === 'necromancien');
       if (hasNecro) {
         k.heroes.filter(h => h.isUndead).forEach(u => {
@@ -824,8 +864,10 @@
         });
       }
 
-      const moverLabel = movers.length > 1 ? `Groupe (${movers.length})` : movers[0].name;
-      toast(`${moverLabel} avance en (${tile.r + 1},${tile.c + 1}) [-${c} PM].`);
+      const moverLabel = movers.length > 1
+        ? `Groupe (${movers.map(m => m.name).join(', ')})`
+        : `${movers[0].name} (reste ${movers[0].mp} PM)`;
+      toast(`${moverLabel} en (${tile.r + 1},${tile.c + 1}) [-${c} PM].`);
 
       if (tile.node && tile.node.kind === 'castle' && tile.node.ownerId === k.id) {
         getAlliesAt(k, tile.r, tile.c).forEach(h => { h.hp = h.maxHp; });
@@ -873,13 +915,24 @@
       if (!tpl || k.castleLvl < tpl.lvlReq || k.resources.or < tpl.gold) return;
       k.resources.or -= tpl.gold;
       const nh = {
-        uid: `${k.id}-${id}-${Date.now()}`, baseId: id, name: tpl.name,
-        level: 1, xp: 0, hp: tpl.hp, maxHp: tpl.hp, atk: tpl.atk, mp: tpl.mp, maxMp: tpl.mp,
-        pos: { ...k.castlePos }, isUndead: false
+        uid: `${k.id}-${id}-${Date.now()}`,
+        baseId: id,
+        name: tpl.name,
+        level: 1,
+        xp: 0,
+        hp: tpl.hp,
+        maxHp: tpl.hp,
+        atk: tpl.atk,
+        mp: tpl.mp,
+        maxMp: tpl.mp,
+        pos: { ...k.castlePos },
+        isUndead: false
       };
       k.heroes.push(nh);
       k.partyIds.push(nh.uid);
-      toast(`🍺 ${tpl.name} recruté au château !`);
+      // Sélectionne automatiquement le nouveau héros pour que tu puisses le déplacer directement
+      k.selectedControl = nh.uid;
+      toast(`🍺 ${tpl.name} recruté au château (${nh.mp} PM propres) !`);
       render();
     }
 
@@ -979,7 +1032,6 @@
       const lvl = tile.node.level || 1;
       const sp = RACES[k.raceKey].rollSp();
 
-      // Récupère tous les alliés présents sur la case du combat
       const presentAllies = getAlliesAt(k, tile.r, tile.c);
       const allies = presentAllies.map((h, i) => ({
         uid: h.uid,
@@ -995,7 +1047,6 @@
         isUndead: !!h.isUndead
       }));
 
-      // Construction de la liste des ennemis (plusieurs ennemis sur la case)
       const rawNames = tile.node.monsters && tile.node.monsters.length
         ? tile.node.monsters
         : [tile.node.monster || ENEMIES[Math.min(3, lvl)][0]];
@@ -1093,7 +1144,6 @@
       const actor = c.allies[c.activeAllyIdx];
       if (!actor || actor.hp <= 0) return;
 
-      // Assure qu'une cible vivante est sélectionnée
       if (!c.enemies[c.targetEnemyIdx] || c.enemies[c.targetEnemyIdx].hp <= 0) {
         c.targetEnemyIdx = c.enemies.findIndex(e => e.hp > 0);
       }
@@ -1111,7 +1161,6 @@
         extraLog += ` 💀 ${target.name} est vaincu !`;
       }
 
-      // Pouvoirs spéciaux propres à chaque classe (activés dès Brelan ou supérieur)
       if (combo.isSpecial) {
         if (actor.baseId === 'ecuyer') {
           const heal = Math.min(5, actor.maxHp - actor.hp);
@@ -1184,14 +1233,12 @@
         }
       }
 
-      // Vérifie si tous les ennemis sont vaincus
       if (c.enemies.every(e => e.hp <= 0)) {
         endCombat(true);
         render();
         return;
       }
 
-      // Passe au prochain allié vivant du groupe
       const nextIdx = nextLivingAllyIndex(c.allies, c.activeAllyIdx);
       if (nextIdx !== -1) {
         c.activeAllyIdx = nextIdx;
@@ -1206,13 +1253,11 @@
         return;
       }
 
-      // Tous les alliés ont joué -> Riposte de chaque ennemi vivant
       let riposteSummary = [];
       c.enemies.forEach(en => {
         if (en.hp <= 0) return;
         const livingAllies = c.allies.filter(a => a.hp > 0);
         if (!livingAllies.length) return;
-        // Les Golems attirent davantage les coups ennemis
         const golems = livingAllies.filter(a => a.baseId === 'golem');
         const pool = golems.length && Math.random() < 0.65 ? golems : livingAllies;
         const victim = pool[Math.floor(Math.random() * pool.length)];
@@ -1227,7 +1272,6 @@
         return;
       }
 
-      // Nouveau round : revient au premier allié vivant
       c.activeAllyIdx = nextLivingAllyIndex(c.allies, -1);
       if (!c.enemies[c.targetEnemyIdx] || c.enemies[c.targetEnemyIdx].hp <= 0) {
         c.targetEnemyIdx = c.enemies.findIndex(e => e.hp > 0);
@@ -1245,14 +1289,12 @@
       const tile = G.tiles[c.tIdx];
 
       if (won) {
-        // Met à jour les PV des héros et compagnons existants
         c.allies.forEach(a => {
-          if (a.isSummon) return; // Le golem est temporaire au combat
+          if (a.isSummon) return;
           const existing = k.heroes.find(h => h.uid === a.uid);
           if (existing) {
             existing.hp = Math.max(1, a.hp - (a.bonusShield || 0));
           } else if (a.persistAfterCombat && a.hp > 0) {
-            // Ajoute le compagnon ressuscité par le Nécromancien dans l'effectif permanent du joueur !
             k.heroes.push({
               uid: a.uid,
               baseId: 'undead',
@@ -1271,7 +1313,6 @@
           }
         });
 
-        // Retire les morts-vivants tombés au combat
         k.heroes = k.heroes.filter(h => !h.isUndead || c.allies.some(a => a.uid === h.uid && a.hp > 0));
         k.partyIds = k.partyIds.filter(id => k.heroes.some(h => h.uid === id));
 
@@ -1306,7 +1347,6 @@
           toast(`🏆 Victoire ! Butin : ${gainedText} · +${sharedXp} XP${lvlText}.`);
         }
       } else {
-        // Défaite : les héros sur cette case retournent au château
         k.heroes = k.heroes.filter(h => !h.isUndead);
         k.partyIds = k.partyIds.filter(id => k.heroes.some(h => h.uid === id));
         k.heroes.forEach(h => {
@@ -1523,27 +1563,32 @@
     function drawSingleHeroSprite(ctx, x, y, heroObj, borderColor, isSelected) {
       const img = heroObj ? getHeroImage(heroObj.baseId) : null;
 
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(Math.round(x), Math.round(y + 15), 14, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(20, 14, 8, 0.9)';
+      ctx.fillRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
+
+      ctx.strokeStyle = isSelected ? '#facc15' : (borderColor || '#3b82f6');
+      ctx.lineWidth = isSelected ? 2.5 : 2;
+      ctx.strokeRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
+
       if (img) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-
-        ctx.fillStyle = 'rgba(0,0,0,0.42)';
-        ctx.beginPath();
-        ctx.ellipse(Math.round(x), Math.round(y + 15), 14, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = 'rgba(20, 14, 8, 0.88)';
-        ctx.fillRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
-
-        ctx.strokeStyle = isSelected ? '#facc15' : (borderColor || '#3b82f6');
-        ctx.lineWidth = isSelected ? 2.5 : 2;
-        ctx.strokeRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
-
         ctx.drawImage(img, Math.round(x - 17), Math.round(y - 19), 34, 34);
-        ctx.restore();
       } else {
-        drawPixelEntity(ctx, x, y, 'hero', borderColor);
+        const badge = heroObj && heroObj.baseId === 'necromancien' ? '💀' : '🛡️';
+        ctx.font = '20px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badge, Math.round(x), Math.round(y - 2));
       }
+
+      ctx.restore();
     }
 
     function drawMapCanvas(k) {
@@ -1618,7 +1663,6 @@
           }
         }
 
-        // Récupère tous les héros (K1 et K2) présents sur cette case
         const k1Here = mainHeroes(G.kingdoms[1]).filter(h => h.pos.r === t.r && h.pos.c === t.c);
         const k2Here = G.kingdoms[2] ? mainHeroes(G.kingdoms[2]).filter(h => h.pos.r === t.r && h.pos.c === t.c) : [];
         const allHere = [
@@ -1628,7 +1672,7 @@
 
         if (allHere.length > 0) {
           allHere.forEach((item, idx) => {
-            const offset = (idx - (allHere.length - 1) / 2) * 24;
+            const offset = (idx - (allHere.length - 1) / 2) * 26;
             const isSel = item.kId === G.activeId && controlledIds.has(item.h.uid);
             drawSingleHeroSprite(ctx, pt.x + offset, pt.y - 4, item.h, item.color, isSel);
           });
@@ -1762,25 +1806,23 @@
           <span>📅 J${G.day}/7 · S${G.week}</span>
         `;
 
-        // Barre de sélection des héros pour se déplacer individuellement ou en groupe
         const movableHeroes = mainHeroes(k);
-        const partyOnSameTile = movableHeroes.filter(h => k.partyIds.includes(h.uid));
-        const sameTile = partyOnSameTile.length > 1 && partyOnSameTile.every(h => h.pos.r === partyOnSameTile[0].pos.r && h.pos.c === partyOnSameTile[0].pos.c);
+        const partyHeroes = movableHeroes.filter(h => k.partyIds.includes(h.uid));
 
         let selectorHtml = `<span style="font-size:0.68rem;color:#f3dfb8;font-weight:700;">Déplacer :</span>`;
-        if (sameTile) {
+        if (partyHeroes.length > 1) {
           selectorHtml += `
             <button class="hero-chip ${k.selectedControl === 'group' ? 'selected' : ''}" onclick="selectMapControl('group')">
-              👥 Groupe (${partyOnSameTile.length})
+              👥 Groupe (${partyHeroes.length})
             </button>
           `;
         }
         movableHeroes.forEach(h => {
-          const isSel = k.selectedControl === h.uid || (!sameTile && controlled.length === 1 && controlled[0].uid === h.uid);
+          const isSel = k.selectedControl === h.uid || (controlled.length === 1 && controlled[0].uid === h.uid);
           selectorHtml += `
             <button class="hero-chip ${isSel ? 'selected' : ''}" onclick="selectMapControl('${h.uid}')">
               ${heroAvatarHtml(h.baseId, 18)}
-              <span>${h.name} (${h.mp} PM)</span>
+              <span>${h.name} (${h.mp}/${h.maxMp} PM)</span>
             </button>
           `;
         });
@@ -1940,6 +1982,7 @@
       }
     }
 
+    loadHeroSprites();
     initCanvasGestures();
   </script>
 </body>
