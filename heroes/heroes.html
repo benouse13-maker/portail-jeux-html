@@ -124,10 +124,26 @@
       flex-direction: column;
       gap: 5px;
     }
-    .row-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+    .row-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; gap: 8px; }
+
+    .hero-avatar {
+      object-fit: contain;
+      image-rendering: pixelated;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(212, 163, 73, 0.45);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .party-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
 
     .hp-block { display: flex; flex-direction: column; gap: 3px; }
-    .hp-label { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; }
+    .hp-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 800; }
     .hp-track {
       width: 100%;
       height: 11px;
@@ -471,6 +487,36 @@
       { id: 'pretre', name: 'Prêtre', lvlReq: 5, gold: 95, atk: 14, hp: 30, mp: 4 }
     ];
 
+    // Chargement des sprites PNG des héros (placés dans le même dossier que heroes.html)
+    const HERO_SPRITE_PATHS = {
+      ecuyer: 'ecuyer.png',
+      necromancien: 'necro.png',
+      cabaliste: 'cabaliste.png',
+      shaman: 'shaman.png',
+      pretre: 'pretre.png'
+    };
+
+    const HERO_IMAGES = {};
+    Object.entries(HERO_SPRITE_PATHS).forEach(([id, src]) => {
+      const img = new Image();
+      img.src = src;
+      img.onload = () => {
+        if (currentScreen === 'map' && G.activeId) drawMapCanvas(activeK());
+      };
+      HERO_IMAGES[id] = img;
+    });
+
+    function getHeroImage(baseId) {
+      const img = HERO_IMAGES[baseId];
+      return img && img.complete && img.naturalWidth > 0 ? img : null;
+    }
+
+    function heroAvatarHtml(baseId, size = 34) {
+      const src = HERO_SPRITE_PATHS[baseId];
+      if (!src) return '';
+      return `<img class="hero-avatar" src="${src}" alt="${baseId}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" />`;
+    }
+
     const ENEMIES = {
       1: ['Gobelin', 'Loup', 'Voleur', 'Squelette', 'Slime', 'Bandit'],
       2: ['Minotaure', 'Gorgone', 'Manticore', 'Troll', 'Basilic', 'Spectre'],
@@ -702,7 +748,13 @@
         </div>
         ${k.heroes.map(h => `
           <div class="row-card">
-            <div class="row-top"><span>${h.name} (Nv.${h.level}/10)</span><span>${k.partyIds.includes(h.uid) ? 'En groupe' : 'Réserve'}</span></div>
+            <div class="row-top">
+              <span style="display:flex;align-items:center;gap:8px;">
+                ${heroAvatarHtml(h.baseId, 34)}
+                <span>${h.name} (Nv.${h.level}/10)</span>
+              </span>
+              <span>${k.partyIds.includes(h.uid) ? 'En groupe' : 'Réserve'}</span>
+            </div>
             <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
           </div>
         `).join('')}
@@ -1119,6 +1171,34 @@
       ctx.restore();
     }
 
+    function drawHeroSprite(ctx, x, y, kingdom, fallbackColor) {
+      const team = activeParty(kingdom);
+      const lead = team[0] || kingdom.heroes[0];
+      const img = lead ? getHeroImage(lead.baseId) : null;
+
+      if (img) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath();
+        ctx.ellipse(Math.round(x), Math.round(y + 15), 14, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(20, 14, 8, 0.85)';
+        ctx.fillRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
+
+        ctx.strokeStyle = fallbackColor || '#3b82f6';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
+
+        ctx.drawImage(img, Math.round(x - 17), Math.round(y - 19), 34, 34);
+        ctx.restore();
+      } else {
+        drawPixelEntity(ctx, x, y, 'hero', fallbackColor);
+      }
+    }
+
     function drawMapCanvas(k) {
       const canvas = document.getElementById('mapCanvas');
       const rect = canvas.getBoundingClientRect();
@@ -1188,11 +1268,11 @@
         const here1 = G.kingdoms[1].pos.r === t.r && G.kingdoms[1].pos.c === t.c;
         const here2 = G.kingdoms[2] && G.kingdoms[2].pos.r === t.r && G.kingdoms[2].pos.c === t.c;
         if (here1) {
-          drawPixelEntity(ctx, pt.x - (here2 ? 12 : 0), pt.y - 4, 'hero', '#3b82f6');
+          drawHeroSprite(ctx, pt.x - (here2 ? 18 : 0), pt.y - 4, G.kingdoms[1], '#3b82f6');
           label = RACES[G.kingdoms[1].raceKey].name;
         }
         if (here2) {
-          drawPixelEntity(ctx, pt.x + (here1 ? 12 : 0), pt.y - 4, 'hero', '#ef4444');
+          drawHeroSprite(ctx, pt.x + (here1 ? 18 : 0), pt.y - 4, G.kingdoms[2], '#ef4444');
           label = here1 ? 'Ch.1 & Ch.2' : 'Château 2';
         }
 
@@ -1343,7 +1423,13 @@
               const inP = k.partyIds.includes(h.uid);
               return `
                 <div class="row-card">
-                  <div class="row-top"><span>${h.name} (Nv.${h.level}/10)</span><button onclick="toggleParty('${h.uid}')">${inP ? '✅ Groupe' : '➕ Groupe'}</button></div>
+                  <div class="row-top">
+                    <span style="display:flex;align-items:center;gap:8px;">
+                      ${heroAvatarHtml(h.baseId, 34)}
+                      <span>${h.name} (Nv.${h.level}/10)</span>
+                    </span>
+                    <button onclick="toggleParty('${h.uid}')">${inP ? '✅ Groupe' : '➕ Groupe'}</button>
+                  </div>
                   <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
                 </div>
               `;
@@ -1353,7 +1439,13 @@
               const okLvl = k.castleLvl >= t.lvlReq;
               return `
                 <div class="row-card">
-                  <div class="row-top"><span>${t.name} (Château Nv.${t.lvlReq})</span><button ${!okLvl ? 'disabled' : ''} onclick="recruitTavern('${t.id}')">${t.gold} Or</button></div>
+                  <div class="row-top">
+                    <span style="display:flex;align-items:center;gap:8px;">
+                      ${heroAvatarHtml(t.id, 34)}
+                      <span>${t.name} (Château Nv.${t.lvlReq})</span>
+                    </span>
+                    <button ${!okLvl ? 'disabled' : ''} onclick="recruitTavern('${t.id}')">${t.gold} Or</button>
+                  </div>
                   <div>ATQ ${t.atk} · PV ${t.hp} · PM ${t.mp}</div>
                 </div>
               `;
@@ -1371,6 +1463,7 @@
         const combo = evaluateDiceCombo(c.dice);
         const heroPct = Math.max(0, Math.min(100, Math.round((c.heroHp / Math.max(1, c.heroMaxHp)) * 100)));
         const enemyPct = Math.max(0, Math.min(100, Math.round((c.enemyHp / Math.max(1, c.enemyMaxHp)) * 100)));
+        const partyAvatars = activeParty(k).map(h => heroAvatarHtml(h.baseId, 28)).join('');
 
         document.getElementById('combatTitle').textContent = `⚔️ ${c.enemyName} (Nv.${c.lvl}) — Lancers : ${c.rollsLeft}/3`;
         document.getElementById('combatBody').innerHTML = `
@@ -1378,7 +1471,13 @@
             <div style="color:#fde68a; font-weight:800;">🎁 Butin en jeu : ${c.lootSummary}</div>
 
             <div class="hp-block">
-              <div class="hp-label"><span>🛡️ Groupe (${RACES[k.raceKey].name})</span><span>${c.heroHp} / ${c.heroMaxHp} PV</span></div>
+              <div class="hp-label">
+                <span style="display:flex;align-items:center;gap:6px;">
+                  <span>🛡️ Groupe (${RACES[k.raceKey].name})</span>
+                  <span class="party-strip">${partyAvatars}</span>
+                </span>
+                <span>${c.heroHp} / ${c.heroMaxHp} PV</span>
+              </div>
               <div class="hp-track"><div class="hp-fill hp-hero" style="width:${heroPct}%;"></div></div>
             </div>
 
