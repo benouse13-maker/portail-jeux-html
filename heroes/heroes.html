@@ -42,11 +42,12 @@
 
     .combat-card {
       width: 97vw;
-      max-width: 840px;
-      height: 94dvh;
-      max-height: 94dvh;
+      max-width: 860px;
+      height: 95dvh;
+      max-height: 95dvh;
       padding: 12px;
       gap: 8px;
+      position: relative;
     }
     .combat-card .list-box {
       flex: 1 1 auto;
@@ -188,29 +189,92 @@
     .combo-guide {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
-      gap: 4px;
+      gap: 5px;
       background: #19110a;
       border: 1px solid #5c4018;
       border-radius: 6px;
-      padding: 5px;
-      font-size: 0.65rem;
+      padding: 6px;
+      font-size: 0.67rem;
       color: #e7d7b7;
+      user-select: none;
+      -webkit-user-select: none;
     }
     @media (max-width: 560px) {
       .combo-guide { grid-template-columns: 1fr 1fr; }
     }
     .combo-pill {
       display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 5px 6px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(212, 163, 73, 0.22);
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .combo-pill:active {
+      transform: scale(0.97);
+    }
+    .combo-pill-top {
+      display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 4px;
-      padding: 3px 5px;
-      border-radius: 4px;
-      background: rgba(255,255,255,0.04);
+      font-weight: 800;
+    }
+    .combo-pill-sub {
+      font-size: 0.6rem;
+      color: #cbb894;
+    }
+    .combo-pill.ultimate-pill {
+      border-color: rgba(250, 204, 21, 0.55);
+      background: rgba(180, 83, 9, 0.22);
     }
     .combo-pill.active-combo {
-      background: rgba(245, 197, 66, 0.28);
-      color: #fde68a;
+      background: rgba(245, 197, 66, 0.32);
+      border-color: #facc15;
+      color: #fef08a;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
+    }
+
+    .attack-tooltip {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 390px);
+      background: #1b1209;
+      border: 2px solid #facc15;
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.92);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .attack-tooltip.open {
+      display: flex;
+    }
+    .attack-tooltip-title {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #facc15;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .attack-tooltip-dmg {
+      font-size: 0.8rem;
       font-weight: 800;
+      color: #fca5a5;
+    }
+    .attack-tooltip-desc {
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: #f3dfb8;
     }
 
     #mapScreen {
@@ -219,7 +283,7 @@
       height: 100dvh;
       display: none;
       flex-direction: column;
-      background: #1a1209;
+      background: #050403;
     }
     .hud-top {
       position: relative;
@@ -275,6 +339,7 @@
       overflow: hidden;
       border: 3px solid #b8862d;
       box-shadow: inset 0 0 0 2px #4a3112;
+      background: #050403;
     }
     canvas#mapCanvas {
       width: 100%;
@@ -483,6 +548,16 @@
     </div>
   </div>
 
+  <!-- INFOBULLE APPUI LONG SUR ATTAQUE -->
+  <div id="attackTooltip" class="attack-tooltip" onclick="hideAttackTooltip()">
+    <div class="attack-tooltip-title">
+      <span id="ttTitle">Attaque</span>
+      <span style="font-size:0.72rem;color:#cbd5e1;">✕</span>
+    </div>
+    <div id="ttDamage" class="attack-tooltip-dmg"></div>
+    <div id="ttDesc" class="attack-tooltip-desc"></div>
+  </div>
+
   <script>
     const GRID_SIZE = 9;
 
@@ -529,50 +604,73 @@
       acier: 'Acier'
     };
 
+    // Ordre croissant de puissance : base -> suite -> 3 identiques -> full -> 4 identiques -> 5 identiques (Yams ultime)
     const COMBO_LIST = [
-      { key: 'yams', rule: '5 identiques', mult: 2.2, bonus: 14, isSpecial: true },
-      { key: 'suite', rule: 'Suite (4+)', mult: 1.85, bonus: 10, isSpecial: true },
-      { key: 'carre', rule: '4 identiques', mult: 1.6, bonus: 7, isSpecial: true },
-      { key: 'full', rule: 'Full (3+2)', mult: 1.45, bonus: 5, isSpecial: true },
-      { key: 'brelan', rule: '3 identiques', mult: 1.25, bonus: 3, isSpecial: true },
-      { key: 'rapide', rule: 'Autre tirage', mult: 0.9, bonus: 0, isSpecial: false }
+      { key: 'base', rule: 'Autre tirage', mult: 0.9, bonus: 0, rank: 0 },
+      { key: 'suite', rule: 'Suite (4+)', mult: 1.2, bonus: 3, rank: 1 },
+      { key: 'brelan', rule: '3 identiques', mult: 1.4, bonus: 6, rank: 2 },
+      { key: 'full', rule: 'Full (3+2)', mult: 1.65, bonus: 9, rank: 3 },
+      { key: 'carre', rule: '4 identiques', mult: 1.95, bonus: 13, rank: 4 },
+      { key: 'yams', rule: '5 identiques (Ultime)', mult: 2.4, bonus: 18, rank: 5 }
     ];
 
-    const HERO_ABILITIES = {
+    // Chaque héros dispose de 6 attaques uniques, une par palier de combinaison
+    const HERO_ATTACKS = {
       ecuyer: {
-        basicName: 'Coup d’Épée',
-        specialName: 'Charge Vaillante (+Bouclier)',
-        desc: 'Spécial (Brelan+) : Frappe puissante + rend 5 PV au héros.'
+        base: { name: 'Coup d’Épée', desc: 'Attaque standard à l’épée sur la cible.' },
+        suite: { name: 'Estocade Rapide', desc: 'Frappe vive et précise qui perce la garde ennemie.' },
+        brelan: { name: 'Garde du Bouclier', desc: 'Frappe l’ennemi et restaure 5 PV à l’Écuyer.' },
+        full: { name: 'Charge Vaillante', desc: 'Lourd impact de bouclier + soigne 8 PV.' },
+        carre: { name: 'Fendoir Royal', desc: 'Coup dévastateur qui inflige 35% de dégâts aux ennemis voisins.' },
+        yams: { name: 'ULTIME : Jugement Divin', desc: 'Frappe sacrée colossale, soigne 12 PV à tout le groupe et touche tous les ennemis (40%).' }
       },
       necromancien: {
-        basicName: 'Trait d’Ombre',
-        specialName: 'Nécromancie (Ressusciter)',
-        desc: 'Spécial (Brelan+) : Ressuscite le dernier ennemi tué comme compagnon jouable !'
+        base: { name: 'Trait d’Ombre', desc: 'Projectile d’énergie noire sur la cible.' },
+        suite: { name: 'Siphon d’Âme', desc: 'Drain vital : inflige des dégâts et vole 4 PV pour le Nécromancien.' },
+        brelan: { name: 'Appel des Ossements', desc: 'Invoque un Guerrier Squelette allié au combat.' },
+        full: { name: 'Malédiction Putride', desc: 'Explose l’ombre sur la cible et propage 45% des dégâts à tous les ennemis.' },
+        carre: { name: 'Réanimation Sombre', desc: 'Ressuscite le dernier ennemi tué comme compagnon mort-vivant permanent !' },
+        yams: { name: 'ULTIME : Armée des Morts', desc: 'Frappe nécrotique massive + ressuscite jusqu’à 2 ennemis vaincus en morts-vivants permanents !' }
       },
       cabaliste: {
-        basicName: 'Éclat Noir',
-        specialName: 'Invocation de Golem',
-        desc: 'Spécial (Brelan+) : Invoque un Golem de Pierre allié au combat !'
+        base: { name: 'Éclat Noir', desc: 'Décharge arcanique instable.' },
+        suite: { name: 'Ondes Runiques', desc: 'Frappe runique qui touche aussi un autre ennemi (35%).' },
+        brelan: { name: 'Invocation de Golem', desc: 'Fait surgir un Golem de Pierre protecteur.' },
+        full: { name: 'Surcharge Arcanique', desc: 'Frappe puissante + renforce les PV des Golems alliés (+8 PV).' },
+        carre: { name: 'Météore d’Obsidienne', desc: 'Écrase la cible et inflige 50% de dégâts à tous les autres ennemis.' },
+        yams: { name: 'ULTIME : Colosse Runique', desc: 'Cataclysme arcanique + invoque un Golem Runique surpuissant.' }
       },
       shaman: {
-        basicName: 'Frappe Élémentaire',
-        specialName: 'Chaîne d’Éclairs (Zone)',
-        desc: 'Spécial (Brelan+) : Frappe la cible + inflige 50% des dégâts à tous les autres ennemis.'
+        base: { name: 'Frappe Élémentaire', desc: 'Coup imprégné de la force des esprits.' },
+        suite: { name: 'Bourrasque', desc: 'Frappe rapide accompagnée d’une rafale sur un second ennemi (35%).' },
+        brelan: { name: 'Totem de Foudre', desc: 'Frappe la cible et électrocute tous les autres ennemis (40%).' },
+        full: { name: 'Pluie Régénérante', desc: 'Frappe élémentaire + soigne 5 PV à tous les alliés.' },
+        carre: { name: 'Chaîne d’Éclairs', desc: 'Foudroie la cible et inflige 60% des dégâts à tous les ennemis.' },
+        yams: { name: 'ULTIME : Cataclysme Élémentaire', desc: 'Déchaîne la terre, le feu et la foudre : 75% de dégâts à tous les ennemis + soin de 8 PV au groupe.' }
       },
       pretre: {
-        basicName: 'Lumière Vive',
-        specialName: 'Châtiment & Soin de Groupe',
-        desc: 'Spécial (Brelan+) : Frappe l’ennemi et soigne 6 PV à chaque allié vivant.'
+        base: { name: 'Lumière Vive', desc: 'Rayon sacré focalisé sur un ennemi.' },
+        suite: { name: 'Prière d’Apaisement', desc: 'Frappe légère + soigne 4 PV à l’allié le plus blessé.' },
+        brelan: { name: 'Châtiment Sacré', desc: 'Frappe bénie + soigne 5 PV à chaque allié vivant.' },
+        full: { name: 'Nova Purificatrice', desc: 'Brûle tous les ennemis (35% zone) et soigne 6 PV au groupe.' },
+        carre: { name: 'Grâce Céleste', desc: 'Puissant rayon divin + soigne 10 PV à tout le groupe.' },
+        yams: { name: 'ULTIME : Miracle Solaire', desc: 'Jugement céleste dévastateur sur tous les ennemis (65%) et soigne 15 PV à tout le groupe !' }
       },
       undead: {
-        basicName: 'Griffes Spectrale',
-        specialName: 'Morsure Maudite',
-        desc: 'Compagnon mort-vivant ressuscité par le Nécromancien.'
+        base: { name: 'Griffes Spectrales', desc: 'Attaque au corps-à-corps du mort-vivant.' },
+        suite: { name: 'Morsure Glaciale', desc: 'Mord la cible et régénère 3 PV.' },
+        brelan: { name: 'Frénésie Macabre', desc: 'Double lacération sur la cible.' },
+        full: { name: 'Hurlement d’Outre-Tombe', desc: 'Effraie et blesse tous les ennemis (35% zone).' },
+        carre: { name: 'Festin d’Âmes', desc: 'Dévore l’énergie vitale et récupère 8 PV.' },
+        yams: { name: 'ULTIME : Fureur du Tombeau', desc: 'Assaut spectral dévastateur qui draine 12 PV.' }
       },
       golem: {
-        basicName: 'Poing de Granit',
-        specialName: 'Séisme de Pierre',
-        desc: 'Golem invoqué par le Cabaliste.'
+        base: { name: 'Poing de Granit', desc: 'Coup massif de pierre.' },
+        suite: { name: 'Bouclier Minéral', desc: 'Frappe et renforce sa carapace (+4 PV).' },
+        brelan: { name: 'Onde Sismique', desc: 'Secoue le sol et blesse tous les ennemis (35%).' },
+        full: { name: 'Éboulement', desc: 'Écrase la cible sous les rochers.' },
+        carre: { name: 'Bastion de Roc', desc: 'Frappe lourde + récupère 10 PV.' },
+        yams: { name: 'ULTIME : Séisme Tellurique', desc: 'Fracasse l’arène et inflige 65% des dégâts à tous les ennemis.' }
       }
     };
 
@@ -585,7 +683,6 @@
       { id: 'pretre', name: 'Prêtre', lvlReq: 5, gold: 95, atk: 13, hp: 32, mp: 4 }
     ];
 
-    // Liste de chemins candidats par classe pour éviter tout problème de casse ou d'extension
     const HERO_SPRITE_CANDIDATES = {
       ecuyer: ['ecuyer.png', 'Ecuyer.png', './ecuyer.png', 'img/ecuyer.png'],
       necromancien: ['necro.png', 'necromancien.png', 'Necro.png', './necro.png', 'img/necro.png'],
@@ -666,6 +763,7 @@
     let cam = { x: 0, y: 0, scale: 1.05 };
     let drag = { active: false, startX: 0, startY: 0, origX: 0, origY: 0, moved: false };
     let terrainCache = null;
+    let longPressTimer = null;
 
     function toast(msg) {
       if (G.logs) {
@@ -695,10 +793,32 @@
       }).join(', ');
     }
 
+    function revealAround(kingdom, r, c) {
+      if (!kingdom.revealed) kingdom.revealed = {};
+      const offsets = [
+        [0, 0],
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1]
+      ];
+      offsets.forEach(([dr, dc]) => {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+          kingdom.revealed[`${nr},${nc}`] = true;
+        }
+      });
+    }
+
+    function isTileRevealed(kingdom, r, c) {
+      return !!(kingdom && kingdom.revealed && kingdom.revealed[`${r},${c}`]);
+    }
+
     function makeKingdom(id, raceKey, pos) {
       const bonus = RACES[raceKey].bonus;
       const startHeroUid = `${id}-h1`;
-      return {
+      const k = {
         id, raceKey, castlePos: { ...pos }, castleLvl: 1, potions: 2,
         resources: {
           or: 50 + (bonus.or || 0),
@@ -715,8 +835,11 @@
           }
         ],
         partyIds: [startHeroUid],
-        selectedControl: startHeroUid
+        selectedControl: startHeroUid,
+        revealed: {}
       };
+      revealAround(k, pos.r, pos.c);
+      return k;
     }
 
     function createMap(mapNum) {
@@ -781,7 +904,7 @@
       currentScreen = 'castle';
       castleTab = 'buildings';
       cam = { x: 0, y: 0, scale: 1.05 };
-      toast(`Bienvenue dans le Château (${RACES[race1].name}) — Carte 9×9.`);
+      toast(`Bienvenue dans le Château (${RACES[race1].name}) — Explore la carte pour la révéler !`);
       render();
     }
 
@@ -795,7 +918,6 @@
       return k.heroes.filter(h => !h.isUndead);
     }
 
-    // Retourne les unités contrôlées pour le déplacement sur la carte
     function getControlledUnits(k = activeK()) {
       const movable = mainHeroes(k);
       if (!movable.length) return [];
@@ -831,7 +953,6 @@
       return RACES[k.raceKey].fav === tile.terrain ? Math.max(1, base - 1) : base;
     }
 
-    // Permet de déplacer une unité seule ou un groupe si toutes les unités du groupe sont adjacentes à la case cible
     function canMoveTo(k, tile) {
       const units = getControlledUnits(k);
       if (!units.length) return false;
@@ -856,6 +977,8 @@
         h.mp = Math.max(0, h.mp - c);
         h.pos = { r: tile.r, c: tile.c };
       });
+
+      revealAround(k, tile.r, tile.c);
 
       const hasNecro = movers.some(h => h.baseId === 'necromancien');
       if (hasNecro) {
@@ -930,8 +1053,8 @@
       };
       k.heroes.push(nh);
       k.partyIds.push(nh.uid);
-      // Sélectionne automatiquement le nouveau héros pour que tu puisses le déplacer directement
       k.selectedControl = nh.uid;
+      revealAround(k, k.castlePos.r, k.castlePos.c);
       toast(`🍺 ${tpl.name} recruté au château (${nh.mp} PM propres) !`);
       render();
     }
@@ -947,6 +1070,10 @@
       render();
     }
 
+    function getHeroAttackSet(baseId) {
+      return HERO_ATTACKS[baseId] || HERO_ATTACKS.ecuyer;
+    }
+
     function openInventoryModal() {
       const k = activeK(); const r = k.resources;
       document.getElementById('inventoryBody').innerHTML = `
@@ -955,7 +1082,7 @@
           <div>🪙 Or : ${r.or} · ♦️ Rubis : ${r.rubis} · 💚 Émeraudes : ${r.emeraudes} · 💎 Diamants : ${r.diamants} · ⚙️ Acier : ${r.acier}</div>
         </div>
         ${k.heroes.map(h => {
-          const ab = HERO_ABILITIES[h.baseId] || HERO_ABILITIES.ecuyer;
+          const atkSet = getHeroAttackSet(h.baseId);
           return `
             <div class="row-card">
               <div class="row-top">
@@ -966,7 +1093,7 @@
                 <span>${h.isUndead ? '🧟 Mort-vivant' : (k.partyIds.includes(h.uid) ? 'En groupe' : 'Réserve')}</span>
               </div>
               <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
-              <div style="color:#fde68a;font-size:0.7rem;">⚔️ ${ab.basicName} · ✨ ${ab.specialName}</div>
+              <div style="color:#fde68a;font-size:0.7rem;">⭐ Ultime (Yams) : ${atkSet.yams.name} — ${atkSet.yams.desc}</div>
             </div>
           `;
         }).join('')}
@@ -994,6 +1121,8 @@
       return false;
     }
 
+    // Détection de la combinaison dans l'ordre croissant de puissance :
+    // base < suite < 3 identiques (brelan) < full < 4 identiques (carré) < 5 identiques (yams ultime)
     function evaluateDiceCombo(dice, baseId = 'ecuyer') {
       const counts = {};
       for (const d of dice) counts[d] = (counts[d] || 0) + 1;
@@ -1001,30 +1130,75 @@
       const maxSame = Math.max(...vals);
       const hasPair = vals.includes(2);
       const sum = dice.reduce((a, b) => a + b, 0);
-      const ab = HERO_ABILITIES[baseId] || HERO_ABILITIES.ecuyer;
+      const atkSet = getHeroAttackSet(baseId);
 
+      let meta = COMBO_LIST[0]; // base
       if (maxSame >= 5) {
-        const meta = COMBO_LIST[0];
-        return { ...meta, label: `Yams — ${ab.specialName}`, sum };
+        meta = COMBO_LIST[5]; // yams (ultime)
+      } else if (maxSame === 4) {
+        meta = COMBO_LIST[4]; // carre
+      } else if (maxSame === 3 && hasPair) {
+        meta = COMBO_LIST[3]; // full
+      } else if (maxSame === 3) {
+        meta = COMBO_LIST[2]; // brelan (3 identiques)
+      } else if (hasSuite(dice)) {
+        meta = COMBO_LIST[1]; // suite
       }
-      if (hasSuite(dice)) {
-        const meta = COMBO_LIST[1];
-        return { ...meta, label: `Suite — ${ab.specialName}`, sum };
+
+      const atkInfo = atkSet[meta.key] || atkSet.base;
+      return {
+        ...meta,
+        attackName: atkInfo.name,
+        attackDesc: atkInfo.desc,
+        label: `${atkInfo.name} (${meta.rule})`,
+        sum
+      };
+    }
+
+    function estimateAttackDamage(actor, comboMeta, spAddAtk = 0, diceSum = 17) {
+      return Math.max(2, Math.round((actor.atk + diceSum + comboMeta.bonus) * 0.42 * comboMeta.mult) + spAddAtk);
+    }
+
+    function showAttackTooltip(comboKey) {
+      const c = G.combat;
+      if (!c) return;
+      const actor = c.allies[c.activeAllyIdx] || c.allies[0];
+      const atkSet = getHeroAttackSet(actor.baseId);
+      const meta = COMBO_LIST.find(x => x.key === comboKey) || COMBO_LIST[0];
+      const info = atkSet[meta.key] || atkSet.base;
+
+      const currentSum = c.hasRolledOnce ? c.dice.reduce((a, b) => a + b, 0) : 17;
+      const dmgVal = estimateAttackDamage(actor, meta, c.sp.addAtk, currentSum);
+      const dmgLabel = c.hasRolledOnce
+        ? `💥 Dégâts avec le tirage actuel : ${dmgVal} PV`
+        : `💥 Dégâts estimés (somme moyenne 17) : ~${dmgVal} PV`;
+
+      document.getElementById('ttTitle').textContent = `${info.name} — ${meta.rule}`;
+      document.getElementById('ttDamage').textContent = dmgLabel;
+      document.getElementById('ttDesc').textContent = info.desc;
+      document.getElementById('attackTooltip').classList.add('open');
+    }
+
+    function hideAttackTooltip() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
       }
-      if (maxSame === 4) {
-        const meta = COMBO_LIST[2];
-        return { ...meta, label: `Carré — ${ab.specialName}`, sum };
+      document.getElementById('attackTooltip').classList.remove('open');
+    }
+
+    function startPillPress(comboKey) {
+      if (longPressTimer) clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        showAttackTooltip(comboKey);
+      }, 420);
+    }
+
+    function cancelPillPress() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
       }
-      if (maxSame === 3 && hasPair) {
-        const meta = COMBO_LIST[3];
-        return { ...meta, label: `Full — ${ab.specialName}`, sum };
-      }
-      if (maxSame === 3) {
-        const meta = COMBO_LIST[4];
-        return { ...meta, label: `Brelan — ${ab.specialName}`, sum };
-      }
-      const meta = COMBO_LIST[5];
-      return { ...meta, label: `${ab.basicName}`, sum };
     }
 
     function beginCombat(k, tile) {
@@ -1077,14 +1251,14 @@
         enemies,
         activeAllyIdx: 0,
         targetEnemyIdx: 0,
-        lastSlainEnemy: null,
+        slainEnemies: [],
         sp,
         lootSummary,
         rollsLeft: 3,
         dice: [1, 1, 1, 1, 1],
         held: [false, false, false, false, false],
         hasRolledOnce: false,
-        msg: `Tour de ${allies[0].name} : lance les dés (3 lancers max).`
+        msg: `Tour de ${allies[0].name} : lance les dés (appui long sur une attaque pour voir ses dégâts & effets).`
       };
       toast(`⚔️ Combat contre ${enemies.map(e => e.name).join(', ')} !`);
       render();
@@ -1126,8 +1300,8 @@
       c.rollsLeft -= 1;
       const combo = evaluateDiceCombo(c.dice, actor ? actor.baseId : 'ecuyer');
       c.msg = c.rollsLeft === 0
-        ? `Dernier lancer (${combo.label}). Clique sur "Attaquer" !`
-        : `${actor.name} tire : ${combo.label}. Garde tes dés puis relance (${c.rollsLeft} restant(s)).`;
+        ? `Dernier lancer : ${combo.label}. Clique sur "Attaquer" !`
+        : `${actor.name} prépare ${combo.label}. Garde tes dés puis relance (${c.rollsLeft} restant(s)).`;
       render();
     }
 
@@ -1138,9 +1312,53 @@
       return -1;
     }
 
+    function damageOtherEnemies(c, dmgRatio, baseDmg) {
+      const splash = Math.max(2, Math.round(baseDmg * dmgRatio));
+      let hitCount = 0;
+      c.enemies.forEach((en, idx) => {
+        if (idx !== c.targetEnemyIdx && en.hp > 0) {
+          en.hp = Math.max(0, en.hp - splash);
+          hitCount++;
+          if (en.hp <= 0) {
+            c.slainEnemies.push({ name: en.name, atk: en.atk, maxHp: en.maxHp, level: en.level });
+          }
+        }
+      });
+      return hitCount > 0 ? splash : 0;
+    }
+
+    function resurrectSlainEnemy(c, count = 1) {
+      let raisedNames = [];
+      for (let i = 0; i < count; i++) {
+        const slain = c.slainEnemies.pop();
+        if (!slain) break;
+        const undeadName = `${slain.name} Ressuscité`;
+        const uHp = Math.max(12, Math.round(slain.maxHp * 0.85));
+        const uAtk = Math.max(5, Math.round(slain.atk * 0.9));
+        c.allies.push({
+          uid: `undead-${Date.now()}-${Math.random()}`,
+          baseId: 'undead',
+          name: undeadName,
+          level: slain.level,
+          atk: uAtk,
+          hp: uHp,
+          maxHp: uHp,
+          startHp: uHp,
+          bonusShield: 0,
+          isSummon: false,
+          isUndead: true,
+          persistAfterCombat: true
+        });
+        raisedNames.push(undeadName);
+      }
+      return raisedNames;
+    }
+
     function triggerComboAttack() {
       const c = G.combat;
       if (!c || !c.hasRolledOnce) return;
+      hideAttackTooltip();
+
       const actor = c.allies[c.activeAllyIdx];
       if (!actor || actor.hp <= 0) return;
 
@@ -1151,86 +1369,167 @@
       if (!target) { endCombat(true); render(); return; }
 
       const combo = evaluateDiceCombo(c.dice, actor.baseId);
-      const dmg = Math.max(2, Math.round((actor.atk + combo.sum + combo.bonus) * 0.42 * combo.mult) + c.sp.addAtk);
+      const dmg = estimateAttackDamage(actor, combo, c.sp.addAtk, combo.sum);
 
       target.hp = Math.max(0, target.hp - dmg);
       let extraLog = '';
 
       if (target.hp <= 0) {
-        c.lastSlainEnemy = { name: target.name, atk: target.atk, maxHp: target.maxHp, level: target.level };
+        c.slainEnemies.push({ name: target.name, atk: target.atk, maxHp: target.maxHp, level: target.level });
         extraLog += ` 💀 ${target.name} est vaincu !`;
       }
 
-      if (combo.isSpecial) {
-        if (actor.baseId === 'ecuyer') {
+      // Effets uniques par classe et par combinaison
+      if (actor.baseId === 'ecuyer') {
+        if (combo.key === 'brelan') {
           const heal = Math.min(5, actor.maxHp - actor.hp);
           actor.hp += heal;
+          extraLog += ` 🛡️ Garde du Bouclier (+${heal} PV) !`;
+        } else if (combo.key === 'full') {
+          const heal = Math.min(8, actor.maxHp - actor.hp);
+          actor.hp += heal;
           extraLog += ` 🛡️ Charge Vaillante (+${heal} PV) !`;
-        } else if (actor.baseId === 'cabaliste') {
+        } else if (combo.key === 'carre') {
+          const spDmg = damageOtherEnemies(c, 0.35, dmg);
+          if (spDmg > 0) extraLog += ` ⚔️ Fendoir Royal (-${spDmg} PV aux autres ennemis) !`;
+        } else if (combo.key === 'yams') {
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 12); });
+          const spDmg = damageOtherEnemies(c, 0.4, dmg);
+          extraLog += ` 🌟 Jugement Divin (+12 PV au groupe${spDmg ? `, -${spDmg} PV zone` : ''}) !`;
+        }
+      } else if (actor.baseId === 'necromancien') {
+        if (combo.key === 'suite') {
+          const drain = Math.min(4, actor.maxHp - actor.hp);
+          actor.hp += drain;
+          extraLog += ` 🩸 Siphon d'Âme (+${drain} PV) !`;
+        } else if (combo.key === 'brelan') {
+          const skelCount = c.allies.filter(a => a.baseId === 'undead' && a.isSummon && a.hp > 0).length;
+          if (skelCount < 2) {
+            c.allies.push({
+              uid: `skel-${Date.now()}-${Math.random()}`,
+              baseId: 'undead',
+              name: 'Guerrier Squelette',
+              level: actor.level,
+              atk: 6 + actor.level,
+              hp: 14 + actor.level * 2,
+              maxHp: 14 + actor.level * 2,
+              startHp: 14,
+              bonusShield: 0,
+              isSummon: true,
+              isUndead: true
+            });
+            extraLog += ` 💀 Guerrier Squelette invoqué !`;
+          }
+        } else if (combo.key === 'full') {
+          const spDmg = damageOtherEnemies(c, 0.45, dmg);
+          if (spDmg > 0) extraLog += ` ☠️ Malédiction Putride (-${spDmg} PV aux autres ennemis) !`;
+        } else if (combo.key === 'carre') {
+          const raised = resurrectSlainEnemy(c, 1);
+          extraLog += raised.length
+            ? ` 🧟 ${raised[0]} rejoint ton groupe !`
+            : ` 🕯️ Aucun ennemi vaincu à réanimer.`;
+        } else if (combo.key === 'yams') {
+          const raised = resurrectSlainEnemy(c, 2);
+          extraLog += raised.length
+            ? ` 👑 Armée des Morts : ${raised.join(' & ')} rejoignent ton groupe !`
+            : ` 👑 Armée des Morts : énergie nécrotique déchaînée !`;
+        }
+      } else if (actor.baseId === 'cabaliste') {
+        if (combo.key === 'suite') {
+          const spDmg = damageOtherEnemies(c, 0.35, dmg);
+          if (spDmg > 0) extraLog += ` 🔮 Ondes Runiques (-${spDmg} PV zone) !`;
+        } else if (combo.key === 'brelan') {
           const golemCount = c.allies.filter(a => a.baseId === 'golem' && a.hp > 0).length;
           if (golemCount < 2) {
-            const golemHp = 18 + actor.level * 4;
-            const golemAtk = 7 + actor.level * 2;
+            const gHp = 18 + actor.level * 4;
             c.allies.push({
               uid: `golem-${Date.now()}-${Math.random()}`,
               baseId: 'golem',
               name: 'Golem de Pierre',
               level: actor.level,
-              atk: golemAtk,
-              hp: golemHp,
-              maxHp: golemHp,
-              startHp: golemHp,
+              atk: 7 + actor.level * 2,
+              hp: gHp,
+              maxHp: gHp,
+              startHp: gHp,
               bonusShield: 0,
               isSummon: true,
               isUndead: false
             });
-            extraLog += ` 🗿 Golem de Pierre invoqué (${golemHp} PV) !`;
-          } else {
-            extraLog += ` 🗿 Golems renforcés !`;
+            extraLog += ` 🗿 Golem de Pierre invoqué !`;
           }
-        } else if (actor.baseId === 'necromancien') {
-          if (c.lastSlainEnemy) {
-            const undeadName = `${c.lastSlainEnemy.name} Ressuscité`;
-            const uHp = Math.max(12, Math.round(c.lastSlainEnemy.maxHp * 0.85));
-            const uAtk = Math.max(5, Math.round(c.lastSlainEnemy.atk * 0.9));
-            c.allies.push({
-              uid: `undead-${Date.now()}-${Math.random()}`,
-              baseId: 'undead',
-              name: undeadName,
-              level: c.lastSlainEnemy.level,
-              atk: uAtk,
-              hp: uHp,
-              maxHp: uHp,
-              startHp: uHp,
-              bonusShield: 0,
-              isSummon: false,
-              isUndead: true,
-              persistAfterCombat: true
-            });
-            extraLog += ` 🧟 ${undeadName} rejoint ton groupe !`;
-            c.lastSlainEnemy = null;
-          } else {
-            extraLog += ` 🕯️ Aucun cadavre à ressusciter pour l'instant.`;
-          }
-        } else if (actor.baseId === 'shaman') {
-          const splash = Math.max(2, Math.round(dmg * 0.5));
-          let hitOthers = 0;
-          c.enemies.forEach((en, idx) => {
-            if (idx !== c.targetEnemyIdx && en.hp > 0) {
-              en.hp = Math.max(0, en.hp - splash);
-              hitOthers++;
-              if (en.hp <= 0) {
-                c.lastSlainEnemy = { name: en.name, atk: en.atk, maxHp: en.maxHp, level: en.level };
-              }
-            }
+        } else if (combo.key === 'full') {
+          c.allies.filter(a => a.baseId === 'golem' && a.hp > 0).forEach(g => {
+            g.hp = Math.min(g.maxHp, g.hp + 8);
           });
-          if (hitOthers > 0) extraLog += ` ⚡ Chaîne d'éclairs (-${splash} PV aux autres ennemis) !`;
-        } else if (actor.baseId === 'pretre') {
-          c.allies.forEach(a => {
-            if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 6);
+          extraLog += ` ✨ Surcharge Arcanique (+8 PV aux Golems) !`;
+        } else if (combo.key === 'carre') {
+          const spDmg = damageOtherEnemies(c, 0.5, dmg);
+          if (spDmg > 0) extraLog += ` ☄️ Météore d'Obsidienne (-${spDmg} PV aux autres ennemis) !`;
+        } else if (combo.key === 'yams') {
+          const gHp = 28 + actor.level * 5;
+          c.allies.push({
+            uid: `golem-ult-${Date.now()}-${Math.random()}`,
+            baseId: 'golem',
+            name: 'Colosse Runique',
+            level: actor.level + 1,
+            atk: 11 + actor.level * 2,
+            hp: gHp,
+            maxHp: gHp,
+            startHp: gHp,
+            bonusShield: 0,
+            isSummon: true,
+            isUndead: false
           });
-          extraLog += ` ✨ Bénédiction (+6 PV à tout le groupe) !`;
+          extraLog += ` 🗿 Colosse Runique invoqué (${gHp} PV) !`;
         }
+      } else if (actor.baseId === 'shaman') {
+        if (combo.key === 'suite') {
+          const spDmg = damageOtherEnemies(c, 0.35, dmg);
+          if (spDmg > 0) extraLog += ` 🌪️ Bourrasque (-${spDmg} PV zone) !`;
+        } else if (combo.key === 'brelan') {
+          const spDmg = damageOtherEnemies(c, 0.4, dmg);
+          if (spDmg > 0) extraLog += ` ⚡ Totem de Foudre (-${spDmg} PV zone) !`;
+        } else if (combo.key === 'full') {
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 5); });
+          extraLog += ` 🌧️ Pluie Régénérante (+5 PV à tous) !`;
+        } else if (combo.key === 'carre') {
+          const spDmg = damageOtherEnemies(c, 0.6, dmg);
+          if (spDmg > 0) extraLog += ` ⚡ Chaîne d'Éclairs (-${spDmg} PV zone) !`;
+        } else if (combo.key === 'yams') {
+          const spDmg = damageOtherEnemies(c, 0.75, dmg);
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 8); });
+          extraLog += ` 🌋 Cataclysme Élémentaire (${spDmg ? `-${spDmg} PV zone, ` : ''}+8 PV au groupe) !`;
+        }
+      } else if (actor.baseId === 'pretre') {
+        if (combo.key === 'suite') {
+          const injured = c.allies.filter(a => a.hp > 0).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+          if (injured) injured.hp = Math.min(injured.maxHp, injured.hp + 4);
+          extraLog += ` ✨ Prière d'Apaisement (+4 PV) !`;
+        } else if (combo.key === 'brelan') {
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 5); });
+          extraLog += ` ✨ Châtiment Sacré (+5 PV au groupe) !`;
+        } else if (combo.key === 'full') {
+          const spDmg = damageOtherEnemies(c, 0.35, dmg);
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 6); });
+          extraLog += ` 🌟 Nova Purificatrice (${spDmg ? `-${spDmg} PV zone, ` : ''}+6 PV au groupe) !`;
+        } else if (combo.key === 'carre') {
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 10); });
+          extraLog += ` ☀️ Grâce Céleste (+10 PV au groupe) !`;
+        } else if (combo.key === 'yams') {
+          const spDmg = damageOtherEnemies(c, 0.65, dmg);
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 15); });
+          extraLog += ` 🌞 Miracle Solaire (${spDmg ? `-${spDmg} PV zone, ` : ''}+15 PV au groupe) !`;
+        }
+      } else if (actor.baseId === 'undead') {
+        if (combo.key === 'suite') actor.hp = Math.min(actor.maxHp, actor.hp + 3);
+        if (combo.key === 'full') damageOtherEnemies(c, 0.35, dmg);
+        if (combo.key === 'carre') actor.hp = Math.min(actor.maxHp, actor.hp + 8);
+        if (combo.key === 'yams') actor.hp = Math.min(actor.maxHp, actor.hp + 12);
+      } else if (actor.baseId === 'golem') {
+        if (combo.key === 'suite') actor.hp = Math.min(actor.maxHp, actor.hp + 4);
+        if (combo.key === 'brelan') damageOtherEnemies(c, 0.35, dmg);
+        if (combo.key === 'carre') actor.hp = Math.min(actor.maxHp, actor.hp + 10);
+        if (combo.key === 'yams') damageOtherEnemies(c, 0.65, dmg);
       }
 
       if (c.enemies.every(e => e.hp <= 0)) {
@@ -1248,7 +1547,7 @@
         c.rollsLeft = 3;
         c.held = [false, false, false, false, false];
         c.hasRolledOnce = false;
-        c.msg = `${actor.name} : ${combo.label} (-${dmg} PV sur ${target.name}).${extraLog} Au tour de ${c.allies[nextIdx].name} !`;
+        c.msg = `${actor.name} : ${combo.attackName} (-${dmg} PV sur ${target.name}).${extraLog} Au tour de ${c.allies[nextIdx].name} !`;
         render();
         return;
       }
@@ -1279,7 +1578,7 @@
       c.rollsLeft = 3;
       c.held = [false, false, false, false, false];
       c.hasRolledOnce = false;
-      c.msg = `${actor.name} (-${dmg} PV).${extraLog} Riposte : ${riposteSummary.join(', ')}. Tour de ${c.allies[c.activeAllyIdx].name}.`;
+      c.msg = `${actor.name} : ${combo.attackName} (-${dmg} PV).${extraLog} Riposte : ${riposteSummary.join(', ')}. Tour de ${c.allies[c.activeAllyIdx].name}.`;
       render();
     }
 
@@ -1383,7 +1682,10 @@
           const opts = G.tiles.filter(t => canMoveTo(aiK, t));
           if (opts.length) {
             const pick = opts[Math.floor(Math.random() * opts.length)];
-            aiK.heroes.forEach(h => { h.pos = { r: pick.r, c: pick.c }; });
+            aiK.heroes.forEach(h => {
+              h.pos = { r: pick.r, c: pick.c };
+              revealAround(aiK, pick.r, pick.c);
+            });
           }
           G.activeId = 1;
         }
@@ -1489,21 +1791,7 @@
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
 
-      if (kind === 'hero') {
-        ctx.fillStyle = 'rgba(0,0,0,0.4)';
-        ctx.beginPath(); ctx.ellipse(0, 14, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#5c3a21';
-        ctx.fillRect(-9, 0, 18, 11);
-        ctx.fillRect(-8, 10, 4, 5); ctx.fillRect(4, 10, 4, 5);
-        ctx.fillStyle = colorMain || '#3b82f6';
-        ctx.fillRect(-5, -10, 10, 10);
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(-4, -15, 8, 5);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(8, -18, 2, 22);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(10, -18, 7, 5);
-      } else if (kind === 'castle') {
+      if (kind === 'castle') {
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.beginPath(); ctx.ellipse(0, 16, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#cbd5e1';
@@ -1603,7 +1891,7 @@
 
       if (!terrainCache) buildTerrainTextureCanvas();
 
-      ctx.fillStyle = '#140e08';
+      ctx.fillStyle = '#050403';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       const baseScale = Math.max(canvas.width / WORLD_W, canvas.height / WORLD_H);
@@ -1615,7 +1903,17 @@
       ctx.translate(offsetX, offsetY);
       ctx.scale(totalScale, totalScale);
 
+      ctx.save();
+      ctx.beginPath();
+      G.tiles.forEach(t => {
+        if (isTileRevealed(k, t.r, t.c)) {
+          const pt = tileCenter(t.r, t.c);
+          ctx.rect(pt.x - 76, pt.y - 49, 152, 98);
+        }
+      });
+      ctx.clip();
       ctx.drawImage(terrainCache, 0, 0);
+      ctx.restore();
 
       const controlled = getControlledUnits(k);
       const controlledIds = new Set(controlled.map(u => u.uid));
@@ -1623,6 +1921,13 @@
       tileHitBoxes = [];
       G.tiles.forEach(t => {
         const pt = tileCenter(t.r, t.c);
+        const revealed = isTileRevealed(k, t.r, t.c);
+
+        if (!revealed) {
+          tileHitBoxes.push({ tile: t, x: pt.x, y: pt.y });
+          return;
+        }
+
         const reach = canMoveTo(k, t);
 
         ctx.save();
@@ -1852,7 +2157,7 @@
           } else if (castleTab === 'heroes') {
             list.innerHTML = k.heroes.map(h => {
               const inP = k.partyIds.includes(h.uid);
-              const ab = HERO_ABILITIES[h.baseId] || HERO_ABILITIES.ecuyer;
+              const atkSet = getHeroAttackSet(h.baseId);
               return `
                 <div class="row-card">
                   <div class="row-top">
@@ -1863,14 +2168,14 @@
                     ${h.isUndead ? '<span>🧟 Compagnon</span>' : `<button onclick="toggleParty('${h.uid}')">${inP ? '✅ Groupe' : '➕ Groupe'}</button>`}
                   </div>
                   <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
-                  <div style="color:#fde68a;font-size:0.7rem;">⚔️ ${ab.basicName} · ✨ ${ab.specialName}</div>
+                  <div style="color:#fde68a;font-size:0.7rem;">⭐ Ultime (Yams) : ${atkSet.yams.name} — ${atkSet.yams.desc}</div>
                 </div>
               `;
             }).join('');
           } else {
             list.innerHTML = TAVERN_HEROES.map(t => {
               const okLvl = k.castleLvl >= t.lvlReq;
-              const ab = HERO_ABILITIES[t.id] || HERO_ABILITIES.ecuyer;
+              const atkSet = getHeroAttackSet(t.id);
               return `
                 <div class="row-card">
                   <div class="row-top">
@@ -1881,7 +2186,7 @@
                     <button ${!okLvl ? 'disabled' : ''} onclick="recruitTavern('${t.id}')">${t.gold} Or</button>
                   </div>
                   <div>ATQ ${t.atk} · PV ${t.hp} · PM ${t.mp}</div>
-                  <div style="color:#fde68a;font-size:0.7rem;">${ab.desc}</div>
+                  <div style="color:#fde68a;font-size:0.7rem;">⭐ Ultime (Yams) : ${atkSet.yams.name} — ${atkSet.yams.desc}</div>
                 </div>
               `;
             }).join('');
@@ -1898,11 +2203,13 @@
         const k = G.kingdoms[c.kId];
         const actor = c.allies[c.activeAllyIdx] || c.allies[0];
         const combo = evaluateDiceCombo(c.dice, actor.baseId);
-        const ab = HERO_ABILITIES[actor.baseId] || HERO_ABILITIES.ecuyer;
+        const atkSet = getHeroAttackSet(actor.baseId);
 
         document.getElementById('combatTitle').textContent = `⚔️ Combat (Nv.${c.lvl}) — Tour de ${actor.name}`;
         document.getElementById('combatBody').innerHTML = `
-          <div style="color:#fde68a; font-weight:800; font-size:0.75rem;">🎁 Butin : ${c.lootSummary} · ${ab.desc}</div>
+          <div style="color:#fde68a; font-weight:800; font-size:0.73rem;">
+            🎁 Butin : ${c.lootSummary} · ℹ️ Maintiens appuyé sur une attaque ci-dessous pour voir ses dégâts et son effet.
+          </div>
 
           <div class="combat-arena">
             <div class="side-col">
@@ -1944,7 +2251,7 @@
           </div>
 
           <div style="color:#facc15; font-weight:800; font-size:0.78rem;">
-            Tirage de ${actor.name} : ${c.hasRolledOnce ? `${combo.label} (Somme ${combo.sum})` : 'En attente de lancer'}
+            Attaque prête : ${c.hasRolledOnce ? `${combo.attackName} (${combo.rule} · Somme ${combo.sum})` : 'En attente de lancer'}
           </div>
 
           <div class="dice-row">
@@ -1960,11 +2267,19 @@
           <div class="combo-guide">
             ${COMBO_LIST.map(item => {
               const isAct = c.hasRolledOnce && combo.key === item.key;
-              const labelName = item.isSpecial ? `✨ ${ab.specialName}` : ab.basicName;
+              const info = atkSet[item.key] || atkSet.base;
+              const isUlt = item.key === 'yams';
               return `
-                <div class="combo-pill ${isAct ? 'active-combo' : ''}">
-                  <span>${labelName}</span>
-                  <span>${item.rule}</span>
+                <div class="combo-pill ${isUlt ? 'ultimate-pill' : ''} ${isAct ? 'active-combo' : ''}"
+                     onpointerdown="startPillPress('${item.key}')"
+                     onpointerup="cancelPillPress()"
+                     onpointerleave="cancelPillPress()"
+                     onpointercancel="cancelPillPress()"
+                     oncontextmenu="event.preventDefault(); showAttackTooltip('${item.key}')">
+                  <div class="combo-pill-top">
+                    <span>${isUlt ? '⭐ ' : ''}${info.name}</span>
+                  </div>
+                  <div class="combo-pill-sub">${item.rule} · (appui long)</div>
                 </div>
               `;
             }).join('')}
@@ -1979,6 +2294,7 @@
         document.getElementById('btnLaunchAttack').disabled = !c.hasRolledOnce;
       } else {
         cModal.classList.remove('open');
+        hideAttackTooltip();
       }
     }
 
