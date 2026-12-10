@@ -283,14 +283,14 @@
       height: 100dvh;
       display: none;
       flex-direction: column;
-      background: #050403;
+      background: radial-gradient(ellipse at center, #314c35 0%, #111b18 100%);
     }
     .hud-top {
       position: relative;
       z-index: 6;
       height: 30px;
-      background: linear-gradient(180deg, #3b2816, #21150a);
-      border-bottom: 1px solid #d4a349;
+      background: linear-gradient(180deg, #344d3a, #17251d);
+      border-bottom: 1px solid #b9a16a;
       padding: 0 8px;
       display: flex;
       justify-content: space-between;
@@ -304,8 +304,8 @@
     .hero-selector-bar {
       position: relative;
       z-index: 6;
-      background: #1d140c;
-      border-bottom: 1px solid #7c5821;
+      background: linear-gradient(90deg, #1d3028, #263d30);
+      border-bottom: 1px solid #8e9b69;
       padding: 4px 8px;
       display: flex;
       align-items: center;
@@ -337,9 +337,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      border: 3px solid #b8862d;
-      box-shadow: inset 0 0 0 2px #4a3112;
-      background: #050403;
+      border: 3px solid #9a8b5e;
+      box-shadow: inset 0 0 0 2px #d1bd83, inset 0 0 30px rgba(0,0,0,.28);
+      background: #263d30;
     }
     canvas#mapCanvas {
       width: 100%;
@@ -347,7 +347,7 @@
       display: block;
       touch-action: none;
       cursor: grab;
-      image-rendering: pixelated;
+      image-rendering: auto;
     }
     canvas#mapCanvas:active { cursor: grabbing; }
 
@@ -397,8 +397,8 @@
       position: relative;
       z-index: 6;
       height: 36px;
-      background: linear-gradient(180deg, #2b1d10, #191008);
-      border-top: 1px solid #d4a349;
+      background: linear-gradient(180deg, #263d30, #14221b);
+      border-top: 1px solid #9a8b5e;
       padding: 0 8px;
       display: flex;
       justify-content: space-between;
@@ -507,7 +507,7 @@
     <div id="heroSelectorBar" class="hero-selector-bar"></div>
 
     <div id="mapStage" class="map-stage">
-      <div id="mapToast" class="mini-toast">Glisse pour explorer · Touche une case entourée d'or</div>
+      <div id="mapToast" class="mini-toast">Glisse pour explorer · Touchez une case dorée pour marcher jusqu’à elle</div>
       <canvas id="mapCanvas"></canvas>
 
       <div class="zoom-stack">
@@ -684,11 +684,11 @@
     ];
 
     const HERO_SPRITE_CANDIDATES = {
-      ecuyer: ['ecuyer.png', 'Ecuyer.png', './ecuyer.png', 'img/ecuyer.png'],
-      necromancien: ['necro.png', 'necromancien.png', 'Necro.png', './necro.png', 'img/necro.png'],
-      cabaliste: ['cabaliste.png', 'Cabaliste.png', './cabaliste.png', 'img/cabaliste.png'],
-      shaman: ['shaman.png', 'Shaman.png', './shaman.png', 'img/shaman.png'],
-      pretre: ['pretre.png', 'Pretre.png', './pretre.png', 'img/pretre.png']
+      ecuyer: ['heroes/ecuyer.png', 'ecuyer.png', 'Ecuyer.png', './ecuyer.png', 'img/ecuyer.png'],
+      necromancien: ['heroes/necro.png', 'necro.png', 'necromancien.png', 'Necro.png', './necro.png', 'img/necro.png'],
+      cabaliste: ['heroes/cabaliste.png', 'cabaliste.png', 'Cabaliste.png', './cabaliste.png', 'img/cabaliste.png'],
+      shaman: ['heroes/shaman.png', 'shaman.png', 'Shaman.png', './shaman.png', 'img/shaman.png'],
+      pretre: ['heroes/pretre.png', 'pretre.png', 'Pretre.png', './pretre.png', 'img/pretre.png']
     };
 
     const HERO_SPRITE_PATHS = {
@@ -760,10 +760,11 @@
     let G = {};
     let currentScreen = 'home';
     let castleTab = 'buildings';
-    let cam = { x: 0, y: 0, scale: 1.05 };
+    let cam = { x: 0, y: 0, scale: 1.0 };
     let drag = { active: false, startX: 0, startY: 0, origX: 0, origY: 0, moved: false };
     let terrainCache = null;
     let longPressTimer = null;
+    let movingAlongPath = false;
 
     function toast(msg) {
       if (G.logs) {
@@ -953,58 +954,81 @@
       return RACES[k.raceKey].fav === tile.terrain ? Math.max(1, base - 1) : base;
     }
 
-    function canMoveTo(k, tile) {
-      const units = getControlledUnits(k);
-      if (!units.length) return false;
-      const cost = stepCost(k, tile);
+    function findMovementPath(k, hero, target) {
+      const startKey = `${hero.pos.r},${hero.pos.c}`;
+      const targetKey = `${target.r},${target.c}`;
+      if (startKey === targetKey) return [];
+      const open = [{ r: hero.pos.r, c: hero.pos.c, cost: 0, path: [] }];
+      const best = new Map([[startKey, 0]]);
+      while (open.length) {
+        open.sort((a,b) => a.cost-b.cost);
+        const cur = open.shift();
+        const key = `${cur.r},${cur.c}`;
+        if (cur.cost !== best.get(key)) continue;
+        if (key === targetKey) return cur.path;
+        for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nr=cur.r+dr, nc=cur.c+dc;
+          if(nr<0||nr>=GRID_SIZE||nc<0||nc>=GRID_SIZE) continue;
+          if(!isTileRevealed(k,nr,nc)) continue;
+          const next=G.tiles[nr*GRID_SIZE+nc];
+          if(next.node && next.node.kind!=='castle' && !(nr===target.r&&nc===target.c)) continue;
+          const step=stepCost(k,next), total=cur.cost+step;
+          if(total>hero.mp || total> (best.get(`${nr},${nc}`) ?? Infinity)) continue;
+          best.set(`${nr},${nc}`,total);
+          open.push({r:nr,c:nc,cost:total,path:[...cur.path,next]});
+        }
+      }
+      return null;
+    }
 
-      return units.every(h => {
-        const dist = Math.abs(h.pos.r - tile.r) + Math.abs(h.pos.c - tile.c);
-        return dist === 1 && h.mp >= cost;
-      });
+    function canMoveTo(k, tile) {
+      if (movingAlongPath) return false;
+      const units=getControlledUnits(k);
+      if(!units.length) return false;
+      const paths=units.map(h=>findMovementPath(k,h,tile));
+      return paths.every(p=>p!==null && p.length>0) &&
+        paths.every(p=>p.map(t=>`${t.r},${t.c}`).join('|')===paths[0].map(t=>`${t.r},${t.c}`).join('|'));
     }
 
     function moveToTile(tile) {
-      if (G.combat || drag.moved) return;
-      const k = activeK();
-      if (!canMoveTo(k, tile)) {
-        toast('Déplacement impossible : vérifie la distance (1 case) et les PM de chaque héros sélectionné.');
+      if (G.combat || drag.moved || movingAlongPath) return;
+      const k=activeK(), movers=getControlledUnits(k);
+      if(!canMoveTo(k,tile)) {
+        toast('Cette destination est hors de portée ou le chemin est bloqué.');
         return;
       }
-      const c = stepCost(k, tile);
-      const movers = getControlledUnits(k);
-      movers.forEach(h => {
-        h.mp = Math.max(0, h.mp - c);
-        h.pos = { r: tile.r, c: tile.c };
-      });
+      const path=findMovementPath(k,movers[0],tile);
+      movingAlongPath=true;
+      let index=0;
+      const hasNecro=movers.some(h=>h.baseId==='necromancien');
 
-      revealAround(k, tile.r, tile.c);
-
-      const hasNecro = movers.some(h => h.baseId === 'necromancien');
-      if (hasNecro) {
-        k.heroes.filter(h => h.isUndead).forEach(u => {
-          u.pos = { r: tile.r, c: tile.c };
+      function advance() {
+        if(index>=path.length) {
+          movingAlongPath=false;
+          const moverLabel=movers.length>1?`Groupe (${movers.map(m=>m.name).join(', ')})`:movers[0].name;
+          toast(`${moverLabel} arrive en (${tile.r+1},${tile.c+1}).`);
+          if(tile.node && tile.node.kind==='castle' && tile.node.ownerId===k.id) {
+            getAlliesAt(k,tile.r,tile.c).forEach(h=>h.hp=h.maxHp);
+            toast('🏰 Alliés présents soignés au château.');
+          } else if(tile.node && tile.node.kind==='mine' && tile.node.ownerId===k.id) {
+            toast(`⛏️ Mine Nv.${tile.node.level} déjà conquise (+${tile.node.amt*tile.node.level} ${RES_LABEL[tile.node.res]}/sem).`);
+          } else if(tile.node) beginCombat(k,tile);
+          render();
+          return;
+        }
+        const next=path[index], cost=stepCost(k,next);
+        movers.forEach(h=>{
+          h.mp=Math.max(0,h.mp-cost);
+          h.pos={r:next.r,c:next.c};
         });
-      }
-
-      const moverLabel = movers.length > 1
-        ? `Groupe (${movers.map(m => m.name).join(', ')})`
-        : `${movers[0].name} (reste ${movers[0].mp} PM)`;
-      toast(`${moverLabel} en (${tile.r + 1},${tile.c + 1}) [-${c} PM].`);
-
-      if (tile.node && tile.node.kind === 'castle' && tile.node.ownerId === k.id) {
-        getAlliesAt(k, tile.r, tile.c).forEach(h => { h.hp = h.maxHp; });
-        toast('🏰 Alliés présents soignés au château.');
+        if(hasNecro) k.heroes.filter(h=>h.isUndead).forEach(u=>u.pos={r:next.r,c:next.c});
+        revealAround(k,next.r,next.c);
+        index++;
+        toast(`Déplacement… ${index}/${path.length} · ${movers[0].mp} PM restants`);
         render();
-        return;
+        setTimeout(advance,95);
       }
-      if (tile.node && tile.node.kind === 'mine' && tile.node.ownerId === k.id) {
-        toast(`⛏️ Mine Nv.${tile.node.level} déjà conquise (+${tile.node.amt * tile.node.level} ${RES_LABEL[tile.node.res]}/sem).`);
-        render();
-        return;
-      }
-      if (tile.node) beginCombat(k, tile);
-      render();
+      advance();
     }
 
     function upgradeCastle() {
@@ -1703,91 +1727,82 @@
 
     function buildTerrainTextureCanvas() {
       const off = document.createElement('canvas');
-      off.width = WORLD_W;
-      off.height = WORLD_H;
+      off.width = WORLD_W; off.height = WORLD_H;
       const ctx = off.getContext('2d');
 
-      ctx.fillStyle = '#4f7a28';
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      // Base parchment/grass palette with a subtle illustrated texture.
+      const bg = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+      bg.addColorStop(0, '#527d3d'); bg.addColorStop(.48, '#78934c'); bg.addColorStop(1, '#b39a63');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-      const patches = [
-        { x: 260, y: 180, rx: 280, ry: 160, col: '#35661d' },
-        { x: 340, y: 470, rx: 320, ry: 190, col: '#3e7321' },
-        { x: 640, y: 420, rx: 250, ry: 330, col: '#8b5a2b' },
-        { x: 1030, y: 650, rx: 320, ry: 220, col: '#c9a66b' },
-        { x: 310, y: 780, rx: 300, ry: 140, col: '#7c5836' },
-        { x: 1120, y: 210, rx: 260, ry: 170, col: '#4a7a26' },
-        { x: 760, y: 170, rx: 240, ry: 130, col: '#3b6e20' }
+      // Soft biomes: forest, highlands, desert and fertile plains.
+      const regions = [
+        [220,180,360,220,'#315f35'], [390,590,380,270,'#496f3b'],
+        [790,250,300,260,'#77765a'], [1110,680,360,260,'#c7a66d'],
+        [280,820,330,170,'#8a7651'], [1120,170,290,190,'#416c42']
       ];
-      patches.forEach(p => {
-        ctx.save();
-        ctx.fillStyle = p.col;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, p.rx, p.ry, 0.12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+      regions.forEach(([x,y,rx,ry,color]) => {
+        const g=ctx.createRadialGradient(x,y,20,x,y,Math.max(rx,ry));
+        g.addColorStop(0,color); g.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,-.18,0,Math.PI*2); ctx.fill();
       });
 
-      const cols = ['#2b5416', '#669933', '#9e6b3b', '#734a24', '#dfc085', '#254712'];
-      for (let i = 0; i < 6800; i++) {
-        const px = ((i * 73) % WORLD_W);
-        const py = ((i * 137 + Math.floor(i / 37) * 19) % WORLD_H);
-        ctx.fillStyle = cols[i % cols.length];
-        ctx.fillRect(px, py, (i % 3) + 2, (i % 2) + 2);
-      }
-
-      ctx.save();
-      ctx.strokeStyle = '#1b55a8';
-      ctx.lineWidth = 82;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(1180, -20);
-      ctx.bezierCurveTo(1060, 220, 1250, 430, 1090, 690);
-      ctx.bezierCurveTo(1020, 810, 1140, 890, 1080, 990);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#3b82f6';
-      ctx.lineWidth = 36;
-      ctx.stroke();
-
-      ctx.fillStyle = '#93c5fd';
-      for (let w = 0; w < 34; w++) {
-        const wy = 40 + w * 28;
-        const wx = 1100 + Math.sin(w * 0.7) * 44;
-        ctx.fillRect(wx, wy, 13, 3);
-      }
+      // Winding river with banks and glints.
+      ctx.save(); ctx.lineCap='round';
+      ctx.strokeStyle='#d2c08a'; ctx.lineWidth=104;
+      ctx.beginPath(); ctx.moveTo(1170,-40); ctx.bezierCurveTo(1000,150,1290,330,1090,520);
+      ctx.bezierCurveTo(930,680,1190,790,1050,1000); ctx.stroke();
+      ctx.strokeStyle='#397eaa'; ctx.lineWidth=76; ctx.stroke();
+      ctx.strokeStyle='rgba(166,220,232,.55)'; ctx.lineWidth=5;
+      ctx.beginPath(); ctx.moveTo(1170,-40); ctx.bezierCurveTo(1000,150,1290,330,1090,520);
+      ctx.bezierCurveTo(930,680,1190,790,1050,1000); ctx.stroke();
       ctx.restore();
 
-      for (let i = 0; i < 155; i++) {
-        const r = i % GRID_SIZE;
-        const c = Math.floor(i / GRID_SIZE) % GRID_SIZE;
-        const center = tileCenter(r, c);
-        const angle = i * 1.9;
-        const dist = 34 + (i % 28);
-        const tx = center.x + Math.cos(angle) * dist;
-        const ty = center.y + Math.sin(angle) * dist;
-        if (tx < 24 || tx > WORLD_W - 24 || ty < 24 || ty > WORLD_H - 24) continue;
-
-        if (i % 4 === 0) {
-          ctx.fillStyle = '#57534e';
-          ctx.beginPath();
-          ctx.moveTo(tx - 10, ty + 6); ctx.lineTo(tx - 2, ty - 8); ctx.lineTo(tx + 9, ty + 6);
-          ctx.closePath(); ctx.fill();
-        } else {
-          ctx.fillStyle = '#4a2e14';
-          ctx.fillRect(tx - 2, ty + 5, 4, 5);
-          ctx.fillStyle = i % 2 === 0 ? '#1b4d1b' : '#246622';
-          ctx.beginPath();
-          ctx.moveTo(tx, ty - 13); ctx.lineTo(tx - 9, ty + 5); ctx.lineTo(tx + 9, ty + 5);
-          ctx.closePath(); ctx.fill();
-        }
+      // Rocky ridges in the north-west and central highlands.
+      for(let i=0;i<34;i++){
+        const x=70+(i*83)%820, y=55+(i*47)%390;
+        ctx.fillStyle='rgba(40,48,42,.22)';
+        ctx.beginPath(); ctx.moveTo(x-25,y+18); ctx.lineTo(x,y-24-(i%4)*5); ctx.lineTo(x+28,y+18); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='#9c9b82'; ctx.beginPath(); ctx.moveTo(x-17,y+14); ctx.lineTo(x,y-19); ctx.lineTo(x+7,y+14); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='#d5d0b1'; ctx.beginPath(); ctx.moveTo(x,y-19); ctx.lineTo(x+9,y-4); ctx.lineTo(x+3,y-7); ctx.closePath(); ctx.fill();
       }
 
-      terrainCache = off;
-      return off;
+      // Forest clusters: layered conifers with trunks and highlights.
+      for(let i=0;i<175;i++){
+        const x=35+(i*97)%1360, y=35+(i*151)%880;
+        if(x>970 && x<1220 && y>280 && y<780) continue;
+        const r=7+(i%7);
+        ctx.fillStyle='rgba(28,45,28,.25)'; ctx.beginPath(); ctx.ellipse(x,y+12,r+5,5,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#65472d'; ctx.fillRect(x-2,y+2,4,12);
+        ctx.fillStyle=i%3===0?'#244d35':'#2f6940';
+        ctx.beginPath(); ctx.moveTo(x,y-r*1.9); ctx.lineTo(x-r,y+5); ctx.lineTo(x+r,y+5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='#6d9a58'; ctx.beginPath(); ctx.moveTo(x-2,y-r*1.45); ctx.lineTo(x-r*.55,y-1); ctx.lineTo(x+2,y-2); ctx.closePath(); ctx.fill();
+      }
+
+      // Fine grass, flowers, stones and sandy speckles.
+      for(let i=0;i<5200;i++){
+        const x=(i*73+19)%WORLD_W, y=(i*137+Math.floor(i/31)*17)%WORLD_H;
+        if(i%5===0){ctx.fillStyle='rgba(238,220,155,.55)';ctx.fillRect(x,y,2,2);}
+        else if(i%7===0){ctx.fillStyle='rgba(35,63,38,.3)';ctx.fillRect(x,y,3,2);}
+        else {ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(x,y,1,2);}
+      }
+      // Old roads linking the regions.
+      ctx.save(); ctx.lineCap='round'; ctx.setLineDash([12,7]);
+      ctx.strokeStyle='rgba(69,48,31,.45)'; ctx.lineWidth=18;
+      ctx.beginPath(); ctx.moveTo(100,190); ctx.bezierCurveTo(390,120,520,380,720,420);
+      ctx.bezierCurveTo(900,470,950,700,1320,800); ctx.stroke();
+      ctx.strokeStyle='rgba(224,195,132,.72)'; ctx.lineWidth=10; ctx.stroke(); ctx.restore();
+
+      // Vignette and cartographic frame.
+      const vignette=ctx.createRadialGradient(720,470,260,720,470,900);
+      vignette.addColorStop(0,'rgba(0,0,0,0)'); vignette.addColorStop(1,'rgba(35,29,20,.25)');
+      ctx.fillStyle=vignette; ctx.fillRect(0,0,WORLD_W,WORLD_H);
+      ctx.strokeStyle='rgba(237,211,151,.55)'; ctx.lineWidth=8; ctx.strokeRect(8,8,WORLD_W-16,WORLD_H-16);
+
+      terrainCache=off; return off;
     }
 
-    function drawPixelEntity(ctx, x, y, kind, colorMain) {
+        function drawPixelEntity(ctx, x, y, kind, colorMain) {
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
 
@@ -1856,18 +1871,18 @@
 
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.beginPath();
-      ctx.ellipse(Math.round(x), Math.round(y + 15), 14, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(Math.round(x), Math.round(y + 19), 17, 6, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = 'rgba(20, 14, 8, 0.9)';
-      ctx.fillRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
+      ctx.fillRect(Math.round(x - 22), Math.round(y - 27), 44, 48);
 
       ctx.strokeStyle = isSelected ? '#facc15' : (borderColor || '#3b82f6');
       ctx.lineWidth = isSelected ? 2.5 : 2;
-      ctx.strokeRect(Math.round(x - 18), Math.round(y - 20), 36, 36);
+      ctx.strokeRect(Math.round(x - 22), Math.round(y - 27), 44, 48);
 
       if (img) {
-        ctx.drawImage(img, Math.round(x - 17), Math.round(y - 19), 34, 34);
+        ctx.drawImage(img, Math.round(x - 21), Math.round(y - 26), 42, 44);
       } else {
         const badge = heroObj && heroObj.baseId === 'necromancien' ? '💀' : '🛡️';
         ctx.font = '20px system-ui, sans-serif';
@@ -2020,7 +2035,7 @@
     }
 
     function adjustZoom(delta) {
-      cam.scale = Math.max(0.85, Math.min(2.2, Number((cam.scale + delta).toFixed(2))));
+      cam.scale = Math.max(0.85, Math.min(2.5, Number((cam.scale + delta).toFixed(2))));
       clampCam();
       render();
     }
@@ -2075,8 +2090,8 @@
         const dy = e.clientY - drag.startY;
         if (Math.hypot(dx, dy) > 8) drag.moved = true;
         if (drag.moved) {
-          cam.x = drag.origX + dx * 1.2;
-          cam.y = drag.origY + dy * 1.2;
+          cam.x = drag.origX + dx * 1.0;
+          cam.y = drag.origY + dy * 1.0;
           clampCam();
           render();
         }
@@ -2090,6 +2105,13 @@
         setTimeout(() => { drag.moved = false; }, 50);
       });
 
+      canvas.addEventListener('pointercancel', () => { drag.active=false; drag.moved=false; });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta=e.deltaY<0?0.12:-0.12;
+        cam.scale=Math.max(0.85,Math.min(2.5,Number((cam.scale+delta).toFixed(2))));
+        clampCam(); render();
+      }, {passive:false});
       window.addEventListener('resize', () => {
         if (currentScreen === 'map') drawMapCanvas(activeK());
       });
