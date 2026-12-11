@@ -1,0 +1,3079 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chroniques des Châteaux</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #140f0a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .overlay-view {
+      width: 100vw;
+      height: 100dvh;
+      overflow-y: auto;
+      background: #120d08;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+    .panel-card {
+      width: 100%;
+      max-width: 580px;
+      background: #231910;
+      border: 2px solid #d4a349;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+    }
+
+    .combat-card {
+      width: 97vw;
+      max-width: 860px;
+      height: 95dvh;
+      max-height: 95dvh;
+      padding: 12px;
+      gap: 8px;
+      position: relative;
+    }
+    .combat-card .list-box {
+      flex: 1 1 auto;
+      max-height: none;
+      height: 100%;
+      justify-content: space-between;
+    }
+    .combat-card .die {
+      min-width: 48px;
+      height: 48px;
+      font-size: 0.92rem;
+    }
+
+    h1, h2 { margin: 0; text-align: center; color: #f6d365; font-size: 1.12rem; }
+    .desc { font-size: 0.78rem; color: #e2d5be; text-align: center; }
+    label { font-size: 0.76rem; font-weight: 700; color: #f3dfb8; }
+    select, button {
+      border-radius: 7px;
+      border: 1px solid #8c6223;
+      padding: 8px 10px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      background: #140e08;
+      color: #f8fafc;
+    }
+    button {
+      background: #d4a349;
+      color: #1a1209;
+      transition: 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.ok { background: #2ea043; color: #f8fafc; border-color: #1b6b2b; }
+    button.gold { background: #f5c542; color: #1a1209; border-color: #9e7412; }
+    button.danger { background: #c93b2b; color: #fff; border-color: #7d1d12; }
+    button.blue { background: #2563eb; color: #f8fafc; border-color: #1d4ed8; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 250px;
+      overflow-y: auto;
+      background: #140e08;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #6b4b1b;
+    }
+    .row-card {
+      background: #231910;
+      border: 1px solid #5c4018;
+      border-radius: 7px;
+      padding: 8px;
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .row-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; gap: 8px; }
+
+    .hero-avatar {
+      object-fit: contain;
+      image-rendering: pixelated;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(212, 163, 73, 0.45);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .combat-arena {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      .combat-arena { grid-template-columns: 1fr; }
+    }
+    .side-col {
+      background: #19110a;
+      border: 1px solid #5c4018;
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .side-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #f6d365;
+      border-bottom: 1px solid #3f2b11;
+      padding-bottom: 3px;
+    }
+    .unit-card {
+      background: #231910;
+      border: 1px solid #4d3514;
+      border-radius: 6px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.72rem;
+    }
+    .unit-card.active-turn {
+      border: 2px solid #facc15;
+      background: #2f2112;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
+    }
+    .unit-card.targetable {
+      cursor: pointer;
+    }
+    .unit-card.selected-target {
+      border: 2px solid #ef4444;
+      background: #2e1414;
+    }
+    .unit-card.dead {
+      opacity: 0.4;
+      filter: grayscale(1);
+    }
+
+    .hp-track {
+      width: 100%;
+      height: 8px;
+      background: #0d0805;
+      border: 1px solid #6b4b1b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .hp-fill { height: 100%; transition: width 0.22s ease; }
+    .hp-hero { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .hp-enemy { background: linear-gradient(90deg, #b91c1c, #f87171); }
+
+    .combo-guide {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 5px;
+      background: #19110a;
+      border: 1px solid #5c4018;
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 0.67rem;
+      color: #e7d7b7;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    @media (max-width: 560px) {
+      .combo-guide { grid-template-columns: 1fr 1fr; }
+    }
+    .combo-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 5px 6px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(212, 163, 73, 0.22);
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .combo-pill:active {
+      transform: scale(0.97);
+    }
+    .combo-pill-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-weight: 800;
+    }
+    .combo-pill-sub {
+      font-size: 0.6rem;
+      color: #cbb894;
+    }
+    .combo-pill.ultimate-pill {
+      border-color: rgba(250, 204, 21, 0.55);
+      background: rgba(180, 83, 9, 0.22);
+    }
+    .combo-pill.active-combo {
+      background: rgba(245, 197, 66, 0.32);
+      border-color: #facc15;
+      color: #fef08a;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
+    }
+
+    .attack-tooltip {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 390px);
+      background: #1b1209;
+      border: 2px solid #facc15;
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.92);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .attack-tooltip.open {
+      display: flex;
+    }
+    .attack-tooltip-title {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #facc15;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .attack-tooltip-dmg {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fca5a5;
+    }
+    .attack-tooltip-desc {
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: #f3dfb8;
+    }
+
+    #mapScreen {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: none;
+      flex-direction: column;
+      background: #050403;
+    }
+    .hud-top {
+      position: relative;
+      z-index: 6;
+      height: 30px;
+      background: linear-gradient(180deg, #3b2816, #21150a);
+      border-bottom: 1px solid #d4a349;
+      padding: 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+    .hero-selector-bar {
+      position: relative;
+      z-index: 6;
+      background: #1d140c;
+      border-bottom: 1px solid #7c5821;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .hero-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #2b1d10;
+      border: 1px solid #6b4b1b;
+      color: #e2d5be;
+      font-size: 0.7rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .hero-chip.selected {
+      background: #d4a349;
+      color: #1a1209;
+      border-color: #fde68a;
+    }
+
+    .map-stage {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border: 3px solid #b8862d;
+      box-shadow: inset 0 0 0 2px #4a3112;
+      background: #050403;
+    }
+    canvas#mapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      image-rendering: pixelated;
+    }
+    canvas#mapCanvas:active { cursor: grabbing; }
+
+    .mini-toast {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 16, 8, 0.9);
+      color: #fde68a;
+      border: 1px solid #d4a349;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      max-width: 94%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .zoom-stack {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 5;
+    }
+    .z-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      background: rgba(35, 25, 16, 0.9);
+      color: #f6d365;
+      border: 1px solid #d4a349;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-bottom {
+      position: relative;
+      z-index: 6;
+      height: 36px;
+      background: linear-gradient(180deg, #2b1d10, #191008);
+      border-top: 1px solid #d4a349;
+      padding: 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .bar-btn {
+      height: 26px;
+      padding: 0 9px;
+      font-size: 0.68rem;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 5, 2, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      z-index: 30;
+    }
+    .modal-bg.open { display: flex; }
+    .dice-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .die {
+      min-width: 44px;
+      height: 44px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.84rem;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .die.held { background: #22c55e; color: #052e16; border-color: #dcfce7; }
+    .die.sp { background: #facc15; color: #1c1917; cursor: default; }
+    .die-sub { font-size: 0.56rem; font-weight: 800; }
+
+    .save-info-badge {
+      background: rgba(20, 14, 8, 0.75);
+      border: 1px dashed #8c6223;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      color: #cbb894;
+      text-align: center;
+    }
+
+    /* ===== Cartes embellies ===== */
+    .panel-card{background:linear-gradient(160deg,#2c2013,#1d140b);border:2px solid #d4a349;box-shadow:0 14px 36px rgba(0,0,0,.85),inset 0 0 0 1px rgba(246,211,101,.18),inset 0 0 40px rgba(0,0,0,.35)}
+    .row-card,.unit-card{background:linear-gradient(165deg,#2e2113,#1f160c);border:1px solid #7a5724;box-shadow:inset 0 1px 0 rgba(255,236,179,.12),0 3px 8px rgba(0,0,0,.45);transition:transform .15s,box-shadow .15s,border-color .15s}
+    .row-card:hover{border-color:#d4a349;transform:translateY(-1px)}
+    .unit-card.targetable:hover{transform:translateY(-2px) scale(1.01);border-color:#f87171;box-shadow:0 6px 14px rgba(239,68,68,.3)}
+    .unit-card.active-turn{background:linear-gradient(165deg,#3b2a14,#2a1d0e);animation:cardGlow 1.6s ease-in-out infinite}
+    .unit-card.selected-target{background:linear-gradient(165deg,#3a1818,#251010);box-shadow:0 0 12px rgba(239,68,68,.45)}
+    @keyframes cardGlow{0%,100%{box-shadow:0 0 6px rgba(250,204,21,.25)}50%{box-shadow:0 0 16px rgba(250,204,21,.65)}}
+    .hp-track{box-shadow:inset 0 2px 3px rgba(0,0,0,.7)}
+    .hp-fill{position:relative;transition:width .45s cubic-bezier(.3,.8,.3,1)}
+    .hp-fill::after{content:"";position:absolute;inset:0 0 50% 0;background:rgba(255,255,255,.28);border-radius:999px}
+    .side-col{background:linear-gradient(180deg,#1f150b,#150e07);box-shadow:inset 0 0 18px rgba(0,0,0,.5)}
+    .hero-avatar{box-shadow:0 2px 6px rgba(0,0,0,.6);background:radial-gradient(circle at 50% 30%,rgba(212,163,73,.28),rgba(0,0,0,.5))}
+    button{box-shadow:0 2px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+    button:not(:disabled):hover{filter:brightness(1.1)}
+
+    /* ===== Polish global ===== */
+    html, body { background: radial-gradient(ellipse at 50% 0, #2b1d10, #0e0905 70%); }
+    h1, h2 { color: #f6d365; text-shadow: 0 2px 0 #000, 0 0 18px rgba(246,211,101,.35); letter-spacing: .5px; }
+    select { background: linear-gradient(#3a2a16, #241808); border: 1px solid #b8892f; border-radius: 10px; color: #fde9b0; }
+    button { border-radius: 11px; font-weight: 800; transition: transform .1s, filter .15s; }
+    button:active { transform: translateY(1px) scale(.98); }
+    button.gold { background: linear-gradient(#ffe08a, #e0a21d); color: #3b2506; border: 1px solid #fff0b8; }
+    button.ok { background: linear-gradient(#6ee08c, #1f9d4c); color: #04210f; border: 1px solid #c9f7d7; }
+    button.danger { background: linear-gradient(#f87171, #b91c1c); color: #fff; border: 1px solid #fecaca; }
+    button.blue { background: linear-gradient(#60a5fa, #1d4ed8); color: #fff; border: 1px solid #bfdbfe; }
+    .hud-top { background: linear-gradient(#3b2a14, #241808); border-bottom: 2px solid #d4a349; box-shadow: 0 4px 12px rgba(0,0,0,.6); }
+    .hero-selector-bar { background: linear-gradient(#241808, #170f06); }
+    .hero-chip { border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,.5); }
+    .hero-chip.selected { box-shadow: 0 0 14px rgba(246,211,101,.6); }
+    .hud-bottom { background: linear-gradient(#2a1d0e, #150e06); border-top: 2px solid #d4a349; }
+    .bar-btn { border-radius: 12px; }
+    .z-btn { background: linear-gradient(#3a2a16, #1d1408); border: 2px solid #d4a349; border-radius: 10px; color: #f6d365; box-shadow: 0 3px 8px rgba(0,0,0,.6); }
+    .combat-arena { background: radial-gradient(ellipse at 50% 0, #3f6430 0, #1d2f19 48%, #0c130a 100%); border: 2px solid #d4a349; border-radius: 14px; box-shadow: inset 0 0 40px rgba(0,0,0,.6); }
+    .side-title { letter-spacing: 1px; color: #f6d365; text-shadow: 0 1px 0 #000; }
+    .combo-pill { background: linear-gradient(#34261a, #21170e); border: 1px solid #7a5724; border-radius: 10px; }
+    .combo-pill.active-combo { box-shadow: 0 0 12px rgba(250,204,21,.6); border-color: #facc15; }
+    .combo-pill.ultimate-pill { background: linear-gradient(#4a2c6a, #2a1640); border-color: #c084fc; }
+    .modal-bg { backdrop-filter: blur(4px); background: rgba(5,3,1,.78); }
+    .attack-tooltip { border-radius: 12px; border: 2px solid #d4a349; box-shadow: 0 10px 30px rgba(0,0,0,.8); }
+    .mini-toast { border-radius: 12px; border: 1px solid #d4a349; box-shadow: 0 6px 16px rgba(0,0,0,.6); }
+
+    /* ===== Vrais dés ===== */
+    .dice-row { gap: 4px; }
+    .dice-row .die, .dice-row .die.held { min-width: 56px; width: 56px; height: auto; padding: 4px 0 2px; gap: 4px; background: none; border: none; box-shadow: none; color: #fde9b0; }
+    .dice-row .die.sp { width: auto; min-width: 66px; padding: 6px 8px; background: linear-gradient(#ffe08a, #e0a21d); color: #2a1a05; border-radius: 12px; border: 1px solid #fff0b8; }
+    .die .face { width: 48px; height: 48px; padding: 6px; border-radius: 12px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); background: linear-gradient(145deg, #fff, #d3d9e3); border: 1px solid #98a2b3; box-shadow: inset -3px -4px 6px rgba(0,0,0,.22), inset 2px 2px 3px #fff, 0 5px 9px rgba(0,0,0,.55); transition: transform .15s, box-shadow .15s; }
+    .die .face i { width: 9px; height: 9px; margin: auto; border-radius: 50%; }
+    .die .face i.on { background: radial-gradient(circle at 35% 30%, #5b6170, #0b0b12 70%); box-shadow: inset 0 1px 1px rgba(255,255,255,.25); }
+    .die .face.q { display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #64748b; }
+    .die.held .face { background: linear-gradient(145deg, #d1fae5, #4ade80); border-color: #15803d; transform: translateY(-7px); box-shadow: inset -3px -4px 6px rgba(0,0,0,.18), 0 10px 12px rgba(0,0,0,.5), 0 0 12px rgba(74,222,128,.55); }
+    .die.held .face i.on { background: radial-gradient(circle at 35% 30%, #166534, #052e16 70%); }
+    .die.rolling .face { animation: dieRoll .7s cubic-bezier(.2,.8,.3,1) both; }
+    @keyframes dieRoll {
+      0% { transform: translateY(-40px) rotate(-300deg) scale(.7); opacity: .4; }
+      55% { transform: translateY(5px) rotate(20deg) scale(1.06); opacity: 1; }
+      78% { transform: translateY(-5px) rotate(-6deg); }
+      100% { transform: none; }
+    }
+
+    /* Ambiance médiévale sombre */
+    :root {
+      color-scheme: dark;
+      --dark-ink: #0b0a10;
+      --dark-panel: #17131d;
+      --dark-stone: #292431;
+      --aged-gold: #9c7845;
+      --rune-violet: #9b72d8;
+    }
+    body { background: #09080d; }
+    .overlay-view { background: radial-gradient(ellipse at 50% 15%, #282131 0%, #100e16 58%, #08070b 100%); }
+    .panel-card {
+      background: linear-gradient(145deg, #211c29, #121018 72%);
+      border: 1px solid #776044;
+      box-shadow: 0 14px 36px rgba(0,0,0,.78), inset 0 1px rgba(255,255,255,.045);
+    }
+    h1, h2 { color: #d7bd8a; text-shadow: 0 2px 8px rgba(0,0,0,.9); }
+    .desc { color: #bdb2c5; }
+    label { color: #d6c6a8; }
+    select, button { border-color: #705638; }
+    select { background: #100d15; }
+    button { background: linear-gradient(180deg, #b08a55, #76552f); color: #100c10; }
+    button.ok { background: linear-gradient(180deg, #527b63, #294a38); }
+    button.gold { background: linear-gradient(180deg, #d5b36c, #94703b); }
+    button.blue { background: linear-gradient(180deg, #596c91, #303d5c); }
+    .list-box, .side-col { background: #100e16; border-color: #514052; }
+    .row-card, .unit-card { background: linear-gradient(145deg, #25202d, #17141e); border-color: #514455; }
+    .side-title { color: #c9ad83; border-color: #45384c; }
+    .hero-avatar { background: rgba(8,7,12,.72); border-color: rgba(155,114,216,.45); }
+  </style>
+</head>
+<body>
+  <input type="file" id="importSaveInput" accept=".json,application/json" style="display:none;" onchange="handleImportFile(event)" />
+
+  <!-- 1. ACCUEIL -->
+  <div id="homeScreen" class="overlay-view">
+    <div class="panel-card">
+      <h1>🏰 Chroniques des Châteaux</h1>
+      <div class="desc">Choisis ta carte et ta race pour entrer dans ton château, ou charge une sauvegarde.</div>
+
+      <label>Carte</label>
+      <select id="homeMapSelect">
+        <option value="1">Carte 1 — Grande Carte (9×9)</option>
+        <option value="2">Carte 2 — Grande Carte à 2 Châteaux (9×9)</option>
+      </select>
+
+      <label>Race</label>
+      <select id="homeRaceSelect">
+        <option value="nains">Nains (Bonus Diamants · Montagne · Dé ×2/÷2)</option>
+        <option value="elfes">Elfes (Bonus Diamants · Forêt · Dé Butin ×2/÷2)</option>
+        <option value="humains">Humains (Bonus Or · Route · Dé +10/+20 PV)</option>
+        <option value="orques">Orques (Bonus Émeraudes · Désert · Dé +10/+20 Dégâts)</option>
+      </select>
+
+      <label>Mode (Carte 2)</label>
+      <select id="homeAiSelect">
+        <option value="solo">Tour par tour (2 Châteaux)</option>
+        <option value="ia">Château 2 contrôlé par l'IA</option>
+      </select>
+
+      <button class="ok" onclick="startGame()">▶️ Nouvelle Partie</button>
+
+      <div id="homeSaveBadge" class="save-info-badge">Aucune sauvegarde locale détectée</div>
+
+      <div class="grid-2">
+        <button id="btnHomeLoadLocal" class="gold" onclick="loadFromLocal()">📂 Charger (Navigateur)</button>
+        <button class="blue" onclick="triggerImportFile()">📥 Importer fichier (.json)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. VUE CHÂTEAU -->
+  <div id="castleScreen" class="overlay-view" style="display:none;">
+    <div class="panel-card">
+      <h2 id="castleTitle">🏰 Château</h2>
+      <div id="castleResSummary" class="desc"></div>
+
+      <div class="grid-2">
+        <button class="gold" onclick="setCastleTab('buildings')">🏗️ Bâtiments</button>
+        <button onclick="setCastleTab('heroes')">⚔️ Héros & Groupe</button>
+        <button onclick="setCastleTab('tavern')">🍺 Taverne</button>
+        <button class="ok" onclick="openMapScreen()">🗺️ Voir la Carte</button>
+      </div>
+
+      <button class="blue" onclick="openQuestsModal()">📜 Quêtes & objectifs</button>
+      <div id="castleList" class="list-box"></div>
+
+      <div class="grid-2">
+        <button class="blue" onclick="openSaveLoadModal()">💾 Sauvegarder / Charger</button>
+        <button onclick="endTurn()">⏭️ Fin de tour</button>
+      </div>
+
+      <button class="danger" onclick="requestBackToHome()">🏠 Retour à l'accueil</button>
+    </div>
+  </div>
+
+  <!-- 3. VUE CARTE PLEIN ÉCRAN -->
+  <div id="mapScreen">
+    <div id="mapHudTop" class="hud-top"></div>
+    <div id="heroSelectorBar" class="hero-selector-bar"></div>
+
+    <div id="mapStage" class="map-stage">
+      <div id="mapToast" class="mini-toast">Glisse pour explorer · Touche une case entourée d'or</div>
+      <canvas id="mapCanvas"></canvas>
+
+      <div class="zoom-stack">
+        <button class="z-btn" onclick="adjustZoom(0.25)">+</button>
+        <button class="z-btn" onclick="adjustZoom(-0.25)">-</button>
+        <button class="z-btn" onclick="resetCamera()">⌖</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div style="display:flex; gap:5px;">
+        <button class="bar-btn ok" onclick="openInventoryModal()">🎒 Sac</button>
+        <button class="bar-btn blue" onclick="openSaveLoadModal()">💾 Sauvegarde</button>
+        <button class="bar-btn gold" onclick="openQuestsModal()">📜 Quêtes</button>
+      </div>
+      <div style="display:flex; gap:5px;">
+        <button class="bar-btn gold" onclick="endTurn()">⏭️ Tour</button>
+        <button class="bar-btn" onclick="openCastleScreen()">🏰 Château</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE SAUVEGARDER / CHARGER -->
+  <div id="saveLoadModal" class="modal-bg" onclick="closeSaveLoadModal(event)">
+    <div class="panel-card" onclick="event.stopPropagation()">
+      <h2>💾 Sauvegarde & Chargement</h2>
+      <div id="modalSaveStatus" class="save-info-badge"></div>
+
+      <div class="row-card">
+        <div class="row-top"><span>📱 Sauvegarde rapide (Navigateur)</span></div>
+        <div class="desc" style="text-align:left;">Enregistre la partie directement dans la mémoire locale de cet appareil.</div>
+        <div class="grid-2">
+          <button class="ok" onclick="saveToLocal()">💾 Sauvegarder</button>
+          <button id="btnModalLoadLocal" class="gold" onclick="loadFromLocal(true)">📂 Charger</button>
+        </div>
+      </div>
+
+      <div class="row-card">
+        <div class="row-top"><span>📄 Fichier de sauvegarde (.json)</span></div>
+        <div class="desc" style="text-align:left;">Exporte un fichier portable pour transférer ta partie sur un autre appareil.</div>
+        <div class="grid-2">
+          <button class="blue" onclick="exportSaveFile()">📤 Télécharger (.json)</button>
+          <button onclick="triggerImportFile()">📥 Importer (.json)</button>
+        </div>
+      </div>
+
+      <button class="danger" onclick="closeSaveLoadModal()">Fermer</button>
+    </div>
+  </div>
+
+  <!-- MODALE CONFIRMATION QUITTER PARTIE -->
+  <div id="confirmHomeModal" class="modal-bg" onclick="closeConfirmHomeModal(event)">
+    <div class="panel-card" onclick="event.stopPropagation()">
+      <h2>⚠️ Quitter la partie en cours ?</h2>
+      <div class="desc" style="font-size:0.82rem; line-height:1.4;">
+        Toute progression non sauvegardée sera perdue si tu retournes à l'écran d'accueil.
+      </div>
+      <button class="ok" onclick="saveAndQuitToHome()">💾 Sauvegarder et quitter</button>
+      <div class="grid-2">
+        <button class="danger" onclick="confirmBackToHome()">🚪 Quitter sans sauvegarder</button>
+        <button onclick="closeConfirmHomeModal()">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE INVENTAIRE -->
+  <div id="inventoryModal" class="modal-bg" onclick="closeInventoryModal(event)">
+    <div class="panel-card" onclick="event.stopPropagation()">
+      <h2>🎒 Inventaire & Compagnons</h2>
+      <div id="inventoryBody" class="list-box"></div>
+      <button class="danger" onclick="closeInventoryModal()">Fermer</button>
+    </div>
+  </div>
+
+  <!-- MODALE MARCHÉ -->
+  <div id="marketModal" class="modal-bg" onclick="closeMarketModal(event)">
+    <div class="panel-card" onclick="event.stopPropagation()">
+      <h2>⚖️ Marché du royaume</h2>
+      <div id="marketBody" class="list-box"></div>
+      <button class="danger" onclick="closeMarketModal()">Fermer</button>
+    </div>
+  </div>
+
+  <!-- MODALE QUÊTES -->
+  <div id="questsModal" class="modal-bg" onclick="closeQuestsModal(event)">
+    <div class="panel-card" onclick="event.stopPropagation()">
+      <h2>📜 Chroniques & quêtes</h2>
+      <div id="questsBody" class="list-box"></div>
+      <button class="danger" onclick="closeQuestsModal()">Fermer</button>
+    </div>
+  </div>
+
+  <!-- MODALE COMBAT -->
+  <div id="combatModal" class="modal-bg">
+    <div class="panel-card combat-card">
+      <h2 id="combatTitle">⚔️ Combat</h2>
+      <div id="combatBody" class="list-box"></div>
+      <div class="grid-3">
+        <button id="btnRollDice" class="gold" onclick="rollDiceStep()">🎲 Lancer (3 max)</button>
+        <button id="btnUsePotion" class="ok" onclick="useCombatPotion()">🧪 Potion</button>
+        <button id="btnLaunchAttack" class="danger" onclick="triggerComboAttack()">⚔️ Attaquer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFOBULLE APPUI LONG SUR ATTAQUE -->
+  <div id="attackTooltip" class="attack-tooltip" onclick="hideAttackTooltip()">
+    <div class="attack-tooltip-title">
+      <span id="ttTitle">Attaque</span>
+      <span style="font-size:0.72rem;color:#cbd5e1;">✕</span>
+    </div>
+    <div id="ttDamage" class="attack-tooltip-dmg"></div>
+    <div id="ttDesc" class="attack-tooltip-desc"></div>
+  </div>
+
+  <script>
+    const GRID_SIZE = 9;
+    const SAVE_STORAGE_KEY = 'chroniques_chateaux_save_v1';
+
+    const RACES = {
+      nains: {
+        name: 'Nains', fav: 'montagne', bonus: { diamants: 5 }, spName: 'Dé Nain',
+        rollSp: () => {
+          const r = Math.random();
+          if (r < 0.34) return { mult: 2, addAtk: 0, addHp: 0, label: 'Butin ×2' };
+          if (r < 0.67) return { mult: 0.5, addAtk: 0, addHp: 0, label: 'Butin ÷2' };
+          return { mult: 1, addAtk: 0, addHp: 0, label: 'Neutre' };
+        }
+      },
+      elfes: {
+        name: 'Elfes', fav: 'foret', bonus: { diamants: 5 }, spName: 'Dé Elfe',
+        rollSp: () => {
+          const r = Math.random();
+          if (r < 0.34) return { mult: 2, addAtk: 0, addHp: 0, label: 'Butin ×2' };
+          if (r < 0.67) return { mult: 0.5, addAtk: 0, addHp: 0, label: 'Butin ÷2' };
+          return { mult: 1, addAtk: 0, addHp: 0, label: 'Neutre' };
+        }
+      },
+      humains: {
+        name: 'Humains', fav: 'route', bonus: { or: 25 }, spName: 'Dé Humain',
+        rollSp: () => {
+          const hp = Math.random() < 0.5 ? 10 : 20;
+          return { mult: 1, addAtk: 0, addHp: hp, label: `+${hp} PV` };
+        }
+      },
+      orques: {
+        name: 'Orques', fav: 'desert', bonus: { emeraudes: 5 }, spName: 'Dé Orque',
+        rollSp: () => {
+          const dmg = Math.random() < 0.5 ? 10 : 20;
+          return { mult: 1, addAtk: dmg, addHp: 0, label: `+${dmg} Dégâts` };
+        }
+      }
+    };
+
+    const RES_LABEL = {
+      or: 'Or',
+      rubis: 'Rubis',
+      emeraudes: 'Émeraudes',
+      diamants: 'Diamants',
+      acier: 'Acier'
+    };
+
+    const CHEST_QUALITY = {
+      1: { name: 'Coffre en bronze', emoji: '🟤', color: '#cd7f32' },
+      2: { name: 'Coffre en argent', emoji: '⚪', color: '#cbd5e1' },
+      3: { name: 'Coffre royal', emoji: '👑', color: '#facc15' }
+    };
+
+    function chestTitle(level) {
+      const q = CHEST_QUALITY[level] || CHEST_QUALITY[1];
+      return `${q.emoji} ${q.name}`;
+    }
+
+    function getLootMultiplier(node, kingdom) {
+      let mult = 1;
+      // Les coffres contiennent un petit supplément de trésor.
+      if (node.kind === 'chest') mult *= 1.15;
+      // Les ressources du terrain favori sont plus faciles à extraire.
+      if (node.kind === 'resource' && RACES[kingdom.raceKey].fav === node.terrain) mult *= 1.35;
+      return mult;
+    }
+
+    // Ordre croissant de puissance : base -> suite -> 3 identiques -> full -> 4 identiques -> 5 identiques (Yams ultime)
+    const COMBO_LIST = [
+      { key: 'base', rule: 'Autre tirage', mult: 0.9, bonus: 0, rank: 0 },
+      { key: 'suite', rule: 'Suite (4+)', mult: 1.2, bonus: 3, rank: 1 },
+      { key: 'brelan', rule: '3 identiques', mult: 1.4, bonus: 6, rank: 2 },
+      { key: 'full', rule: 'Full (3+2)', mult: 1.65, bonus: 9, rank: 3 },
+      { key: 'carre', rule: '4 identiques', mult: 1.95, bonus: 13, rank: 4 },
+      { key: 'yams', rule: '5 identiques (Ultime)', mult: 2.4, bonus: 18, rank: 5 }
+    ];
+
+    // Chaque héros dispose de 6 attaques uniques, une par palier de combinaison
+    const HERO_ATTACKS = {
+      ecuyer: {
+        base: { name: 'Coup d’Épée', desc: 'Attaque standard à l’épée sur la cible.' },
+        suite: { name: 'Estocade Rapide', desc: 'Frappe vive et précise qui perce la garde ennemie.' },
+        brelan: { name: 'Garde du Bouclier', desc: 'Frappe l’ennemi et restaure 5 PV à l’Écuyer.' },
+        full: { name: 'Charge Vaillante', desc: 'Lourd impact de bouclier + soigne 8 PV.' },
+        carre: { name: 'Fendoir Royal', desc: 'Coup dévastateur qui inflige 35% de dégâts aux ennemis voisins.' },
+        yams: { name: 'ULTIME : Jugement Divin', desc: 'Frappe sacrée colossale, soigne 12 PV à tout le groupe et touche tous les ennemis (40%).' }
+      },
+      necromancien: {
+        base: { name: 'Trait d’Ombre', desc: 'Projectile d’énergie noire sur la cible.' },
+        suite: { name: 'Siphon d’Âme', desc: 'Drain vital : inflige des dégâts et vole 4 PV pour le Nécromancien.' },
+        brelan: { name: 'Appel des Ossements', desc: 'Invoque un Guerrier Squelette allié au combat.' },
+        full: { name: 'Malédiction Putride', desc: 'Explose l’ombre sur la cible et propage 45% des dégâts à tous les ennemis.' },
+        carre: { name: 'Réanimation Sombre', desc: 'Ressuscite le dernier ennemi tué comme compagnon mort-vivant permanent !' },
+        yams: { name: 'ULTIME : Armée des Morts', desc: 'Frappe nécrotique massive + ressuscite jusqu’à 2 ennemis vaincus en morts-vivants permanents !' }
+      },
+      cabaliste: {
+        base: { name: 'Éclat Noir', desc: 'Décharge arcanique instable.' },
+        suite: { name: 'Ondes Runiques', desc: 'Frappe runique qui touche aussi un autre ennemi (35%).' },
+        brelan: { name: 'Invocation de Golem', desc: 'Fait surgir un Golem de Pierre protecteur.' },
+        full: { name: 'Surcharge Arcanique', desc: 'Frappe puissante + renforce les PV des Golems alliés (+8 PV).' },
+        carre: { name: 'Météore d’Obsidienne', desc: 'Écrase la cible et inflige 50% de dégâts à tous les autres ennemis.' },
+        yams: { name: 'ULTIME : Colosse Runique', desc: 'Cataclysme arcanique + invoque un Golem Runique surpuissant.' }
+      },
+      shaman: {
+        base: { name: 'Frappe Élémentaire', desc: 'Coup imprégné de la force des esprits.' },
+        suite: { name: 'Bourrasque', desc: 'Frappe rapide accompagnée d’une rafale sur un second ennemi (35%).' },
+        brelan: { name: 'Totem de Foudre', desc: 'Frappe la cible et électrocute tous les autres ennemis (40%).' },
+        full: { name: 'Pluie Régénérante', desc: 'Frappe élémentaire + soigne 5 PV à tous les alliés.' },
+        carre: { name: 'Chaîne d’Éclairs', desc: 'Foudroie la cible et inflige 60% des dégâts à tous les ennemis.' },
+        yams: { name: 'ULTIME : Cataclysme Élémentaire', desc: 'Déchaîne la terre, le feu et la foudre : 75% de dégâts à tous les ennemis + soin de 8 PV au groupe.' }
+      },
+      pretre: {
+        base: { name: 'Lumière Vive', desc: 'Rayon sacré focalisé sur un ennemi.' },
+        suite: { name: 'Prière d’Apaisement', desc: 'Frappe légère + soigne 4 PV à l’allié le plus blessé.' },
+        brelan: { name: 'Châtiment Sacré', desc: 'Frappe bénie + soigne 5 PV à chaque allié vivant.' },
+        full: { name: 'Nova Purificatrice', desc: 'Brûle tous les ennemis (35% zone) et soigne 6 PV au groupe.' },
+        carre: { name: 'Grâce Céleste', desc: 'Puissant rayon divin + soigne 10 PV à tout le groupe.' },
+        yams: { name: 'ULTIME : Miracle Solaire', desc: 'Jugement céleste dévastateur sur tous les ennemis (65%) et soigne 15 PV à tout le groupe !' }
+      },
+      undead: {
+        base: { name: 'Griffes Spectrales', desc: 'Attaque au corps-à-corps du mort-vivant.' },
+        suite: { name: 'Morsure Glaciale', desc: 'Mord la cible et régénère 3 PV.' },
+        brelan: { name: 'Frénésie Macabre', desc: 'Double lacération sur la cible.' },
+        full: { name: 'Hurlement d’Outre-Tombe', desc: 'Effraie et blesse tous les ennemis (35% zone).' },
+        carre: { name: 'Festin d’Âmes', desc: 'Dévore l’énergie vitale et récupère 8 PV.' },
+        yams: { name: 'ULTIME : Fureur du Tombeau', desc: 'Assaut spectral dévastateur qui draine 12 PV.' }
+      },
+      golem: {
+        base: { name: 'Poing de Granit', desc: 'Coup massif de pierre.' },
+        suite: { name: 'Bouclier Minéral', desc: 'Frappe et renforce sa carapace (+4 PV).' },
+        brelan: { name: 'Onde Sismique', desc: 'Secoue le sol et blesse tous les ennemis (35%).' },
+        full: { name: 'Éboulement', desc: 'Écrase la cible sous les rochers.' },
+        carre: { name: 'Bastion de Roc', desc: 'Frappe lourde + récupère 10 PV.' },
+        yams: { name: 'ULTIME : Séisme Tellurique', desc: 'Fracasse l’arène et inflige 65% des dégâts à tous les ennemis.' }
+      }
+    };
+
+    const COST = { route: 1, foret: 2, montagne: 3, desert: 2, chateau: 1 };
+    const TAVERN_HEROES = [
+      { id: 'ecuyer', name: 'Écuyer', lvlReq: 1, gold: 15, atk: 7, hp: 26, mp: 4 },
+      { id: 'necromancien', name: 'Nécromancien', lvlReq: 2, gold: 35, atk: 10, hp: 22, mp: 4 },
+      { id: 'cabaliste', name: 'Cabaliste', lvlReq: 3, gold: 55, atk: 12, hp: 24, mp: 4 },
+      { id: 'shaman', name: 'Shaman', lvlReq: 4, gold: 75, atk: 14, hp: 28, mp: 5 },
+      { id: 'pretre', name: 'Prêtre', lvlReq: 5, gold: 95, atk: 13, hp: 32, mp: 4 }
+    ];
+
+    const HERO_SPRITE_CANDIDATES = {
+      ecuyer: ['ecuyer.png', 'Ecuyer.png', './ecuyer.png', 'img/ecuyer.png'],
+      necromancien: ['necro.png', 'necromancien.png', 'Necro.png', './necro.png', 'img/necro.png'],
+      cabaliste: ['cabaliste.png', 'Cabaliste.png', './cabaliste.png', 'img/cabaliste.png'],
+      shaman: ['shaman.png', 'Shaman.png', './shaman.png', 'img/shaman.png'],
+      pretre: ['pretre.png', 'Pretre.png', './pretre.png', 'img/pretre.png']
+    };
+
+    const HERO_SPRITE_PATHS = {
+      ecuyer: 'ecuyer.png',
+      necromancien: 'necro.png',
+      cabaliste: 'cabaliste.png',
+      shaman: 'shaman.png',
+      pretre: 'pretre.png'
+    };
+
+    const HERO_IMAGES = {};
+
+    function loadHeroSprites() {
+      Object.entries(HERO_SPRITE_CANDIDATES).forEach(([id, candidates]) => {
+        const img = new Image();
+        let attemptIdx = 0;
+
+        function tryNext() {
+          if (attemptIdx >= candidates.length) return;
+          img.src = candidates[attemptIdx++];
+        }
+
+        img.onload = () => {
+          if (img.naturalWidth > 0) {
+            HERO_SPRITE_PATHS[id] = img.getAttribute('src');
+            HERO_IMAGES[id] = img;
+            render();
+          }
+        };
+
+        img.onerror = () => {
+          tryNext();
+        };
+
+        tryNext();
+      });
+    }
+
+    function getHeroImage(baseId) {
+      const img = HERO_IMAGES[baseId];
+      return img && img.complete && img.naturalWidth > 0 ? img : null;
+    }
+
+    function heroAvatarHtml(baseId, size = 32) {
+      const img = getHeroImage(baseId);
+      if (img) {
+        const src = img.getAttribute('src') || HERO_SPRITE_PATHS[baseId];
+        return `<img class="hero-avatar" src="${src}" alt="${baseId}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" />`;
+      }
+      const fallbackIcons = {
+        ecuyer: '🛡️',
+        necromancien: '💀',
+        cabaliste: '🔮',
+        shaman: '⚡',
+        pretre: '✨',
+        golem: '🗿',
+        undead: '🧟'
+      };
+      const icon = fallbackIcons[baseId] || '⚔️';
+      return `<span class="hero-avatar" style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.58)}px;">${icon}</span>`;
+    }
+
+    const ENEMIES = {
+      1: ['Gobelin', 'Loup', 'Voleur', 'Squelette', 'Slime', 'Bandit'],
+      2: ['Minotaure', 'Gorgone', 'Manticore', 'Troll', 'Basilic', 'Spectre'],
+      3: ['Dragon', 'Géant', 'Cyclope', 'Hydre', 'Liche', 'Wyverne']
+    };
+
+    let G = {};
+    let currentScreen = 'home';
+    let castleTab = 'buildings';
+    let cam = { x: 0, y: 0, scale: 1.05 };
+    let drag = { active: false, startX: 0, startY: 0, origX: 0, origY: 0, moved: false };
+    let terrainCache = null;
+    let moveAnim = null;
+    const easeIO = p => p < .5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2) / 2;
+    function startMoveAnim(movers, froms, tile) {
+      moveAnim = { uids: new Set(movers.map(m => m.uid)), froms, to: { r: tile.r, c: tile.c }, t0: performance.now(), dur: 300 };
+      const loop = () => {
+        if (!moveAnim) return;
+        if (currentScreen === 'map') drawMapCanvas(activeK());
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+    let longPressTimer = null;
+
+    function toast(msg) {
+      if (G.logs) {
+        G.logs.unshift(msg);
+        if (G.logs.length > 25) G.logs.pop();
+      }
+      const el = document.getElementById('mapToast');
+      if (el) el.textContent = msg;
+    }
+
+    // --- GESTION SAUVEGARDE & CHARGEMENT ---
+    function buildSavePayload() {
+      return {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        currentScreen: currentScreen === 'home' ? 'castle' : currentScreen,
+        castleTab,
+        cam,
+        G: {
+          ...G,
+          combat: null // On ne sauvegarde jamais un combat en cours non résolu
+        }
+      };
+    }
+
+    function getLocalSaveMeta() {
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.G || !parsed.G.kingdoms) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function formatSaveSummary(payload) {
+      if (!payload || !payload.G) return 'Aucune sauvegarde disponible';
+      const dateStr = payload.savedAt
+        ? new Date(payload.savedAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : '';
+      const k1 = payload.G.kingdoms[1];
+      const raceName = k1 && RACES[k1.raceKey] ? RACES[k1.raceKey].name : '';
+      return `Carte ${payload.G.mapNum} · ${raceName} (Château Nv.${k1 ? k1.castleLvl : 1}) · J${payload.G.day}/7 S${payload.G.week} (${dateStr})`;
+    }
+
+    function refreshSaveIndicators() {
+      const meta = getLocalSaveMeta();
+      const homeBadge = document.getElementById('homeSaveBadge');
+      const modalBadge = document.getElementById('modalSaveStatus');
+      const btnHomeLoad = document.getElementById('btnHomeLoadLocal');
+      const btnModalLoad = document.getElementById('btnModalLoadLocal');
+
+      if (meta) {
+        const summary = `💾 Sauvegarde : ${formatSaveSummary(meta)}`;
+        if (homeBadge) homeBadge.textContent = summary;
+        if (modalBadge) modalBadge.textContent = summary;
+        if (btnHomeLoad) btnHomeLoad.disabled = false;
+        if (btnModalLoad) btnModalLoad.disabled = false;
+      } else {
+        if (homeBadge) homeBadge.textContent = 'Aucune sauvegarde locale enregistrée';
+        if (modalBadge) modalBadge.textContent = 'Aucune sauvegarde locale enregistrée';
+        if (btnHomeLoad) btnHomeLoad.disabled = true;
+        if (btnModalLoad) btnModalLoad.disabled = true;
+      }
+    }
+
+    function saveToLocal(silent = false) {
+      if (!G || !G.kingdoms) return false;
+      try {
+        const payload = buildSavePayload();
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+        refreshSaveIndicators();
+        if (!silent) {
+          toast('💾 Partie sauvegardée dans le navigateur !');
+          alert('✅ Partie sauvegardée avec succès !');
+        }
+        return true;
+      } catch (e) {
+        alert('❌ Impossible de sauvegarder dans le navigateur (espace plein ou mode privé). Utilise le téléchargement .json.');
+        return false;
+      }
+    }
+
+    function applyLoadedPayload(payload) {
+      if (!payload || !payload.G || !payload.G.tiles || !payload.G.kingdoms) {
+        alert('❌ Fichier de sauvegarde invalide ou corrompu.');
+        return false;
+      }
+      G = payload.G;
+      Object.values(G.kingdoms || {}).forEach(k => {
+        k.buildings = { market: false, ...(k.buildings || {}) };
+        k.questStats = { battlesWon: 0, chestsOpened: 0, trades: 0, ...(k.questStats || {}) };
+        k.claimedQuests = Array.isArray(k.claimedQuests) ? k.claimedQuests : [];
+      });
+      G.combat = null;
+      castleTab = payload.castleTab || 'buildings';
+      cam = payload.cam || { x: 0, y: 0, scale: 1.05 };
+      terrainCache = null;
+      currentScreen = payload.currentScreen === 'map' ? 'map' : 'castle';
+      closeSaveLoadModal();
+      closeConfirmHomeModal();
+      toast(`📂 Partie chargée (J${G.day}/7 · Semaine ${G.week}) !`);
+      render();
+      return true;
+    }
+
+    function loadFromLocal(askConfirm = false) {
+      const payload = getLocalSaveMeta();
+      if (!payload) {
+        alert('Aucune sauvegarde trouvée.');
+        return;
+      }
+      if (askConfirm && currentScreen !== 'home') {
+        if (!confirm('Charger la sauvegarde locale ? La progression actuelle non sauvegardée sera remplacée.')) return;
+      }
+      applyLoadedPayload(payload);
+    }
+
+    function exportSaveFile() {
+      if (!G || !G.kingdoms) return;
+      const payload = buildSavePayload();
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const k1 = G.kingdoms[1];
+      const raceSlug = k1 ? k1.raceKey : 'partie';
+      a.href = url;
+      a.download = `chroniques_chateaux_${raceSlug}_S${G.week}_J${G.day}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast('📤 Fichier de sauvegarde téléchargé !');
+    }
+
+    function triggerImportFile() {
+      const input = document.getElementById('importSaveInput');
+      input.value = '';
+      input.click();
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          applyLoadedPayload(parsed);
+        } catch (err) {
+          alert('❌ Erreur de lecture du fichier JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openSaveLoadModal() {
+      if (G.combat) return;
+      refreshSaveIndicators();
+      document.getElementById('saveLoadModal').classList.add('open');
+    }
+
+    function closeSaveLoadModal(e) {
+      if (!e || e.target.id === 'saveLoadModal' || e.target.tagName === 'BUTTON') {
+        document.getElementById('saveLoadModal').classList.remove('open');
+      }
+    }
+
+    // --- CONFIRMATION RETOUR ACCUEIL ---
+    function requestBackToHome() {
+      if (G.combat) return;
+      document.getElementById('confirmHomeModal').classList.add('open');
+    }
+
+    function closeConfirmHomeModal(e) {
+      if (!e || e.target.id === 'confirmHomeModal' || e.target.tagName === 'BUTTON') {
+        document.getElementById('confirmHomeModal').classList.remove('open');
+      }
+    }
+
+    function saveAndQuitToHome() {
+      if (saveToLocal(true)) {
+        confirmBackToHome();
+      }
+    }
+
+    function confirmBackToHome() {
+      closeConfirmHomeModal();
+      currentScreen = 'home';
+      render();
+    }
+
+    function xpNeed(lvl) { return lvl * 35; }
+
+    function heroClassTitle(baseId, lvl, fallbackName) {
+      if (baseId === 'ecuyer') {
+        if (lvl >= 7) return 'Paladin';
+        if (lvl >= 4) return 'Chevalier';
+        return 'Écuyer';
+      }
+      return fallbackName;
+    }
+
+    function formatLootMap(lootObj, mult = 1) {
+      if (!lootObj) return 'Aucun butin';
+      return Object.entries(lootObj).map(([k, v]) => {
+        const amt = Math.max(1, Math.round(v * mult));
+        return `${amt} ${RES_LABEL[k] || k}`;
+      }).join(', ');
+    }
+
+    function revealAround(kingdom, r, c) {
+      if (!kingdom.revealed) kingdom.revealed = {};
+      kingdom.revealed[`${r},${c}`] = true;
+      hexNeighbors(r, c).forEach(p => { kingdom.revealed[`${p.r},${p.c}`] = true; });
+    }
+
+    function isTileRevealed(kingdom, r, c) {
+      return !!(kingdom && kingdom.revealed && kingdom.revealed[`${r},${c}`]);
+    }
+
+    function makeKingdom(id, raceKey, pos) {
+      const bonus = RACES[raceKey].bonus;
+      const startHeroUid = `${id}-h1`;
+      const k = {
+        id, raceKey, castlePos: { ...pos }, castleLvl: 1, potions: 2,
+        buildings: { market: false },
+        questStats: { battlesWon: 0, chestsOpened: 0, trades: 0 },
+        claimedQuests: [],
+        resources: {
+          or: 50 + (bonus.or || 0),
+          rubis: 2,
+          emeraudes: 2 + (bonus.emeraudes || 0),
+          diamants: 2 + (bonus.diamants || 0),
+          acier: 4
+        },
+        heroes: [
+          {
+            uid: startHeroUid, baseId: 'ecuyer', name: 'Écuyer',
+            level: 1, xp: 0, hp: 26, maxHp: 26, atk: 7, mp: 4, maxMp: 4,
+            pos: { ...pos }, isUndead: false
+          }
+        ],
+        partyIds: [startHeroUid],
+        selectedControl: startHeroUid,
+        revealed: {}
+      };
+      revealAround(k, pos.r, pos.c);
+      return k;
+    }
+
+    function createMap(mapNum) {
+      const terrains = ['route', 'foret', 'montagne', 'desert'];
+      const tiles = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          tiles.push({
+            r, c,
+            terrain: terrains[(r * 3 + c * 2) % terrains.length],
+            node: null,
+            seed: (r * 31 + c * 17 + mapNum * 13) % 97
+          });
+        }
+      }
+      const at = (r, c) => tiles[r * GRID_SIZE + c];
+
+      at(1, 1).terrain = 'chateau';
+      at(1, 1).node = { kind: 'castle', ownerId: 1 };
+      if (mapNum === 2) {
+        at(7, 7).terrain = 'chateau';
+        at(7, 7).node = { kind: 'castle', ownerId: 2 };
+      }
+
+      at(1, 4).node = { kind: 'mine', level: 1, ownerId: null, res: 'acier', amt: 3, monsters: ['Gobelin'] };
+      at(2, 6).node = { kind: 'mine', level: 1, ownerId: null, res: 'or', amt: 15, monsters: ['Squelette', 'Gobelin'] };
+      at(4, 3).node = { kind: 'mine', level: 2, ownerId: null, res: 'rubis', amt: 2, monsters: ['Minotaure', 'Troll'] };
+      at(5, 7).node = { kind: 'mine', level: 2, ownerId: null, res: 'emeraudes', amt: 2, monsters: ['Troll', 'Spectre'] };
+      at(7, 2).node = { kind: 'mine', level: 3, ownerId: null, res: 'diamants', amt: 2, monsters: ['Dragon', 'Géant', 'Liche'] };
+      at(6, 5).node = { kind: 'mine', level: 3, ownerId: null, res: 'rubis', amt: 3, monsters: ['Hydre', 'Cyclope'] };
+
+      // Coffres : récompenses plus généreuses et progressives selon leur qualité.
+      at(2, 2).node = { kind: 'chest', level: 1, loot: { or: 65, acier: 4, rubis: 1 }, xp: 30, monsters: ['Voleur', 'Bandit'] };
+      at(1, 7).node = { kind: 'chest', level: 1, loot: { or: 70, emeraudes: 2, acier: 2 }, xp: 32, monsters: ['Bandit', 'Loup'] };
+      at(3, 5).node = { kind: 'chest', level: 2, loot: { or: 110, rubis: 4, acier: 4, emeraudes: 2 }, xp: 52, monsters: ['Gorgone', 'Manticore'] };
+      at(6, 1).node = { kind: 'chest', level: 2, loot: { or: 120, diamants: 2, acier: 3 }, xp: 55, monsters: ['Manticore', 'Basilic'] };
+      at(4, 7).node = { kind: 'chest', level: 3, loot: { or: 190, diamants: 4, rubis: 4, emeraudes: 3, acier: 5 }, xp: 85, monsters: ['Liche', 'Spectre', 'Wyverne'] };
+
+      // Gisements : davantage de ressources rares, avec un vrai intérêt à les conquérir.
+      at(4, 1).node = { kind: 'resource', level: 1, loot: { emeraudes: 4, or: 30, acier: 1 }, xp: 28, monsters: ['Loup', 'Slime'] };
+      at(7, 4).node = { kind: 'resource', level: 1, loot: { acier: 5, or: 35, rubis: 1 }, xp: 30, monsters: ['Slime', 'Gobelin'] };
+      at(2, 8).node = { kind: 'resource', level: 2, loot: { rubis: 4, emeraudes: 4, or: 45 }, xp: 48, monsters: ['Basilic', 'Minotaure'] };
+      at(8, 3).node = { kind: 'resource', level: 3, loot: { diamants: 4, or: 125, acier: 3 }, xp: 75, monsters: ['Cyclope', 'Troll', 'Géant'] };
+      at(5, 4).node = { kind: 'resource', level: 3, loot: { emeraudes: 5, acier: 7, rubis: 2 }, xp: 78, monsters: ['Wyverne', 'Dragon'] };
+
+      terrainCache = null;
+      return tiles;
+    }
+
+    function startGame() {
+      const mapNum = Number(document.getElementById('homeMapSelect').value);
+      const race1 = document.getElementById('homeRaceSelect').value;
+      const aiMode = document.getElementById('homeAiSelect').value;
+      const race2 = race1 === 'orques' ? 'humains' : 'orques';
+
+      const kingdoms = { 1: makeKingdom(1, race1, { r: 1, c: 1 }) };
+      if (mapNum === 2) kingdoms[2] = makeKingdom(2, race2, { r: 7, c: 7 });
+
+      G = {
+        mapNum, aiMode, day: 1, week: 1, turn: 1, activeId: 1,
+        tiles: createMap(mapNum), kingdoms, combat: null, logs: []
+      };
+
+      currentScreen = 'castle';
+      castleTab = 'buildings';
+      cam = { x: 0, y: 0, scale: 1.05 };
+      toast(`Bienvenue dans le Château (${RACES[race1].name}) — Explore la carte pour la révéler !`);
+      render();
+    }
+
+    function openMapScreen() { if (!G.combat) { currentScreen = 'map'; render(); } }
+    function openCastleScreen() { if (!G.combat) { currentScreen = 'castle'; render(); } }
+    function setCastleTab(tab) { castleTab = tab; render(); }
+    function activeK() { return G.kingdoms[G.activeId]; }
+
+    function mainHeroes(k = activeK()) {
+      return k.heroes.filter(h => !h.isUndead);
+    }
+
+    function getControlledUnits(k = activeK()) {
+      const movable = mainHeroes(k);
+      if (!movable.length) return [];
+
+      if (k.selectedControl === 'group') {
+        const party = movable.filter(h => k.partyIds.includes(h.uid));
+        return party.length ? party : [movable[0]];
+      }
+
+      const single = movable.find(h => h.uid === k.selectedControl);
+      return [single || movable[0]];
+    }
+
+    function getAlliesAt(k, r, c) {
+      return k.heroes.filter(h => h.pos.r === r && h.pos.c === c && (k.partyIds.includes(h.uid) || h.isUndead));
+    }
+
+    function selectMapControl(mode) {
+      const k = activeK();
+      k.selectedControl = mode;
+      const units = getControlledUnits(k);
+      if (mode === 'group') {
+        toast(`Mode Groupe (${units.length} héros).`);
+      } else if (units[0]) {
+        toast(`${units[0].name} sélectionné (${units[0].mp}/${units[0].maxMp} PM) — (${units[0].pos.r + 1},${units[0].pos.c + 1}).`);
+      }
+      render();
+    }
+
+    function stepCost(k, tile) {
+      if (tile.terrain === 'chateau') return 1;
+      const base = COST[tile.terrain] || 2;
+      return RACES[k.raceKey].fav === tile.terrain ? Math.max(1, base - 1) : base;
+    }
+
+    function canMoveTo(k, tile) {
+      const units = getControlledUnits(k);
+      if (!units.length) return false;
+      const cost = stepCost(k, tile);
+
+      return units.every(h => {
+        return hexAdj(h.pos.r, h.pos.c, tile.r, tile.c) && h.mp >= cost;
+      });
+    }
+
+    function moveToTile(tile) {
+      if (G.combat || drag.moved || moveAnim) return;
+      const k = activeK();
+      if (!canMoveTo(k, tile)) {
+        toast('Déplacement impossible : vérifie la distance (1 case) et les PM de chaque héros sélectionné.');
+        return;
+      }
+      const c = stepCost(k, tile);
+      const movers = getControlledUnits(k);
+      const froms = {};
+      movers.forEach(h => { froms[h.uid] = { r: h.pos.r, c: h.pos.c }; });
+      movers.forEach(h => {
+        h.mp = Math.max(0, h.mp - c);
+        h.pos = { r: tile.r, c: tile.c };
+      });
+
+      revealAround(k, tile.r, tile.c);
+
+      const hasNecro = movers.some(h => h.baseId === 'necromancien');
+      if (hasNecro) {
+        k.heroes.filter(h => h.isUndead).forEach(u => {
+          u.pos = { r: tile.r, c: tile.c };
+        });
+      }
+
+      startMoveAnim(movers, froms, tile);
+      setTimeout(() => {
+      moveAnim = null;
+      const moverLabel = movers.length > 1
+        ? `Groupe (${movers.map(m => m.name).join(', ')})`
+        : `${movers[0].name} (reste ${movers[0].mp} PM)`;
+      toast(`${moverLabel} en (${tile.r + 1},${tile.c + 1}) [-${c} PM].`);
+
+      if (tile.node && tile.node.kind === 'castle' && tile.node.ownerId === k.id) {
+        getAlliesAt(k, tile.r, tile.c).forEach(h => { h.hp = h.maxHp; });
+        toast('🏰 Alliés présents soignés au château.');
+        render();
+        return;
+      }
+      if (tile.node && tile.node.kind === 'mine' && tile.node.ownerId === k.id) {
+        toast(`⛏️ Mine Nv.${tile.node.level} déjà conquise (+${tile.node.amt * tile.node.level} ${RES_LABEL[tile.node.res]}/sem).`);
+        render();
+        return;
+      }
+      if (tile.node) {
+        const presentAllies = getAlliesAt(k, tile.r, tile.c);
+        if (!presentAllies.length) {
+          toast('Aucun héros disponible pour engager le combat.');
+          render();
+          return;
+        }
+        beginCombat(k, tile);
+      }
+      render();
+      }, 320);
+    }
+
+    // --- MARCHÉ & QUÊTES ---
+    const MARKET_RATES = {
+      acier: { buy: 14, sell: 8, label: '⚙️ Acier' },
+      rubis: { buy: 24, sell: 14, label: '♦️ Rubis' },
+      emeraudes: { buy: 20, sell: 12, label: '💚 Émeraudes' },
+      diamants: { buy: 38, sell: 23, label: '💎 Diamants' }
+    };
+
+    function buildMarket() {
+      const k = activeK();
+      const goldCost = 90, steelCost = 5;
+      if (k.buildings?.market) return;
+      if (k.castleLvl < 2) { toast('Le marché nécessite un château niveau 2.'); render(); return; }
+      if (k.resources.or < goldCost || k.resources.acier < steelCost) {
+        toast(`Construction du marché : ${goldCost} Or et ${steelCost} Acier nécessaires.`); render(); return;
+      }
+      k.resources.or -= goldCost;
+      k.resources.acier -= steelCost;
+      k.buildings = k.buildings || {};
+      k.buildings.market = true;
+      toast('⚖️ Le marché est construit ! Tu peux maintenant échanger tes ressources.');
+      render();
+    }
+
+    function openMarketModal() {
+      const k = activeK();
+      if (!k.buildings?.market) { toast('Construis d’abord le marché dans ton château.'); return; }
+      renderMarket();
+      document.getElementById('marketModal').classList.add('open');
+    }
+
+    function renderMarket() {
+      const k = activeK();
+      const body = document.getElementById('marketBody');
+      if (!body) return;
+      body.innerHTML = `
+        <div class="row-card">
+          <div class="row-top"><b>💰 Trésorerie : ${k.resources.or} Or</b></div>
+          <div class="desc" style="text-align:left">Achète des ressources avec ton or ou revends tes surplus. Les tarifs sont fixes.</div>
+        </div>
+        ${Object.entries(MARKET_RATES).map(([res, rate]) => `
+          <div class="row-card">
+            <div class="row-top"><b>${rate.label}</b><span>Stock : ${k.resources[res] || 0}</span></div>
+            <div class="desc" style="text-align:left">Achat : ${rate.buy} Or · Vente : ${rate.sell} Or par unité</div>
+            <div class="grid-2">
+              <button class="ok" onclick="tradeResource('${res}','buy',1)">Acheter 1</button>
+              <button class="gold" onclick="tradeResource('${res}','sell',1)">Vendre 1</button>
+              <button class="ok" onclick="tradeResource('${res}','buy',5)">Acheter 5</button>
+              <button class="gold" onclick="tradeResource('${res}','sell',5)">Vendre 5</button>
+            </div>
+          </div>
+        `).join('')}
+        <div class="desc">Les échanges sont définitifs et sont comptabilisés dans tes quêtes secondaires.</div>
+      `;
+    }
+
+    function tradeResource(res, direction, amount) {
+      const k = activeK();
+      const rate = MARKET_RATES[res];
+      if (!k.buildings?.market || !rate || ![1,5].includes(amount)) return;
+      if (direction === 'buy') {
+        const cost = rate.buy * amount;
+        if (k.resources.or < cost) { toast(`Pas assez d’or : il faut ${cost} Or.`); return; }
+        k.resources.or -= cost;
+        k.resources[res] = (k.resources[res] || 0) + amount;
+      } else {
+        if ((k.resources[res] || 0) < amount) { toast(`Pas assez de ${RES_LABEL[res]}.`); return; }
+        k.resources[res] -= amount;
+        k.resources.or += rate.sell * amount;
+      }
+      k.questStats = k.questStats || { battlesWon: 0, chestsOpened: 0, trades: 0 };
+      k.questStats.trades += amount;
+      toast(direction === 'buy' ? `Achat : ${amount} ${RES_LABEL[res]} pour ${rate.buy * amount} Or.` : `Vente : ${amount} ${RES_LABEL[res]} pour ${rate.sell * amount} Or.`);
+      renderMarket();
+      render();
+    }
+
+    function closeMarketModal(e) {
+      if (!e || e.target.id === 'marketModal' || e.target.tagName === 'BUTTON') document.getElementById('marketModal').classList.remove('open');
+    }
+
+    const SIDE_QUESTS = [
+      { id: 'first_win', title: 'La première victoire', desc: 'Remporte ton premier combat.', goal: 1, stat: 'battlesWon', reward: { or: 40, acier: 2 }, rewardText: '40 Or et 2 Acier' },
+      { id: 'prospector', title: 'Maître prospecteur', desc: 'Conquiers 3 mines sur la carte.', goal: 3, stat: 'mines', reward: { or: 55 }, rewardText: '55 Or' },
+      { id: 'tomb_raider', title: 'Pilleur de tombe', desc: 'Ouvre 3 coffres au trésor.', goal: 3, stat: 'chestsOpened', reward: { rubis: 3 }, rewardText: '3 Rubis' },
+      { id: 'merchant', title: 'Marchand avisé', desc: 'Échange 5 unités au marché.', goal: 5, stat: 'trades', reward: { or: 45 }, rewardText: '45 Or' },
+      { id: 'builder', title: 'Un royaume prospère', desc: 'Construis le marché de ton château.', goal: 1, stat: 'market', reward: { emeraudes: 3 }, rewardText: '3 Émeraudes' }
+    ];
+
+    function getMineCount(k) {
+      return G.tiles.filter(t => t.node && t.node.kind === 'mine' && t.node.ownerId === k.id).length;
+    }
+
+    function getMainQuestState(k) {
+      const mines = getMineCount(k);
+      const totalMines = G.tiles.filter(t => t.node && t.node.kind === 'mine').length + mines;
+      const castleLevelDone = k.castleLvl >= 5;
+      const minesDone = mines >= 6;
+      const remainingThreats = G.tiles.filter(t => t.node && ['chest','resource'].includes(t.node.kind)).length;
+      const enemyCastle = G.mapNum === 2 && G.tiles.some(t => t.node && t.node.kind === 'castle' && t.node.ownerId !== k.id);
+      const finalDone = G.mapNum === 2 ? !enemyCastle : remainingThreats === 0;
+      const complete = castleLevelDone && minesDone && finalDone;
+      return { mines, totalMines: 6, castleLevelDone, minesDone, remainingThreats, finalDone, complete, map2: G.mapNum === 2 };
+    }
+
+    function sideQuestProgress(k, quest) {
+      if (quest.stat === 'mines') return getMineCount(k);
+      if (quest.stat === 'market') return k.buildings?.market ? 1 : 0;
+      return Number(k.questStats?.[quest.stat] || 0);
+    }
+
+    function openQuestsModal() {
+      if (!G || !G.kingdoms || !activeK()) return;
+      renderQuests();
+      document.getElementById('questsModal').classList.add('open');
+    }
+
+    function renderQuests() {
+      const k = activeK();
+      const main = getMainQuestState(k);
+      const steps = [
+        { done: main.castleLevelDone, text: 'Améliorer le château jusqu’au niveau 5' },
+        { done: main.minesDone, text: `Conquérir les 6 mines (${main.mines}/6)` },
+        { done: main.finalDone, text: main.map2 ? 'Vaincre le château rival' : `Explorer et purger tous les sites hostiles (${main.remainingThreats} restant(s))` }
+      ];
+      document.getElementById('questsBody').innerHTML = `
+        <div class="row-card" style="border-color:#b78a43;background:linear-gradient(135deg,#21170f,#302014)">
+          <div class="row-top"><b>👑 QUÊTE PRINCIPALE — La Couronne oubliée</b><span>${main.complete ? '🏆 Terminée' : 'En cours'}</span></div>
+          <div class="desc" style="text-align:left">Unifiez les terres, prenez le contrôle des ressources et imposez la puissance de votre royaume.</div>
+          ${steps.map(st => `<div style="padding:5px 0;font-size:.76rem;color:${st.done ? '#9bd49a' : '#e8d8bd'}">${st.done ? '☑️' : '◻️'} ${st.text}</div>`).join('')}
+          ${main.complete ? '<div style="color:#f6d365;font-weight:900;text-align:center;padding:7px">VICTOIRE ! La carte est conquise.</div>' : ''}
+        </div>
+        <div class="row-card"><div class="row-top"><b>🗡️ QUÊTES SECONDAIRES</b><span>${SIDE_QUESTS.filter(q => k.claimedQuests.includes(q.id)).length}/${SIDE_QUESTS.length} récompenses</span></div></div>
+        ${SIDE_QUESTS.map(q => {
+          const progress = Math.min(q.goal, sideQuestProgress(k,q));
+          const done = progress >= q.goal;
+          const claimed = k.claimedQuests.includes(q.id);
+          return `<div class="row-card">
+            <div class="row-top"><b>${q.title}</b><span>${claimed ? '✅ Réclamée' : done ? '🎁 Accomplie' : `${progress}/${q.goal}`}</span></div>
+            <div class="desc" style="text-align:left">${q.desc}</div>
+            <div style="font-size:.7rem;color:#cbb894">Récompense : ${q.rewardText}</div>
+            <button class="${done && !claimed ? 'ok' : ''}" ${!done || claimed ? 'disabled' : ''} onclick="claimSideQuest('${q.id}')">${claimed ? 'Récompense récupérée' : done ? 'Récupérer la récompense' : 'En cours'}</button>
+          </div>`;
+        }).join('')}
+      `;
+    }
+
+    function claimSideQuest(id) {
+      const k = activeK();
+      const q = SIDE_QUESTS.find(x => x.id === id);
+      if (!q || k.claimedQuests.includes(id) || sideQuestProgress(k,q) < q.goal) return;
+      Object.entries(q.reward).forEach(([res, amount]) => { k.resources[res] = (k.resources[res] || 0) + amount; });
+      k.claimedQuests.push(id);
+      toast(`🎁 Quête « ${q.title} » accomplie : ${q.rewardText} !`);
+      renderQuests();
+      render();
+    }
+
+    function closeQuestsModal(e) {
+      if (!e || e.target.id === 'questsModal' || e.target.tagName === 'BUTTON') document.getElementById('questsModal').classList.remove('open');
+    }
+
+    function upgradeCastle() {
+      const k = activeK();
+      if (k.castleLvl >= 5) return;
+      const gc = k.castleLvl * 40, sc = k.castleLvl * 2;
+      if (k.resources.or < gc || k.resources.acier < sc) {
+        toast(`Besoin de ${gc} Or et ${sc} Acier.`); render(); return;
+      }
+      k.resources.or -= gc; k.resources.acier -= sc; k.castleLvl += 1;
+      toast(`🏰 Château niveau ${k.castleLvl} !`); render();
+    }
+
+    function restInn() {
+      const k = activeK();
+      if (k.resources.or < 10) { toast('Pas assez d’or (10).'); render(); return; }
+      k.resources.or -= 10; k.heroes.forEach(h => { h.hp = h.maxHp; });
+      toast('🛌 Auberge : tous les héros et compagnons soignés.'); render();
+    }
+
+    function buyShopPotion() {
+      const k = activeK();
+      if (k.resources.or < 15) { toast('Pas assez d’or (15).'); render(); return; }
+      k.resources.or -= 15; k.potions += 1;
+      toast(`🧪 Potion achetée (${k.potions}).`); render();
+    }
+
+    function recruitTavern(id) {
+      const k = activeK();
+      const tpl = TAVERN_HEROES.find(x => x.id === id);
+      if (!tpl || k.castleLvl < tpl.lvlReq || k.resources.or < tpl.gold) return;
+      k.resources.or -= tpl.gold;
+      const nh = {
+        uid: `${k.id}-${id}-${Date.now()}`,
+        baseId: id,
+        name: tpl.name,
+        level: 1,
+        xp: 0,
+        hp: tpl.hp,
+        maxHp: tpl.hp,
+        atk: tpl.atk,
+        mp: tpl.mp,
+        maxMp: tpl.mp,
+        pos: { ...k.castlePos },
+        isUndead: false
+      };
+      k.heroes.push(nh);
+      k.partyIds.push(nh.uid);
+      k.selectedControl = nh.uid;
+      revealAround(k, k.castlePos.r, k.castlePos.c);
+      toast(`🍺 ${tpl.name} recruté au château (${nh.mp} PM propres) !`);
+      render();
+    }
+
+    function toggleParty(uid) {
+      const k = activeK();
+      if (k.partyIds.includes(uid)) {
+        if (k.partyIds.length <= 1) return;
+        k.partyIds = k.partyIds.filter(x => x !== uid);
+      } else {
+        k.partyIds.push(uid);
+      }
+      render();
+    }
+
+    function getHeroAttackSet(baseId) {
+      return HERO_ATTACKS[baseId] || HERO_ATTACKS.ecuyer;
+    }
+
+    function openInventoryModal() {
+      const k = activeK(); const r = k.resources;
+      document.getElementById('inventoryBody').innerHTML = `
+        <div class="row-card">
+          <div class="row-top"><span>💰 Réserves du royaume</span><span>🧪 Potions : ${k.potions}</span></div>
+          <div class="grid-2">
+            <div>🪙 Or : <b>${r.or}</b></div>
+            <div>♦️ Rubis : <b>${r.rubis}</b></div>
+            <div>💚 Émeraudes : <b>${r.emeraudes}</b></div>
+            <div>💎 Diamants : <b>${r.diamants}</b></div>
+            <div>⚙️ Acier : <b>${r.acier}</b></div>
+          </div>
+          <div style="color:#cbb894;font-size:.68rem;">Les coffres de meilleure qualité contiennent des trésors plus rares. Les gisements rapportent davantage selon leur niveau et le terrain favori de ta race.</div>
+        </div>
+        ${k.heroes.map(h => {
+          const atkSet = getHeroAttackSet(h.baseId);
+          return `
+            <div class="row-card">
+              <div class="row-top">
+                <span style="display:flex;align-items:center;gap:8px;">
+                  ${heroAvatarHtml(h.baseId, 34)}
+                  <span>${h.name} (Nv.${h.level}) — Pos (${h.pos.r + 1},${h.pos.c + 1})</span>
+                </span>
+                <span>${h.isUndead ? '🧟 Mort-vivant' : (k.partyIds.includes(h.uid) ? 'En groupe' : 'Réserve')}</span>
+              </div>
+              <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
+              <div style="color:#fde68a;font-size:0.7rem;">⭐ Ultime (Yams) : ${atkSet.yams.name} — ${atkSet.yams.desc}</div>
+            </div>
+          `;
+        }).join('')}
+      `;
+      document.getElementById('inventoryModal').classList.add('open');
+    }
+
+    function closeInventoryModal(e) {
+      if (!e || e.target.id === 'inventoryModal' || e.target.tagName === 'BUTTON') {
+        document.getElementById('inventoryModal').classList.remove('open');
+      }
+    }
+
+    function hasSuite(dice) {
+      const uniq = Array.from(new Set(dice)).sort((a, b) => a - b);
+      let run = 1;
+      for (let i = 1; i < uniq.length; i++) {
+        if (uniq[i] === uniq[i - 1] + 1) {
+          run += 1;
+          if (run >= 4) return true;
+        } else {
+          run = 1;
+        }
+      }
+      return false;
+    }
+
+    // Détection de la combinaison dans l'ordre croissant de puissance :
+    // base < suite < 3 identiques (brelan) < full < 4 identiques (carré) < 5 identiques (yams ultime)
+    function evaluateDiceCombo(dice, baseId = 'ecuyer') {
+      const counts = {};
+      for (const d of dice) counts[d] = (counts[d] || 0) + 1;
+      const vals = Object.values(counts);
+      const maxSame = Math.max(...vals);
+      const hasPair = vals.includes(2);
+      const sum = dice.reduce((a, b) => a + b, 0);
+      const atkSet = getHeroAttackSet(baseId);
+
+      let meta = COMBO_LIST[0]; // base
+      if (maxSame >= 5) {
+        meta = COMBO_LIST[5]; // yams (ultime)
+      } else if (maxSame === 4) {
+        meta = COMBO_LIST[4]; // carre
+      } else if (maxSame === 3 && hasPair) {
+        meta = COMBO_LIST[3]; // full
+      } else if (maxSame === 3) {
+        meta = COMBO_LIST[2]; // brelan (3 identiques)
+      } else if (hasSuite(dice)) {
+        meta = COMBO_LIST[1]; // suite
+      }
+
+      const atkInfo = atkSet[meta.key] || atkSet.base;
+      return {
+        ...meta,
+        attackName: atkInfo.name,
+        attackDesc: atkInfo.desc,
+        label: `${atkInfo.name} (${meta.rule})`,
+        sum
+      };
+    }
+
+    function estimateAttackDamage(actor, comboMeta, spAddAtk = 0, diceSum = 17) {
+      return Math.max(2, Math.round((actor.atk + diceSum + comboMeta.bonus) * 0.42 * comboMeta.mult) + spAddAtk);
+    }
+
+    function showAttackTooltip(comboKey) {
+      const c = G.combat;
+      if (!c) return;
+      const actor = c.allies[c.activeAllyIdx] || c.allies[0];
+      const atkSet = getHeroAttackSet(actor.baseId);
+      const meta = COMBO_LIST.find(x => x.key === comboKey) || COMBO_LIST[0];
+      const info = atkSet[meta.key] || atkSet.base;
+
+      const currentSum = c.hasRolledOnce ? c.dice.reduce((a, b) => a + b, 0) : 17;
+      const dmgVal = estimateAttackDamage(actor, meta, c.sp.addAtk, currentSum);
+      const dmgLabel = c.hasRolledOnce
+        ? `💥 Dégâts avec le tirage actuel : ${dmgVal} PV`
+        : `💥 Dégâts estimés (somme moyenne 17) : ~${dmgVal} PV`;
+
+      document.getElementById('ttTitle').textContent = `${info.name} — ${meta.rule}`;
+      document.getElementById('ttDamage').textContent = dmgLabel;
+      document.getElementById('ttDesc').textContent = info.desc;
+      document.getElementById('attackTooltip').classList.add('open');
+    }
+
+    function hideAttackTooltip() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+      document.getElementById('attackTooltip').classList.remove('open');
+    }
+
+    function startPillPress(comboKey) {
+      if (longPressTimer) clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        showAttackTooltip(comboKey);
+      }, 420);
+    }
+
+    function cancelPillPress() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    }
+
+    function beginCombat(k, tile) {
+      const isMine = tile.node.kind === 'mine';
+      const lvl = tile.node.level || 1;
+      const sp = RACES[k.raceKey].rollSp();
+
+      const presentAllies = getAlliesAt(k, tile.r, tile.c);
+      const allies = presentAllies.map((h, i) => ({
+        uid: h.uid,
+        baseId: h.baseId,
+        name: h.name,
+        level: h.level,
+        atk: h.atk,
+        hp: h.hp + (i === 0 ? sp.addHp : 0),
+        maxHp: h.maxHp + (i === 0 ? sp.addHp : 0),
+        startHp: h.hp,
+        bonusShield: i === 0 ? sp.addHp : 0,
+        isSummon: false,
+        isUndead: !!h.isUndead
+      }));
+
+      const rawNames = tile.node.monsters && tile.node.monsters.length
+        ? tile.node.monsters
+        : [tile.node.monster || ENEMIES[Math.min(3, lvl)][0]];
+
+      const enemies = rawNames.map((mName, idx) => {
+        const baseHp = isMine ? lvl * 18 : lvl * 13;
+        const baseAtk = isMine ? lvl * 5 : lvl * 4;
+        return {
+          id: `e-${idx}-${Date.now()}`,
+          name: mName,
+          level: lvl,
+          hp: baseHp,
+          maxHp: baseHp,
+          atk: baseAtk
+        };
+      });
+
+      const lootMult = getLootMultiplier({ ...tile.node, terrain: tile.terrain }, k);
+      const lootSummary = isMine
+        ? `Mine : +${tile.node.amt * lvl} ${RES_LABEL[tile.node.res] || tile.node.res}/sem`
+        : `${tile.node.kind === 'chest' ? chestTitle(lvl) + ' · ' : 'Gisement · '}${formatLootMap(tile.node.loot, lootMult)} · +${tile.node.xp || lvl * 20} XP`;
+
+      G.combat = {
+        kId: k.id,
+        tIdx: G.tiles.indexOf(tile),
+        isMine,
+        lvl,
+        allies,
+        enemies,
+        activeAllyIdx: 0,
+        targetEnemyIdx: 0,
+        slainEnemies: [],
+        sp,
+        lootSummary,
+        rollsLeft: 3,
+        dice: [1, 1, 1, 1, 1],
+        held: [false, false, false, false, false],
+        hasRolledOnce: false,
+        msg: `Tour de ${allies[0].name} : lance les dés (appui long sur une attaque pour voir ses dégâts & effets).`
+      };
+      toast(`⚔️ Combat contre ${enemies.map(e => e.name).join(', ')} !`);
+      render();
+    }
+
+    function selectCombatTarget(idx) {
+      const c = G.combat;
+      if (!c || !c.enemies[idx] || c.enemies[idx].hp <= 0) return;
+      c.targetEnemyIdx = idx;
+      render();
+    }
+
+    function useCombatPotion() {
+      const c = G.combat;
+      if (!c) return;
+      const k = G.kingdoms[c.kId];
+      const actor = c.allies[c.activeAllyIdx];
+      if (!actor || k.potions <= 0 || actor.hp >= actor.maxHp) return;
+      k.potions -= 1;
+      const healed = Math.min(15, actor.maxHp - actor.hp);
+      actor.hp += healed;
+      c.msg = `🧪 Potion sur ${actor.name} (+${healed} PV). Reste ${k.potions} potion(s).`;
+      render();
+    }
+
+    function toggleHoldDie(idx) {
+      const c = G.combat;
+      if (!c || !c.hasRolledOnce || c.rollsLeft <= 0) return;
+      c.held[idx] = !c.held[idx];
+      render();
+    }
+
+    const DIE_PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+    function dieFace(n, idx) {
+      let h = '<div class="face">';
+      for (let i = 0; i < 9; i++) h += `<i class="${DIE_PIPS[n].includes(i) ? 'on' : ''}"></i>`;
+      return h + '</div>';
+    }
+    function rollDiceStep() {
+      const c = G.combat;
+      if (!c || c.rollsLeft <= 0) return;
+      const actor = c.allies[c.activeAllyIdx];
+      for (let i = 0; i < 5; i++) if (!c.held[i]) c.dice[i] = Math.floor(Math.random() * 6) + 1;
+      c.hasRolledOnce = true;
+      c.justRolled = [0, 1, 2, 3, 4].filter(i => !c.held[i]);
+      setTimeout(() => { if (G.combat) G.combat.justRolled = null; }, 1000);
+      c.rollsLeft -= 1;
+      const combo = evaluateDiceCombo(c.dice, actor ? actor.baseId : 'ecuyer');
+      c.msg = c.rollsLeft === 0
+        ? `Dernier lancer : ${combo.label}. Clique sur "Attaquer" !`
+        : `${actor.name} prépare ${combo.label}. Garde tes dés puis relance (${c.rollsLeft} restant(s)).`;
+      render();
+    }
+
+    function nextLivingAllyIndex(allies, startIdx) {
+      for (let i = startIdx + 1; i < allies.length; i++) {
+        if (allies[i].hp > 0) return i;
+      }
+      return -1;
+    }
+
+    function damageOtherEnemies(c, dmgRatio, baseDmg) {
+      const splash = Math.max(2, Math.round(baseDmg * dmgRatio));
+      let hitCount = 0;
+      c.enemies.forEach((en, idx) => {
+        if (idx !== c.targetEnemyIdx && en.hp > 0) {
+          en.hp = Math.max(0, en.hp - splash);
+          hitCount++;
+          if (en.hp <= 0) {
+            c.slainEnemies.push({ name: en.name, atk: en.atk, maxHp: en.maxHp, level: en.level });
+          }
+        }
+      });
+      return hitCount > 0 ? splash : 0;
+    }
+
+    function resurrectSlainEnemy(c, count = 1) {
+      let raisedNames = [];
+      for (let i = 0; i < count; i++) {
+        const slain = c.slainEnemies.pop();
+        if (!slain) break;
+        const undeadName = `${slain.name} Ressuscité`;
+        const uHp = Math.max(12, Math.round(slain.maxHp * 0.85));
+        const uAtk = Math.max(5, Math.round(slain.atk * 0.9));
+        c.allies.push({
+          uid: `undead-${Date.now()}-${Math.random()}`,
+          baseId: 'undead',
+          name: undeadName,
+          level: slain.level,
+          atk: uAtk,
+          hp: uHp,
+          maxHp: uHp,
+          startHp: uHp,
+          bonusShield: 0,
+          isSummon: false,
+          isUndead: true,
+          persistAfterCombat: true
+        });
+        raisedNames.push(undeadName);
+      }
+      return raisedNames;
+    }
+
+    function triggerComboAttack() {
+      const c = G.combat;
+      if (!c || !c.hasRolledOnce) return;
+      hideAttackTooltip();
+
+      const actor = c.allies[c.activeAllyIdx];
+      if (!actor || actor.hp <= 0) return;
+
+      if (!c.enemies[c.targetEnemyIdx] || c.enemies[c.targetEnemyIdx].hp <= 0) {
+        c.targetEnemyIdx = c.enemies.findIndex(e => e.hp > 0);
+      }
+      const target = c.enemies[c.targetEnemyIdx];
+      if (!target) { endCombat(true); render(); return; }
+
+      const combo = evaluateDiceCombo(c.dice, actor.baseId);
+      const dmg = estimateAttackDamage(actor, combo, c.sp.addAtk, combo.sum);
+
+      target.hp = Math.max(0, target.hp - dmg);
+      let extraLog = '';
+
+      if (target.hp <= 0) {
+        c.slainEnemies.push({ name: target.name, atk: target.atk, maxHp: target.maxHp, level: target.level });
+        extraLog += ` 💀 ${target.name} est vaincu !`;
+      }
+
+      // Effets uniques par classe et par combinaison
+      if (actor.baseId === 'ecuyer') {
+        if (combo.key === 'brelan') {
+          const heal = Math.min(5, actor.maxHp - actor.hp);
+          actor.hp += heal;
+          extraLog += ` 🛡️ Garde du Bouclier (+${heal} PV) !`;
+        } else if (combo.key === 'full') {
+          const heal = Math.min(8, actor.maxHp - actor.hp);
+          actor.hp += heal;
+          extraLog += ` 🛡️ Charge Vaillante (+${heal} PV) !`;
+        } else if (combo.key === 'carre') {
+          const spDmg = damageOtherEnemies(c, 0.35, dmg);
+          if (spDmg > 0) extraLog += ` ⚔️ Fendoir Royal (-${spDmg} PV aux autres ennemis) !`;
+        } else if (combo.key === 'yams') {
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 12); });
+          const spDmg = damageOtherEnemies(c, 0.4, dmg);
+          extraLog += ` 🌟 Jugement Divin (+12 PV au groupe${spDmg ? `, -${spDmg} PV zone` : ''}) !`;
+        }
+      } else if (actor.baseId === 'necromancien') {
+        if (combo.key === 'suite') {
+          const drain = Math.min(4, actor.maxHp - actor.hp);
+          actor.hp += drain;
+          extraLog += ` 🩸 Siphon d'Âme (+${drain} PV) !`;
+        } else if (combo.key === 'brelan') {
+          const skelCount = c.allies.filter(a => a.baseId === 'undead' && a.isSummon && a.hp > 0).length;
+          if (skelCount < 2) {
+            c.allies.push({
+              uid: `skel-${Date.now()}-${Math.random()}`,
+              baseId: 'undead',
+              name: 'Guerrier Squelette',
+              level: actor.level,
+              atk: 6 + actor.level,
+              hp: 14 + actor.level * 2,
+              maxHp: 14 + actor.level * 2,
+              startHp: 14,
+              bonusShield: 0,
+              isSummon: true,
+              isUndead: true
+            });
+            extraLog += ` 💀 Guerrier Squelette invoqué !`;
+          }
+        } else if (combo.key === 'full') {
+          const spDmg = damageOtherEnemies(c, 0.45, dmg);
+          if (spDmg > 0) extraLog += ` ☠️ Malédiction Putride (-${spDmg} PV aux autres ennemis) !`;
+        } else if (combo.key === 'carre') {
+          const raised = resurrectSlainEnemy(c, 1);
+          extraLog += raised.length
+            ? ` 🧟 ${raised[0]} rejoint ton groupe !`
+            : ` 🕯️ Aucun ennemi vaincu à réanimer.`;
+        } else if (combo.key === 'yams') {
+          const raised = resurrectSlainEnemy(c, 2);
+          extraLog += raised.length
+            ? ` 👑 Armée des Morts : ${raised.join(' & ')} rejoignent ton groupe !`
+            : ` 👑 Armée des Morts : énergie nécrotique déchaînée !`;
+        }
+      } else if (actor.baseId === 'cabaliste') {
+        if (combo.key === 'suite') {
+          const spDmg = damageOtherEnemies(c, 0.35, dmg);
+          if (spDmg > 0) extraLog += ` 🔮 Ondes Runiques (-${spDmg} PV zone) !`;
+        } else if (combo.key === 'brelan') {
+          const golemCount = c.allies.filter(a => a.baseId === 'golem' && a.hp > 0).length;
+          if (golemCount < 2) {
+            const gHp = 18 + actor.level * 4;
+            c.allies.push({
+              uid: `golem-${Date.now()}-${Math.random()}`,
+              baseId: 'golem',
+              name: 'Golem de Pierre',
+              level: actor.level,
+              atk: 7 + actor.level * 2,
+              hp: gHp,
+              maxHp: gHp,
+              startHp: gHp,
+              bonusShield: 0,
+              isSummon: true,
+              isUndead: false
+            });
+            extraLog += ` 🗿 Golem de Pierre invoqué !`;
+          }
+        } else if (combo.key === 'full') {
+          c.allies.filter(a => a.baseId === 'golem' && a.hp > 0).forEach(g => {
+            g.hp = Math.min(g.maxHp, g.hp + 8);
+          });
+          extraLog += ` ✨ Surcharge Arcanique (+8 PV aux Golems) !`;
+        } else if (combo.key === 'carre') {
+          const spDmg = damageOtherEnemies(c, 0.5, dmg);
+          if (spDmg > 0) extraLog += ` ☄️ Météore d'Obsidienne (-${spDmg} PV aux autres ennemis) !`;
+        } else if (combo.key === 'yams') {
+          const gHp = 28 + actor.level * 5;
+          c.allies.push({
+            uid: `golem-ult-${Date.now()}-${Math.random()}`,
+            baseId: 'golem',
+            name: 'Colosse Runique',
+            level: actor.level + 1,
+            atk: 11 + actor.level * 2,
+            hp: gHp,
+            maxHp: gHp,
+            startHp: gHp,
+            bonusShield: 0,
+            isSummon: true,
+            isUndead: false
+          });
+          extraLog += ` 🗿 Colosse Runique invoqué (${gHp} PV) !`;
+        }
+      } else if (actor.baseId === 'shaman') {
+        if (combo.key === 'suite') {
+          const spDmg = damageOtherEnemies(c, 0.35, dmg);
+          if (spDmg > 0) extraLog += ` 🌪️ Bourrasque (-${spDmg} PV zone) !`;
+        } else if (combo.key === 'brelan') {
+          const spDmg = damageOtherEnemies(c, 0.4, dmg);
+          if (spDmg > 0) extraLog += ` ⚡ Totem de Foudre (-${spDmg} PV zone) !`;
+        } else if (combo.key === 'full') {
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 5); });
+          extraLog += ` 🌧️ Pluie Régénérante (+5 PV à tous) !`;
+        } else if (combo.key === 'carre') {
+          const spDmg = damageOtherEnemies(c, 0.6, dmg);
+          if (spDmg > 0) extraLog += ` ⚡ Chaîne d'Éclairs (-${spDmg} PV zone) !`;
+        } else if (combo.key === 'yams') {
+          const spDmg = damageOtherEnemies(c, 0.75, dmg);
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 8); });
+          extraLog += ` 🌋 Cataclysme Élémentaire (${spDmg ? `-${spDmg} PV zone, ` : ''}+8 PV au groupe) !`;
+        }
+      } else if (actor.baseId === 'pretre') {
+        if (combo.key === 'suite') {
+          const injured = c.allies.filter(a => a.hp > 0).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+          if (injured) injured.hp = Math.min(injured.maxHp, injured.hp + 4);
+          extraLog += ` ✨ Prière d'Apaisement (+4 PV) !`;
+        } else if (combo.key === 'brelan') {
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 5); });
+          extraLog += ` ✨ Châtiment Sacré (+5 PV au groupe) !`;
+        } else if (combo.key === 'full') {
+          const spDmg = damageOtherEnemies(c, 0.35, dmg);
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 6); });
+          extraLog += ` 🌟 Nova Purificatrice (${spDmg ? `-${spDmg} PV zone, ` : ''}+6 PV au groupe) !`;
+        } else if (combo.key === 'carre') {
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 10); });
+          extraLog += ` ☀️ Grâce Céleste (+10 PV au groupe) !`;
+        } else if (combo.key === 'yams') {
+          const spDmg = damageOtherEnemies(c, 0.65, dmg);
+          c.allies.forEach(a => { if (a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + 15); });
+          extraLog += ` 🌞 Miracle Solaire (${spDmg ? `-${spDmg} PV zone, ` : ''}+15 PV au groupe) !`;
+        }
+      } else if (actor.baseId === 'undead') {
+        if (combo.key === 'suite') actor.hp = Math.min(actor.maxHp, actor.hp + 3);
+        if (combo.key === 'full') damageOtherEnemies(c, 0.35, dmg);
+        if (combo.key === 'carre') actor.hp = Math.min(actor.maxHp, actor.hp + 8);
+        if (combo.key === 'yams') actor.hp = Math.min(actor.maxHp, actor.hp + 12);
+      } else if (actor.baseId === 'golem') {
+        if (combo.key === 'suite') actor.hp = Math.min(actor.maxHp, actor.hp + 4);
+        if (combo.key === 'brelan') damageOtherEnemies(c, 0.35, dmg);
+        if (combo.key === 'carre') actor.hp = Math.min(actor.maxHp, actor.hp + 10);
+        if (combo.key === 'yams') damageOtherEnemies(c, 0.65, dmg);
+      }
+
+      if (c.enemies.every(e => e.hp <= 0)) {
+        endCombat(true);
+        render();
+        return;
+      }
+
+      const nextIdx = nextLivingAllyIndex(c.allies, c.activeAllyIdx);
+      if (nextIdx !== -1) {
+        c.activeAllyIdx = nextIdx;
+        if (!c.enemies[c.targetEnemyIdx] || c.enemies[c.targetEnemyIdx].hp <= 0) {
+          c.targetEnemyIdx = c.enemies.findIndex(e => e.hp > 0);
+        }
+        c.rollsLeft = 3;
+        c.held = [false, false, false, false, false];
+        c.hasRolledOnce = false;
+        c.msg = `${actor.name} : ${combo.attackName} (-${dmg} PV sur ${target.name}).${extraLog} Au tour de ${c.allies[nextIdx].name} !`;
+        render();
+        return;
+      }
+
+      let riposteSummary = [];
+      c.enemies.forEach(en => {
+        if (en.hp <= 0) return;
+        const livingAllies = c.allies.filter(a => a.hp > 0);
+        if (!livingAllies.length) return;
+        const golems = livingAllies.filter(a => a.baseId === 'golem');
+        const pool = golems.length && Math.random() < 0.65 ? golems : livingAllies;
+        const victim = pool[Math.floor(Math.random() * pool.length)];
+        const ripDmg = Math.max(2, Math.round((en.atk + Math.floor(Math.random() * 4)) * 0.45));
+        victim.hp = Math.max(0, victim.hp - ripDmg);
+        riposteSummary.push(`${en.name} → ${victim.name} (-${ripDmg})`);
+      });
+
+      if (c.allies.every(a => a.hp <= 0)) {
+        endCombat(false);
+        render();
+        return;
+      }
+
+      c.activeAllyIdx = nextLivingAllyIndex(c.allies, -1);
+      if (!c.enemies[c.targetEnemyIdx] || c.enemies[c.targetEnemyIdx].hp <= 0) {
+        c.targetEnemyIdx = c.enemies.findIndex(e => e.hp > 0);
+      }
+      c.rollsLeft = 3;
+      c.held = [false, false, false, false, false];
+      c.hasRolledOnce = false;
+      c.msg = `${actor.name} : ${combo.attackName} (-${dmg} PV).${extraLog} Riposte : ${riposteSummary.join(', ')}. Tour de ${c.allies[c.activeAllyIdx].name}.`;
+      render();
+    }
+
+    function endCombat(won) {
+      const c = G.combat;
+      const k = G.kingdoms[c.kId];
+      const tile = G.tiles[c.tIdx];
+
+      if (won) {
+        k.questStats = k.questStats || { battlesWon: 0, chestsOpened: 0, trades: 0 };
+        k.questStats.battlesWon += 1;
+        const defeatedEnemyCastle = tile.node && tile.node.kind === 'castle' && tile.node.ownerId !== k.id;
+        c.allies.forEach(a => {
+          if (a.isSummon) return;
+          const existing = k.heroes.find(h => h.uid === a.uid);
+          if (existing) {
+            existing.hp = Math.max(1, a.hp - (a.bonusShield || 0));
+          } else if (a.persistAfterCombat && a.hp > 0) {
+            k.heroes.push({
+              uid: a.uid,
+              baseId: 'undead',
+              name: a.name,
+              level: a.level,
+              xp: 0,
+              hp: a.hp,
+              maxHp: a.maxHp,
+              atk: a.atk,
+              mp: 4,
+              maxMp: 4,
+              pos: { r: tile.r, c: tile.c },
+              isUndead: true
+            });
+            k.partyIds.push(a.uid);
+          }
+        });
+
+        k.heroes = k.heroes.filter(h => !h.isUndead || c.allies.some(a => a.uid === h.uid && a.hp > 0));
+        k.partyIds = k.partyIds.filter(id => k.heroes.some(h => h.uid === id));
+
+        const livingHeroes = k.heroes.filter(h => h.pos.r === tile.r && h.pos.c === tile.c && !h.isUndead);
+        const sharedXp = Math.max(6, Math.round((tile.node.xp || c.lvl * 22) / Math.max(1, livingHeroes.length)));
+        let anyLeveledUp = false;
+
+        livingHeroes.forEach(h => {
+          h.xp += sharedXp;
+          while (h.level < 10 && h.xp >= xpNeed(h.level)) {
+            h.xp -= xpNeed(h.level);
+            h.level += 1;
+            h.maxHp += 6;
+            h.hp = h.maxHp;
+            h.atk += 3;
+            h.name = heroClassTitle(h.baseId, h.level, h.name);
+            anyLeveledUp = true;
+          }
+        });
+
+        const lvlText = anyLeveledUp ? ' (Niveau +1 : PV restaurés !)' : '';
+        if (c.isMine) {
+          tile.node.ownerId = k.id;
+          toast(`🏆 Mine Nv.${c.lvl} conquise (+${tile.node.amt * tile.node.level} ${RES_LABEL[tile.node.res]}/sem, +${sharedXp} XP)${lvlText}.`);
+        } else {
+          const loot = tile.node.loot || { or: 20 };
+          const lootMult = getLootMultiplier({ ...tile.node, terrain: tile.terrain }, k) * c.sp.mult;
+          for (const [rk, val] of Object.entries(loot)) {
+            k.resources[rk] = (k.resources[rk] || 0) + Math.max(1, Math.round(val * lootMult));
+          }
+          const gainedText = formatLootMap(loot, lootMult);
+          const rewardTitle = tile.node.kind === 'chest' ? chestTitle(tile.node.level) : (tile.node.kind === 'castle' ? 'Château rival conquis' : 'Gisement de ressources');
+          if (tile.node.kind === 'chest') k.questStats.chestsOpened += 1;
+          tile.node = null;
+          toast(`🏆 ${rewardTitle} ouvert ! Butin : ${gainedText} · +${sharedXp} XP${lvlText}.`);
+        }
+      } else {
+        k.heroes = k.heroes.filter(h => !h.isUndead);
+        k.partyIds = k.partyIds.filter(id => k.heroes.some(h => h.uid === id));
+        k.heroes.forEach(h => {
+          if (h.pos.r === tile.r && h.pos.c === tile.c) {
+            h.pos = { ...k.castlePos };
+            h.hp = h.maxHp;
+          }
+        });
+        toast('💀 Défaite : héros rapatriés au château.');
+      }
+      G.combat = null;
+    }
+
+    function endTurn() {
+      if (G.combat) return;
+      const k = activeK();
+      k.heroes.forEach(h => { h.mp = h.maxMp; });
+      G.turn += 1; G.day += 1;
+      if (G.day > 7) {
+        G.day = 1; G.week += 1;
+        G.tiles.forEach(t => {
+          if (t.node && t.node.kind === 'mine' && t.node.ownerId) {
+            const ok = G.kingdoms[t.node.ownerId];
+            if (ok) ok.resources[t.node.res] = (ok.resources[t.node.res] || 0) + t.node.amt * t.node.level;
+          }
+        });
+        toast(`📅 Fin de semaine ${G.week - 1} : mines récoltées !`);
+      }
+      if (G.mapNum === 2 && G.kingdoms[2]) {
+        G.activeId = G.activeId === 1 ? 2 : 1;
+        if (G.activeId === 2 && G.aiMode === 'ia') {
+          const aiK = G.kingdoms[2];
+          aiK.heroes.forEach(h => { h.mp = h.maxMp; });
+          const opts = G.tiles.filter(t => canMoveTo(aiK, t));
+          if (opts.length) {
+            const pick = opts[Math.floor(Math.random() * opts.length)];
+            aiK.heroes.forEach(h => {
+              h.pos = { r: pick.r, c: pick.c };
+              revealAround(aiK, pick.r, pick.c);
+            });
+          }
+          G.activeId = 1;
+        }
+      }
+      render();
+    }
+
+    const WORLD_W = 1440;
+    const WORLD_H = 960;
+    let tileHitBoxes = [];
+
+    function tileCenter(r, c) {
+      return { x: 120 + c * 150, y: 95 + r * 96 + (c % 2) * 48 };
+    }
+    const HEX_A = 100, HEX_B = 48;
+    function hexPath(ctx, x, y, a = HEX_A, b = HEX_B) {
+      ctx.beginPath();
+      ctx.moveTo(x + a, y); ctx.lineTo(x + a / 2, y + b); ctx.lineTo(x - a / 2, y + b);
+      ctx.lineTo(x - a, y); ctx.lineTo(x - a / 2, y - b); ctx.lineTo(x + a / 2, y - b);
+      ctx.closePath();
+    }
+    function hexNeighbors(r, c) {
+      const o = c % 2;
+      return [[-1,0],[1,0],[o?0:-1,-1],[o?1:0,-1],[o?0:-1,1],[o?1:0,1]]
+        .map(([dr, dc]) => ({ r: r + dr, c: c + dc }))
+        .filter(p => p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < GRID_SIZE);
+    }
+    function hexAdj(r1, c1, r2, c2) { return hexNeighbors(r1, c1).some(p => p.r === r2 && p.c === c2); }
+
+    const rnd = (n) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+    const TERRAIN_COL = {
+      route: ['#a8dc52', '#76b02c'], chateau: ['#a8dc52', '#76b02c'],
+      foret: ['#6cba3e', '#3b8528'], montagne: ['#c4bdad', '#8c8575'], desert: ['#f4dc92', '#d6b262']
+    };
+    function drawPalm(ctx, x, y, sc) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(2, 3, 14, 5, 0, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(5, -16, 2, -30); ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const ang = -Math.PI / 2 + (i - 2.5) * 0.62;
+        ctx.strokeStyle = i % 2 ? '#2f8f3a' : '#47b14a'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(2, -30);
+        ctx.quadraticCurveTo(2 + Math.cos(ang) * 14, -30 + Math.sin(ang) * 14 - 6, 2 + Math.cos(ang) * 24, -30 + Math.sin(ang) * 18 + 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function drawRock(ctx, x, y, sc) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(2, 5, 16, 5, 0, 0, 6.3); ctx.fill();
+      ctx.fillStyle = '#7d776c'; ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(-8, -14); ctx.lineTo(4, -20); ctx.lineTo(15, -6); ctx.lineTo(13, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#b4ad9f'; ctx.beginPath(); ctx.moveTo(-8, -14); ctx.lineTo(4, -20); ctx.lineTo(15, -6); ctx.lineTo(2, -4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function buildTerrainTextureCanvas() {
+      const off = document.createElement('canvas');
+      off.width = WORLD_W; off.height = WORLD_H;
+      const ctx = off.getContext('2d');
+
+      // Mer
+      const sea = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+      sea.addColorStop(0, '#2fb4cf'); sea.addColorStop(1, '#1b6aa5');
+      ctx.fillStyle = sea; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (let i = 0; i < 160; i++) {
+        const x = rnd(i + 1) * WORLD_W, y = rnd(i + 500) * WORLD_H;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 14, y - 5, x + 30, y); ctx.stroke();
+      }
+
+      const tiles = [...G.tiles].sort((p, q) => tileCenter(p.r, p.c).y - tileCenter(q.r, q.c).y);
+
+      // Eaux peu profondes + écume
+      tiles.forEach(t => {
+        const p = tileCenter(t.r, t.c);
+        hexPath(ctx, p.x, p.y + 10, HEX_A + 26, HEX_B + 16); ctx.fillStyle = 'rgba(130,235,230,.30)'; ctx.fill();
+      });
+      tiles.forEach(t => {
+        const p = tileCenter(t.r, t.c);
+        hexPath(ctx, p.x, p.y + 10, HEX_A + 8, HEX_B + 5); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 7; ctx.stroke();
+      });
+
+      if (!spritesReady) {
+      // Tuiles hexagonales en relief
+      tiles.forEach(t => {
+        const p = tileCenter(t.r, t.c), col = TERRAIN_COL[t.terrain] || TERRAIN_COL.route;
+        hexPath(ctx, p.x, p.y + 12, HEX_A - 2, HEX_B - 1); ctx.fillStyle = '#6e4b2b'; ctx.fill();
+        hexPath(ctx, p.x, p.y + 6, HEX_A - 2, HEX_B - 1); ctx.fillStyle = '#8a6238'; ctx.fill();
+        hexPath(ctx, p.x, p.y, HEX_A - 2, HEX_B - 1);
+        const g = ctx.createRadialGradient(p.x - 20, p.y - 12, 6, p.x, p.y, HEX_A);
+        g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke();
+      });
+
+      // Chemins de terre entre routes / châteaux
+      ctx.lineCap = 'round';
+      G.tiles.forEach(t => {
+        if (t.terrain !== 'route' && t.terrain !== 'chateau') return;
+        const p = tileCenter(t.r, t.c);
+        hexNeighbors(t.r, t.c).forEach(n => {
+          const u = G.tiles[n.r * GRID_SIZE + n.c];
+          if ((u.terrain !== 'route' && u.terrain !== 'chateau') || (n.r * 20 + n.c) < (t.r * 20 + t.c)) return;
+          const q = tileCenter(n.r, n.c);
+          [['#c98d4a', 12], ['#f0d49a', 6]].forEach(([c, w]) => {
+            ctx.strokeStyle = c; ctx.lineWidth = w;
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+          });
+        });
+      });
+
+      // Décors
+      tiles.forEach(t => {
+        const p = tileCenter(t.r, t.c), sd = t.seed * 7 + t.r * 3 + t.c;
+        const at = (i, rx, ry) => ({ x: p.x + (rnd(sd + i) - .5) * rx, y: p.y + (rnd(sd + i + 50) - .5) * ry });
+        if (t.node) return;
+        if (t.terrain === 'foret') for (let i = 0; i < 3; i++) { const q = at(i, 120, 40); drawPalm(ctx, q.x, q.y + 8, 0.9 + rnd(sd + i) * .3); }
+        else if (t.terrain === 'montagne') for (let i = 0; i < 2; i++) { const q = at(i, 90, 30); drawRock(ctx, q.x, q.y + 8, 1.1 + rnd(sd + i) * .5); }
+        else if (t.terrain === 'desert') {
+          ctx.strokeStyle = 'rgba(160,110,40,.35)'; ctx.lineWidth = 3;
+          for (let i = 0; i < 3; i++) { const q = at(i, 110, 50); ctx.beginPath(); ctx.moveTo(q.x - 14, q.y); ctx.quadraticCurveTo(q.x, q.y - 7, q.x + 14, q.y); ctx.stroke(); }
+        } else {
+          for (let i = 0; i < 7; i++) {
+            const q = at(i, 150, 70);
+            ctx.strokeStyle = i % 3 ? '#4f9a22' : '#c8f08a'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - 2, q.y - 6); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + 3, q.y - 5); ctx.stroke();
+          }
+          const f = at(9, 110, 40); ctx.fillStyle = '#fff3a8'; ctx.beginPath(); ctx.arc(f.x, f.y, 3, 0, 6.3); ctx.fill();
+        }
+      });
+
+      }
+
+      const vg = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, WORLD_H * 0.4, WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.62);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(5,20,40,0.4)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      terrainCache = off;
+      return off;
+    }
+
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+    function lg(ctx, x0, y0, x1, y1, c0, c1) { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); return g; }
+    function shadow(ctx, rx) { ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(0, 14, rx, rx * 0.32, 0, 0, 6.3); ctx.fill(); }
+
+    // ===== Sprites Kenney (Hexagon Kit, CC0) rendus dans assets/hex/ =====
+    const SPR = {}, SPR_W = 410, SPR_H = 560, SPR_CX = 205, SPR_CY = 450, SPR_LIFT = 26;
+    const SPR_NAMES = ['grass','grass-hill','grass-forest','sand','sand-desert','sand-rocks','stone','stone-hill','stone-mountain','stone-rocks','building-castle','building-mine'];
+    let spritesReady = false;
+    const LIFT = () => spritesReady ? SPR_LIFT : 0;
+    function loadTileSprites() {
+      let done = 0, failed = 0;
+      const fin = () => {
+        if (++done < SPR_NAMES.length) return;
+        spritesReady = failed === 0; terrainCache = null;
+        try { if (currentScreen === 'map') drawMapCanvas(activeK()); } catch (e) {}
+      };
+      SPR_NAMES.forEach(n => {
+        const im = new Image();
+        im.onload = () => { SPR[n] = im; fin(); };
+        im.onerror = () => { failed++; fin(); };
+        im.src = 'assets/hex/' + n + '.png';
+      });
+    }
+    function tileSpriteName(t) {
+      const v = Math.abs(Math.floor(t.seed || 0) + t.r * 7 + t.c * 3) % 4;
+      if (t.terrain === 'foret') return 'grass-forest';
+      if (t.terrain === 'montagne') return ['stone-mountain', 'stone-hill', 'stone-rocks', 'stone-mountain'][v];
+      if (t.terrain === 'desert') return ['sand-desert', 'sand-rocks', 'sand', 'sand-desert'][v];
+      return v === 0 ? 'grass-hill' : 'grass';
+    }
+    let sortedFor = null, sortedTiles = [];
+    function getSortedTiles() {
+      if (sortedFor !== G.tiles) {
+        sortedFor = G.tiles;
+        sortedTiles = [...G.tiles].sort((p, q) => { const a = tileCenter(p.r, p.c), b = tileCenter(q.r, q.c); return a.y - b.y || a.x - b.x; });
+      }
+      return sortedTiles;
+    }
+    function drawSprite(ctx, im, x, y) { ctx.drawImage(im, x - SPR_CX / 2, y - SPR_CY / 2, SPR_W / 2, SPR_H / 2); }
+
+    function drawPixelEntity(ctx, x, y, kind, colorMain, level = 1, resourceType = '') {
+      const nm = { castle: 'building-castle', mine: 'building-mine' }[kind];
+      if (nm && SPR[nm]) {
+        ctx.save(); ctx.imageSmoothingEnabled = true;
+        drawSprite(ctx, SPR[nm], x, y + LIFT());
+        if (kind === 'castle' && colorMain) {
+          hexPath(ctx, x, y, HEX_A - 8, HEX_B - 5); ctx.strokeStyle = colorMain; ctx.lineWidth = 5; ctx.globalAlpha = 0.9; ctx.stroke();
+        }
+        ctx.restore();
+        return;
+      }
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+      ctx.lineJoin = 'round';
+
+      if (kind === 'castle') {
+        const col = colorMain || '#2563eb';
+        shadow(ctx, 50);
+        const tower = (cx, w, h) => {
+          ctx.fillStyle = lg(ctx, cx - w, 0, cx + w, 0, '#f1f5f9', '#8b97a8');
+          rr(ctx, cx - w, -h, w * 2, h + 14, 3); ctx.fill();
+          ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.moveTo(cx - w - 4, -h + 2); ctx.lineTo(cx, -h - 22); ctx.lineTo(cx + w + 4, -h + 2); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.35)';
+          ctx.beginPath(); ctx.moveTo(cx - w - 4, -h + 2); ctx.lineTo(cx, -h - 22); ctx.lineTo(cx - 2, -h + 2); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#1f2937'; rr(ctx, cx - 2.5, -h + 10, 5, 9, 2); ctx.fill();
+        };
+        // mur + donjon
+        ctx.fillStyle = lg(ctx, 0, -18, 0, 14, '#e2e8f0', '#94a3b8');
+        rr(ctx, -30, -18, 60, 32, 3); ctx.fill(); ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 1.5; ctx.stroke();
+        for (let i = -28; i < 28; i += 11) { ctx.fillStyle = '#cbd5e1'; ctx.fillRect(i, -23, 7, 6); }
+        tower(-34, 10, 36); tower(34, 10, 36); tower(0, 12, 46);
+        ctx.fillStyle = '#2b1d10'; ctx.beginPath(); ctx.moveTo(-8, 14); ctx.lineTo(-8, 0); ctx.arc(0, 0, 8, Math.PI, 0); ctx.lineTo(8, 14); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#b8892f'; ctx.lineWidth = 1.5; ctx.stroke();
+        // drapeau
+        ctx.strokeStyle = '#374151'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(0, -80); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(1, -80); ctx.quadraticCurveTo(9, -78, 15, -74); ctx.quadraticCurveTo(9, -72, 1, -69); ctx.closePath(); ctx.fill();
+      } else if (kind === 'mine') {
+        shadow(ctx, 38);
+        ctx.fillStyle = lg(ctx, -30, -28, 30, 14, '#b9b2a4', '#6b6458');
+        ctx.beginPath(); ctx.moveTo(-36, 14); ctx.quadraticCurveTo(-34, -22, -8, -30); ctx.quadraticCurveTo(24, -32, 36, 14); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#4a443a'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#14100c'; ctx.beginPath(); ctx.moveTo(-13, 14); ctx.lineTo(-13, -6); ctx.quadraticCurveTo(0, -18, 13, -6); ctx.lineTo(13, 14); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-14, 14); ctx.lineTo(-14, -6); ctx.quadraticCurveTo(0, -20, 14, -6); ctx.lineTo(14, 14); ctx.stroke();
+        [[-24, -4], [22, 2], [-4, -24], [26, -10]].forEach(([gx, gy], i) => {
+          ctx.fillStyle = i % 2 ? '#fde047' : '#f59e0b';
+          ctx.beginPath(); ctx.moveTo(gx - 4, gy + 3); ctx.lineTo(gx, gy - 5); ctx.lineTo(gx + 5, gy + 3); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(gx - 1, gy - 3, 2, 2);
+        });
+      } else if (kind === 'chest') {
+        shadow(ctx, 28);
+        ctx.shadowColor = 'rgba(255,220,100,.8)'; ctx.shadowBlur = 14;
+        ctx.fillStyle = lg(ctx, 0, -6, 0, 14, '#b9732f', '#7a4318');
+        rr(ctx, -20, -4, 40, 18, 3); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = lg(ctx, 0, -20, 0, -2, '#d8924a', '#9a5a22');
+        ctx.beginPath(); ctx.moveTo(-20, -3); ctx.quadraticCurveTo(-20, -22, 0, -22); ctx.quadraticCurveTo(20, -22, 20, -3); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#3d2008'; ctx.lineWidth = 1.5; rr(ctx, -20, -4, 40, 18, 3); ctx.stroke();
+        ctx.fillStyle = '#f5c542';
+        ctx.fillRect(-14, -20, 4, 34); ctx.fillRect(10, -20, 4, 34); ctx.fillRect(-20, -5, 40, 3);
+        rr(ctx, -4, -8, 8, 10, 2); ctx.fill(); ctx.fillStyle = '#3d2008'; ctx.fillRect(-1, -4, 2, 4);
+        ctx.fillStyle = '#fff7c2'; ctx.fillRect(-5, -26, 2, 6); ctx.fillRect(-7, -24, 6, 2);
+      } else if (kind === 'resource') {
+        shadow(ctx, 28);
+        [[-14, 4, 12, '#f472b6', '#be185d'], [14, 5, 11, '#4ade80', '#15803d'], [0, 2, 17, '#60a5fa', '#1d4ed8']].forEach(([gx, gy, h, c1, c2]) => {
+          ctx.save(); ctx.translate(gx, gy);
+          ctx.shadowColor = c1; ctx.shadowBlur = 12;
+          ctx.fillStyle = lg(ctx, -8, -h, 8, 8, c1, c2);
+          ctx.beginPath(); ctx.moveTo(0, -h * 1.6); ctx.lineTo(8, -h * 0.5); ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-8, -h * 0.5); ctx.closePath(); ctx.fill();
+          ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,.55)';
+          ctx.beginPath(); ctx.moveTo(0, -h * 1.6); ctx.lineTo(-8, -h * 0.5); ctx.lineTo(-3, -h * 0.4); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        });
+      }
+      ctx.restore();
+    }
+
+    function drawSingleHeroSprite(ctx, x, y, heroObj, borderColor, isSelected, lift = 0) {
+      const img = heroObj ? getHeroImage(heroObj.baseId) : null;
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+
+      // Ombre sous les pieds
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 15, 15 - lift * 0.3, 5 - lift * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(0, -lift);
+      if (isSelected && !lift) ctx.translate(0, Math.sin(performance.now() / 260) * 0);
+
+      if (img) {
+        // Conserver les proportions originales du PNG
+        const maxWidth = 84;
+        const maxHeight = 100;
+
+        const scale = Math.min(
+          maxWidth / img.naturalWidth,
+          maxHeight / img.naturalHeight
+        );
+
+        const w = img.naturalWidth * scale;
+        const h = img.naturalHeight * scale;
+
+        const dx = x - w / 2;
+        const dy = y + 13 - h;
+
+        // Médaillon arrondi
+        const hc = isSelected ? '#facc15' : (borderColor || '#3b82f6');
+        ctx.save();
+        if (isSelected) { ctx.shadowColor = '#facc15'; ctx.shadowBlur = 16; }
+        rr(ctx, dx - 4, dy - 4, w + 8, h + 8, 9);
+        ctx.fillStyle = lg(ctx, 0, dy, 0, dy + h, 'rgba(70,52,30,.92)', 'rgba(24,16,8,.92)');
+        ctx.fill();
+        ctx.lineWidth = isSelected ? 3 : 2.5; ctx.strokeStyle = hc; ctx.stroke();
+        ctx.restore();
+
+        ctx.drawImage(img, dx, dy, w, h);
+
+      } else {
+        ctx.font = '24px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.fillText(
+          heroObj && heroObj.baseId === 'necromancien' ? '💀' : '🛡️',
+          x,
+          y - 5
+        );
+      }
+
+      ctx.restore();
+    }
+
+    function drawMapCanvas(k) {
+      const canvas = document.getElementById('mapCanvas');
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      canvas.width = Math.round(rect.width);
+      canvas.height = Math.round(rect.height);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      if (!terrainCache) buildTerrainTextureCanvas();
+
+      ctx.fillStyle = '#050403';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const baseScale = Math.max(canvas.width / WORLD_W, canvas.height / WORLD_H);
+      const totalScale = baseScale * cam.scale;
+      const offsetX = canvas.width * 0.5 + cam.x - (WORLD_W * 0.5) * totalScale;
+      const offsetY = canvas.height * 0.5 + cam.y - (WORLD_H * 0.5) * totalScale;
+
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(totalScale, totalScale);
+
+      const T = performance.now() / 1000;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(terrainCache, 0, 0);
+      ctx.fillStyle = 'rgba(13, 10, 20, 0.19)';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      const vignette = ctx.createRadialGradient(WORLD_W * .5, WORLD_H * .48, WORLD_H * .12, WORLD_W * .5, WORLD_H * .48, WORLD_W * .68);
+      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(1, 'rgba(5,3,10,.48)');
+      ctx.fillStyle = vignette; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      if (spritesReady) {
+        ctx.lineCap = 'round'; ctx.lineWidth = 3;
+        for (let i = 0; i < 80; i++) {
+          const x = rnd(i * 3 + 1) * WORLD_W + Math.sin(T * 0.8 + i) * 8, y = rnd(i * 3 + 2) * WORLD_H;
+          ctx.strokeStyle = `rgba(255,255,255,${0.12 + 0.2 * Math.max(0, Math.sin(T * 1.7 + i * 1.3))})`;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 12, y - 4, x + 26, y); ctx.stroke();
+        }
+      }
+      getSortedTiles().forEach(t => {
+        const pt = tileCenter(t.r, t.c);
+        if (!isTileRevealed(k, t.r, t.c)) {
+          hexPath(ctx, pt.x, pt.y + 6, HEX_A + 2, HEX_B + 4);
+          ctx.fillStyle = 'rgba(14,22,34,0.92)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(150,175,210,0.18)'; ctx.lineWidth = 2; ctx.stroke();
+        } else {
+          const im = SPR[tileSpriteName(t)];
+          if (im) drawSprite(ctx, im, pt.x, pt.y);
+        }
+      });
+      if (spritesReady) {
+        for (let i = 0; i < 3; i++) {
+          const cx = ((T * 14 + i * 620) % (WORLD_W + 900)) - 450, cy = 220 + i * 290;
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.45);
+          const g = ctx.createRadialGradient(0, 0, 20, 0, 0, 300);
+          g.addColorStop(0, 'rgba(5,25,45,0.16)'); g.addColorStop(1, 'rgba(5,25,45,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 300, 0, 6.3); ctx.fill(); ctx.restore();
+        }
+      }
+      ctx.imageSmoothingEnabled = false;
+
+      const controlled = getControlledUnits(k);
+      const controlledIds = new Set(controlled.map(u => u.uid));
+
+      tileHitBoxes = [];
+      const deferred = [];
+      G.tiles.forEach(t => {
+        const pt0 = tileCenter(t.r, t.c);
+        const pt = { x: pt0.x, y: pt0.y - LIFT() };
+        const revealed = isTileRevealed(k, t.r, t.c);
+
+        if (!revealed) {
+          tileHitBoxes.push({ tile: t, x: pt.x, y: pt.y });
+          return;
+        }
+
+        const reach = canMoveTo(k, t);
+
+        ctx.save();
+        hexPath(ctx, pt.x, pt.y, HEX_A - 6, HEX_B - 4);
+        if (reach) {
+          ctx.fillStyle = 'rgba(255, 235, 120, 0.30)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 240, 150, 0.95)'; ctx.lineWidth = 3.5; ctx.stroke();
+        }
+        ctx.restore();
+
+        let label = '';
+        if (t.node) {
+          if (t.node.kind === 'castle') {
+            drawPixelEntity(ctx, pt.x, pt.y, 'castle', t.node.ownerId === 1 ? '#2563eb' : '#dc2626');
+            label = `Château ${t.node.ownerId}`;
+          } else if (t.node.kind === 'mine') {
+            drawPixelEntity(ctx, pt.x, pt.y, 'mine', null);
+            const mText = (t.node.monsters || []).join('+');
+            label = `⚔️ ${mText} Nv.${t.node.level}`;
+          } else if (t.node.kind === 'chest') {
+            drawPixelEntity(ctx, pt.x, pt.y, 'chest', null, t.node.level);
+            const mText = (t.node.monsters || []).join('+');
+            label = `⚔️ ${mText} Nv.${t.node.level}`;
+          } else if (t.node.kind === 'resource') {
+            drawPixelEntity(ctx, pt.x, pt.y, 'resource', null, t.node.level, Object.keys(t.node.loot || {})[0]);
+            const mText = (t.node.monsters || []).join('+');
+            label = `⚔️ ${mText} Nv.${t.node.level}`;
+          }
+        }
+
+        const k1Here = mainHeroes(G.kingdoms[1]).filter(h => h.pos.r === t.r && h.pos.c === t.c);
+        const k2Here = G.kingdoms[2] ? mainHeroes(G.kingdoms[2]).filter(h => h.pos.r === t.r && h.pos.c === t.c) : [];
+        const allHere = [
+          ...k1Here.map(h => ({ h, color: '#3b82f6', kId: 1 })),
+          ...k2Here.map(h => ({ h, color: '#ef4444', kId: 2 }))
+        ];
+
+        if (allHere.length > 0) {
+          allHere.forEach((item, idx) => {
+            const offset = (idx - (allHere.length - 1) / 2) * 78;
+            const isSel = item.kId === G.activeId && controlledIds.has(item.h.uid);
+            if (moveAnim && moveAnim.uids.has(item.h.uid)) { deferred.push({ item, bx: pt.x + offset, by: pt.y - 4, isSel }); return; }
+            drawSingleHeroSprite(ctx, pt.x + offset, pt.y - 4, item.h, item.color, isSel);
+          });
+          if (k1Here.length && k2Here.length) {
+            label = 'Ch.1 & Ch.2';
+          } else if (k1Here.length) {
+            label = k1Here.map(h => h.name).join(' + ');
+          } else {
+            label = k2Here.map(h => h.name).join(' + ');
+          }
+        }
+
+        if (label) {
+          ctx.save();
+          ctx.font = 'bold 11px system-ui, sans-serif';
+          const tw = ctx.measureText(label).width + 16;
+          rr(ctx, pt.x - tw * 0.5, pt.y + 20, tw, 17, 8);
+          ctx.fillStyle = lg(ctx, 0, pt.y + 20, 0, pt.y + 37, '#4a3a1c', '#1d1408'); ctx.fill();
+          ctx.strokeStyle = '#e8bd55'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = '#fff3c4';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, pt.x, pt.y + 29);
+          ctx.restore();
+        }
+
+        tileHitBoxes.push({ tile: t, x: pt.x, y: pt.y });
+      });
+
+      if (moveAnim) {
+        const p = Math.min(1, (performance.now() - moveAnim.t0) / moveAnim.dur);
+        const e = easeIO(p);
+        deferred.forEach(d => {
+          const f = tileCenter(moveAnim.froms[d.item.h.uid].r, moveAnim.froms[d.item.h.uid].c);
+          const t = tileCenter(moveAnim.to.r, moveAnim.to.c);
+          // nuage de poussière au départ
+          ctx.save();
+          for (let i = 0; i < 3; i++) {
+            ctx.globalAlpha = Math.max(0, 0.45 * (1 - p));
+            ctx.fillStyle = '#e7d7b7';
+            ctx.beginPath();
+            ctx.arc(f.x + d.bx - t.x + (i - 1) * 9, f.y + 8 - p * 6 * (i + 1) / 2, 4 + p * 9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          const x = d.bx + (f.x - t.x) * (1 - e);
+          const y = d.by + (f.y - t.y) * (1 - e);
+          drawSingleHeroSprite(ctx, x, y, d.item.h, d.item.color, d.isSel, Math.sin(p * Math.PI) * 18);
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function clampCam() {
+      const maxX = WORLD_W * 0.45 * cam.scale;
+      const maxY = WORLD_H * 0.45 * cam.scale;
+      cam.x = Math.max(-maxX, Math.min(maxX, cam.x));
+      cam.y = Math.max(-maxY, Math.min(maxY, cam.y));
+    }
+
+    function adjustZoom(delta) {
+      cam.scale = Math.max(0.85, Math.min(2.2, Number((cam.scale + delta).toFixed(2))));
+      clampCam();
+      render();
+    }
+
+    function resetCamera() {
+      cam = { x: 0, y: 0, scale: 1.05 };
+      render();
+    }
+
+    function handleCanvasTap(clientX, clientY) {
+      if (drag.moved || G.combat || currentScreen !== 'map') return;
+      const canvas = document.getElementById('mapCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+
+      const baseScale = Math.max(canvas.width / WORLD_W, canvas.height / WORLD_H);
+      const totalScale = baseScale * cam.scale;
+      const offsetX = canvas.width * 0.5 + cam.x - (WORLD_W * 0.5) * totalScale;
+      const offsetY = canvas.height * 0.5 + cam.y - (WORLD_H * 0.5) * totalScale;
+
+      const wx = (sx - offsetX) / totalScale;
+      const wy = (sy - offsetY) / totalScale;
+
+      let best = null;
+      let bestDist = 80;
+      for (const hb of tileHitBoxes) {
+        const d = Math.hypot((wx - hb.x) * 0.64, wy - hb.y);
+        if (d < bestDist) {
+          bestDist = d;
+          best = hb.tile;
+        }
+      }
+      if (best) moveToTile(best);
+    }
+
+    function initCanvasGestures() {
+      const canvas = document.getElementById('mapCanvas');
+      canvas.addEventListener('pointerdown', (e) => {
+        drag.active = true;
+        drag.moved = false;
+        drag.startX = e.clientX;
+        drag.startY = e.clientY;
+        drag.origX = cam.x;
+        drag.origY = cam.y;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag.active) return;
+        const dx = e.clientX - drag.startX;
+        const dy = e.clientY - drag.startY;
+        if (Math.hypot(dx, dy) > 8) drag.moved = true;
+        if (drag.moved) {
+          cam.x = drag.origX + dx * 1.2;
+          cam.y = drag.origY + dy * 1.2;
+          clampCam();
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!drag.active) return;
+        drag.active = false;
+        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        if (!drag.moved) handleCanvasTap(e.clientX, e.clientY);
+        setTimeout(() => { drag.moved = false; }, 50);
+      });
+
+      window.addEventListener('resize', () => {
+        if (currentScreen === 'map') drawMapCanvas(activeK());
+      });
+    }
+
+    function render() {
+      document.getElementById('homeScreen').style.display = currentScreen === 'home' ? 'flex' : 'none';
+      document.getElementById('castleScreen').style.display = currentScreen === 'castle' ? 'flex' : 'none';
+      document.getElementById('mapScreen').style.display = currentScreen === 'map' ? 'flex' : 'none';
+
+      if (currentScreen === 'home') {
+        refreshSaveIndicators();
+      }
+
+      if (currentScreen !== 'home' && G.activeId) {
+        const k = activeK(); const r = k.resources;
+        const controlled = getControlledUnits(k);
+        const mp = controlled.length ? Math.min(...controlled.map(h => h.mp)) : 0;
+
+        document.getElementById('mapHudTop').innerHTML = `
+          <span>🏰 ${RACES[k.raceKey].name} (Nv.${k.castleLvl}/5) · ⚡ ${mp} PM</span>
+          <span>🪙 ${r.or} · ♦️ ${r.rubis} · 💚 ${r.emeraudes} · 💎 ${r.diamants} · ⚙️ ${r.acier}</span>
+          <span>📅 J${G.day}/7 · S${G.week} · 📜 ${getMainQuestState(k).complete ? 'Victoire !' : 'Quête principale'}</span>
+        `;
+
+        const movableHeroes = mainHeroes(k);
+        const partyHeroes = movableHeroes.filter(h => k.partyIds.includes(h.uid));
+
+        let selectorHtml = `<span style="font-size:0.68rem;color:#f3dfb8;font-weight:700;">Déplacer :</span>`;
+        if (partyHeroes.length > 1) {
+          selectorHtml += `
+            <button class="hero-chip ${k.selectedControl === 'group' ? 'selected' : ''}" onclick="selectMapControl('group')">
+              👥 Groupe (${partyHeroes.length})
+            </button>
+          `;
+        }
+        movableHeroes.forEach(h => {
+          const isSel = k.selectedControl === h.uid || (controlled.length === 1 && controlled[0].uid === h.uid);
+          selectorHtml += `
+            <button class="hero-chip ${isSel ? 'selected' : ''}" onclick="selectMapControl('${h.uid}')">
+              ${heroAvatarHtml(h.baseId, 18)}
+              <span>${h.name} (${h.mp}/${h.maxMp} PM)</span>
+            </button>
+          `;
+        });
+        document.getElementById('heroSelectorBar').innerHTML = selectorHtml;
+
+        if (currentScreen === 'castle') {
+          document.getElementById('castleTitle').textContent = `🏰 Château — ${RACES[k.raceKey].name} (Nv.${k.castleLvl}/5)`;
+          document.getElementById('castleResSummary').textContent = `🪙 ${r.or} Or · ♦️ ${r.rubis} Rubis · 💚 ${r.emeraudes} Émeraudes · 💎 ${r.diamants} Diamants · ⚙️ ${r.acier} Acier · 🧪 ${k.potions} Potions`;
+
+          const list = document.getElementById('castleList');
+          if (castleTab === 'buildings') {
+            const gc = k.castleLvl * 40, sc = k.castleLvl * 2;
+            list.innerHTML = `
+              <div class="row-card">
+                <div class="row-top"><span>🏰 Château Niveau ${k.castleLvl}/5</span></div>
+                <button class="gold" ${k.castleLvl >= 5 ? 'disabled' : ''} onclick="upgradeCastle()">Améliorer (${gc} Or, ${sc} Acier)</button>
+              </div>
+              <div class="row-card">
+                <div class="row-top"><span>🛌 Auberge</span></div>
+                <button class="ok" onclick="restInn()">Se reposer & soigner tout le monde (10 Or)</button>
+              </div>
+              <div class="row-card">
+                <div class="row-top"><span>🧪 Réserve de potions (Stock : ${k.potions})</span></div>
+                <button onclick="buyShopPotion()">Acheter une potion (15 Or)</button>
+              </div>
+              <div class="row-card">
+                <div class="row-top"><span>⚖️ Marché du royaume</span><span>${k.buildings?.market ? '✅ Construit' : '🏗️ À construire'}</span></div>
+                <div class="desc" style="text-align:left">Échange les rubis, émeraudes, diamants et l’acier contre de l’or, ou dépense ton or pour acheter des ressources.</div>
+                ${k.buildings?.market
+                  ? '<button class="ok" onclick="openMarketModal()">Ouvrir le marché</button>'
+                  : `<button class="gold" ${k.castleLvl < 2 || k.resources.or < 90 || k.resources.acier < 5 ? 'disabled' : ''} onclick="buildMarket()">Construire — 90 Or · 5 Acier (Château Nv.2)</button>`}
+              </div>
+            `;
+          } else if (castleTab === 'heroes') {
+            list.innerHTML = k.heroes.map(h => {
+              const inP = k.partyIds.includes(h.uid);
+              const atkSet = getHeroAttackSet(h.baseId);
+              return `
+                <div class="row-card">
+                  <div class="row-top">
+                    <span style="display:flex;align-items:center;gap:8px;">
+                      ${heroAvatarHtml(h.baseId, 34)}
+                      <span>${h.name} (Nv.${h.level}) · Case (${h.pos.r + 1},${h.pos.c + 1})</span>
+                    </span>
+                    ${h.isUndead ? '<span>🧟 Compagnon</span>' : `<button onclick="toggleParty('${h.uid}')">${inP ? '✅ Groupe' : '➕ Groupe'}</button>`}
+                  </div>
+                  <div>PV ${h.hp}/${h.maxHp} · ATQ ${h.atk} · PM ${h.mp}/${h.maxMp} · XP ${h.xp}/${xpNeed(h.level)}</div>
+                  <div style="color:#fde68a;font-size:0.7rem;">⭐ Ultime (Yams) : ${atkSet.yams.name} — ${atkSet.yams.desc}</div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            list.innerHTML = TAVERN_HEROES.map(t => {
+              const okLvl = k.castleLvl >= t.lvlReq;
+              const atkSet = getHeroAttackSet(t.id);
+              return `
+                <div class="row-card">
+                  <div class="row-top">
+                    <span style="display:flex;align-items:center;gap:8px;">
+                      ${heroAvatarHtml(t.id, 34)}
+                      <span>${t.name} (Château Nv.${t.lvlReq})</span>
+                    </span>
+                    <button ${!okLvl ? 'disabled' : ''} onclick="recruitTavern('${t.id}')">${t.gold} Or</button>
+                  </div>
+                  <div>ATQ ${t.atk} · PV ${t.hp} · PM ${t.mp}</div>
+                  <div style="color:#fde68a;font-size:0.7rem;">⭐ Ultime (Yams) : ${atkSet.yams.name} — ${atkSet.yams.desc}</div>
+                </div>
+              `;
+            }).join('');
+          }
+        } else if (currentScreen === 'map') {
+          drawMapCanvas(k);
+        }
+      }
+
+      const cModal = document.getElementById('combatModal');
+      if (G.combat) {
+        cModal.classList.add('open');
+        const c = G.combat;
+        const k = G.kingdoms[c.kId];
+        const actor = c.allies[c.activeAllyIdx] || c.allies[0];
+        const combo = evaluateDiceCombo(c.dice, actor.baseId);
+        const atkSet = getHeroAttackSet(actor.baseId);
+
+        document.getElementById('combatTitle').textContent = `⚔️ Combat (Nv.${c.lvl}) — Tour de ${actor.name}`;
+        document.getElementById('combatBody').innerHTML = `
+          <div style="color:#fde68a; font-weight:800; font-size:0.73rem;">
+            🎁 Récompense : ${c.lootSummary} · ℹ️ Maintiens appuyé sur une attaque ci-dessous pour voir ses dégâts et son effet.
+          </div>
+
+          <div class="combat-arena">
+            <div class="side-col">
+              <div class="side-title">🛡️ Ton Groupe (${c.allies.filter(a => a.hp > 0).length} actif(s))</div>
+              ${c.allies.map((a, idx) => {
+                const pct = Math.max(0, Math.min(100, Math.round((a.hp / Math.max(1, a.maxHp)) * 100)));
+                const isTurn = idx === c.activeAllyIdx && a.hp > 0;
+                return `
+                  <div class="unit-card ${isTurn ? 'active-turn' : ''} ${a.hp <= 0 ? 'dead' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                      <span style="display:flex;align-items:center;gap:6px;font-weight:800;">
+                        ${heroAvatarHtml(a.baseId, 26)}
+                        <span>${a.name} ${isTurn ? '◀' : ''}</span>
+                      </span>
+                      <span>${a.hp}/${a.maxHp} PV · ⚔️${a.atk}</span>
+                    </div>
+                    <div class="hp-track"><div class="hp-fill hp-hero" style="width:${pct}%;"></div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="side-col">
+              <div class="side-title">👹 Ennemis (Touche pour cibler)</div>
+              ${c.enemies.map((en, idx) => {
+                const pct = Math.max(0, Math.min(100, Math.round((en.hp / Math.max(1, en.maxHp)) * 100)));
+                const isTgt = idx === c.targetEnemyIdx && en.hp > 0;
+                return `
+                  <div class="unit-card targetable ${isTgt ? 'selected-target' : ''} ${en.hp <= 0 ? 'dead' : ''}" onclick="selectCombatTarget(${idx})">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;">
+                      <span>${isTgt ? '🎯 ' : ''}${en.name}</span>
+                      <span>${en.hp}/${en.maxHp} PV · ⚔️${en.atk}</span>
+                    </div>
+                    <div class="hp-track"><div class="hp-fill hp-enemy" style="width:${pct}%;"></div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div style="color:#facc15; font-weight:800; font-size:0.78rem;">
+            Attaque prête : ${c.hasRolledOnce ? `${combo.attackName} (${combo.rule} · Somme ${combo.sum})` : 'En attente de lancer'}
+          </div>
+
+          <div class="dice-row">
+            <div class="die sp">${RACES[k.raceKey].spName}<span class="die-sub">${c.sp.label}</span></div>
+            ${c.dice.map((d, idx) => `
+              <div class="die ${c.held[idx] ? 'held' : ''} ${c.justRolled && c.justRolled.includes(idx) ? 'rolling' : ''}" style="animation-delay:${idx * 60}ms" onclick="toggleHoldDie(${idx})">
+                ${c.hasRolledOnce ? dieFace(d, idx) : '<div class="face q">?</div>'}
+                <span class="die-sub">${c.held[idx] ? 'GARDÉ' : 'LIBRE'}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="combo-guide">
+            ${COMBO_LIST.map(item => {
+              const isAct = c.hasRolledOnce && combo.key === item.key;
+              const info = atkSet[item.key] || atkSet.base;
+              const isUlt = item.key === 'yams';
+              return `
+                <div class="combo-pill ${isUlt ? 'ultimate-pill' : ''} ${isAct ? 'active-combo' : ''}"
+                     onpointerdown="startPillPress('${item.key}')"
+                     onpointerup="cancelPillPress()"
+                     onpointerleave="cancelPillPress()"
+                     onpointercancel="cancelPillPress()"
+                     oncontextmenu="event.preventDefault(); showAttackTooltip('${item.key}')">
+                  <div class="combo-pill-top">
+                    <span>${isUlt ? '⭐ ' : ''}${info.name}</span>
+                  </div>
+                  <div class="combo-pill-sub">${item.rule} · (appui long)</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="font-weight:700; color:#e2e8f0; font-size:0.76rem;">${c.msg}</div>
+        `;
+        document.getElementById('btnRollDice').disabled = c.rollsLeft <= 0;
+        const btnPot = document.getElementById('btnUsePotion');
+        btnPot.textContent = `🧪 Potion (${k.potions})`;
+        btnPot.disabled = k.potions <= 0 || actor.hp >= actor.maxHp;
+        document.getElementById('btnLaunchAttack').disabled = !c.hasRolledOnce;
+      } else {
+        cModal.classList.remove('open');
+        hideAttackTooltip();
+      }
+    }
+
+    loadHeroSprites();
+    loadTileSprites();
+    let lastAmb = 0;
+    (function ambient(now) {
+      requestAnimationFrame(ambient);
+      if (now - lastAmb < 40 || document.hidden || moveAnim || !spritesReady) return;
+      lastAmb = now;
+      try { if (currentScreen === 'map' && G && G.tiles) drawMapCanvas(activeK()); } catch (e) {}
+    })(0);
+    initCanvasGestures();
+    refreshSaveIndicators();
+  </script>
+</body>
+</html>
