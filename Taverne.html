@@ -262,6 +262,7 @@
         // --- ETAT GLOBAL DU JEU ---
         let state = {
             phase: 'SETUP',
+            isRulesOpen: false,
             selectedRaceId: 'dwarf',
             players: [],
             round: 1,
@@ -336,6 +337,17 @@
             const hasLedSuit = hand.some(c => c.type === TYPES.NUMBER && c.suit === ledSuit);
             if (!hasLedSuit) return hand;
             return hand.filter(c => c.type !== TYPES.NUMBER || c.suit === ledSuit);
+        };
+
+        // --- MODALE REGLES DU JEU ---
+        window.openRulesModal = () => {
+            state.isRulesOpen = true;
+            render();
+        };
+
+        window.closeRulesModal = () => {
+            state.isRulesOpen = false;
+            render();
         };
 
         // --- GESTION APPUI LONG ---
@@ -431,7 +443,6 @@
                     state.pendingSwordCard = null;
 
                     const deck = generateStandardDeck();
-                    // Tour 1 : 1 carte normale + 1 carte race ; Tour 2 : 2 cartes normales + 1 carte race ; etc.
                     const normalCardsCount = Math.min(state.round, Math.floor((deck.length - state.players.length) / state.players.length));
                     state.cardsToDeal = 1 + normalCardsCount;
 
@@ -466,7 +477,6 @@
                 case 'BEGIN_BETS': {
                     const leader = state.players[state.leadPlayerIdx];
 
-                    // Si le leader est une IA, elle annonce d'abord son pari (nombre de plis visés + mise d'or)
                     if (!leader.isHuman && leader.bidTricks === null) {
                         let estTricks = 0;
                         leader.hand.forEach(c => {
@@ -480,7 +490,6 @@
                         leader.sideBetAmount = wager;
                     }
 
-                    // Les autres IA choisissent si le leader va faire exactement le nombre de plis annoncé ('WIN') ou non ('LOSS')
                     state.players.forEach(p => {
                         if (p.isHuman || p.id === state.leadPlayerIdx) return;
                         if (p.sideBetType === null) {
@@ -496,7 +505,6 @@
                         }
                     });
 
-                    // Si l'humain n'a pas encore parié, ouvrir la modale de pari (en affichant toujours l'annonce du pari du leader si l'humain n'a pas la main)
                     if (state.players[0].isHuman) {
                         const humanHasBet = (state.leadPlayerIdx === 0)
                             ? (state.players[0].bidTricks !== null && state.players[0].sideBetAmount !== null)
@@ -527,7 +535,6 @@
                         human.sideBetAmount = goldAmount;
                         human.sideBetType = null;
 
-                        // Maintenant que l'humain (qui a la main) a annoncé son pari, les IA misent sur sa réussite ou son échec
                         state.players.forEach(p => {
                             if (p.isHuman || p.id === 0) return;
                             const plausible = bidTricks <= Math.max(1, Math.ceil(state.cardsToDeal * 0.75));
@@ -584,7 +591,6 @@
                 }
 
                 case 'RESOLVE_TRICK': {
-                    // 1. Marteau de l'Enfer (Nain) : annule le pli
                     const hammerPlay = state.trick.find(p => p.card.type === TYPES.HAMMER);
                     if (hammerPlay) {
                         const hammerOwner = state.players[hammerPlay.playerIdx].name;
@@ -607,7 +613,6 @@
                         break;
                     }
 
-                    // 2. Cartes spéciales actives
                     const arrows = state.trick.filter(p => p.card.type === TYPES.ARROW);
                     const clubs = state.trick.filter(p => p.card.type === TYPES.CLUB);
                     const swordsWin = state.trick.filter(p => p.card.type === TYPES.SWORD && p.swordChoice === 'WIN');
@@ -648,7 +653,6 @@
                             reason = "Épée du Jugement Dernier remporte le pli";
                         }
                     } else {
-                        // 3. Cartes numérotées
                         let bestNum = null;
                         state.trick.forEach(play => {
                             if (play.card.type === TYPES.NUMBER) {
@@ -823,6 +827,54 @@
             }
         };
 
+        // --- RENDU MODALE REGLES ---
+        const renderRulesModalHTML = () => {
+            if (!state.isRulesOpen) return '';
+            return `
+                <div onclick="window.closeRulesModal()" class="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade">
+                    <div onclick="event.stopPropagation()" class="bg-slate-800 border-2 border-amber-400 rounded-2xl p-5 max-w-lg w-full max-h-[88dvh] flex flex-col shadow-[0_0_30px_rgba(251,191,36,0.4)] animate-pop">
+                        <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-3 shrink-0">
+                            <h2 class="text-xl sm:text-2xl font-black text-amber-400 tavern-font tracking-wider">📜 Règles du Jeu</h2>
+                            <button type="button" onclick="window.closeRulesModal()" class="text-slate-400 hover:text-white font-black text-xl px-2">✕</button>
+                        </div>
+
+                        <div class="overflow-y-auto pr-1 custom-scrollbar space-y-4 text-xs sm:text-sm text-slate-200 flex-1">
+                            <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 space-y-1.5">
+                                <h3 class="font-black text-amber-300 text-sm">1. But & Déroulement (10 manches)</h3>
+                                <p>Chaque joueur démarre avec <strong>20 🪙</strong>. La partie se joue en <strong>10 manches</strong> : à la manche 1, vous recevez 1 carte standard + votre carte spéciale de race (puis 2 cartes standard à la manche 2, etc.).</p>
+                                <p>À chaque tour, le joueur qui <strong>a la main</strong> mène le pli. Si vous avez une carte de la couleur demandée, vous devez la fournir (sauf cartes spéciales / drapeau). Appuyez longuement sur une carte pour voir sa fiche.</p>
+                            </div>
+
+                            <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 space-y-1.5">
+                                <h3 class="font-black text-amber-300 text-sm">2. Paris en Pièces d'Or</h3>
+                                <p>Le joueur qui <strong>a la main</strong> annonce le nombre exact de plis qu'il pense remporter et mise des pièces d'or.</p>
+                                <p>Les autres joueurs misent de l'or sur sa <strong>Victoire</strong> (il fait exactement le nombre de plis annoncé) ou sa <strong>Défaite</strong> (il fait un autre nombre de plis). Celui qui a raison remporte sa mise ; celui qui se trompe perd sa mise.</p>
+                            </div>
+
+                            <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 space-y-1.5">
+                                <h3 class="font-black text-amber-300 text-sm">3. Couleurs, Atout Noir & Drapeau</h3>
+                                <p><strong>🟨 Jaune, 🟩 Vert, 🟪 Violet :</strong> valeurs de 1 à 13. La carte la plus haute de la couleur demandée gagne, sauf si un <strong>⬛ Atout Noir</strong> est joué.</p>
+                                <p><strong>⬛ Atout Noir :</strong> bat toutes les autres couleurs (un 1 Noir bat un 13 de couleur).</p>
+                                <p><strong>🏳️ Drapeau :</strong> ne gagne pas un pli normal ; si tous les joueurs posent un Drapeau, le premier joueur remporte le pli.</p>
+                            </div>
+
+                            <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 space-y-2">
+                                <h3 class="font-black text-amber-300 text-sm">4. Cartes Spéciales de Race</h3>
+                                <p><strong>⛏️ Nain — Marteau de l'Enfer :</strong> annule le pli (aucun pli gagné pour personne). Prioritaire sur les autres cartes spéciales.</p>
+                                <p><strong>🏹 Elfe — Flèche Dorée :</strong> remporte le pli face aux cartes classiques et d'atout. Bat l'Épée, perd face au Gourdin.</p>
+                                <p><strong>⚔️ Humain — Épée du Jugement Dernier :</strong> choisissez au moment de jouer entre <em>Gagner le pli</em> (bat le Gourdin, perd face à la Flèche) ou <em>Équivalent Drapeau</em>.</p>
+                                <p><strong>🪓 Orc — Gourdin du Bourrin :</strong> remporte le pli face aux cartes classiques et d'atout. Bat la Flèche, perd face à l'Épée (en mode Gagner).</p>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="window.closeRulesModal()" class="mt-4 w-full bg-amber-400 hover:bg-amber-300 text-black font-black py-3 rounded-xl shadow-md transition-transform active:scale-95 shrink-0">
+                            Fermer les règles
+                        </button>
+                    </div>
+                </div>
+            `;
+        };
+
         // --- RENDU UI ---
         const renderCardHTML = (card, isPlayable = false, isBidding = false, isOnTable = false, swordChoice = null) => {
             if (!card) return '';
@@ -880,7 +932,10 @@
                 appDiv.innerHTML = `
                     <div class="h-full flex flex-col items-center justify-center p-4 overflow-y-auto custom-scrollbar">
                         <h1 class="text-4xl sm:text-5xl tavern-font text-amber-400 mb-1 drop-shadow-[0_0_12px_rgba(251,191,36,0.75)] tracking-wider text-center">LA TAVERNE DES JOUEURS</h1>
-                        <p class="text-slate-400 mb-5 font-semibold text-xs sm:text-sm text-center">Choisissez votre personnage, votre carte spéciale de race et vos mises en or</p>
+                        <p class="text-slate-400 mb-3 font-semibold text-xs sm:text-sm text-center">Choisissez votre personnage, votre carte spéciale de race et vos mises en or</p>
+                        <button type="button" onclick="window.openRulesModal()" class="mb-5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-amber-400/80 text-amber-300 font-black text-xs sm:text-sm shadow-lg transition-all active:scale-95">
+                            📜 Règles du jeu
+                        </button>
 
                         <div class="bg-slate-800 p-4 sm:p-6 rounded-2xl shadow-2xl border-2 border-slate-700 w-full max-w-lg text-center space-y-5">
                             <div>
@@ -911,7 +966,8 @@
                                 </div>
                             </div>
                         </div>
-                    </div>`;
+                    </div>
+                    ${renderRulesModalHTML()}`;
                 return;
             }
 
