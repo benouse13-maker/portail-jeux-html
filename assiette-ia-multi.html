@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L'Assiette Équilibrée - Solo IA & 2 Joueurs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fff7ed;
+            background-image: radial-gradient(#fdba74 1.5px, transparent 1.5px);
+            background-size: 25px 25px;
+            color: #431407;
+            overflow-x: hidden;
+        }
+
+        .card {
+            background: linear-gradient(145deg, #ffffff, #ffedd5);
+            border: 2px solid #ea580c;
+            color: #431407;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            user-select: none;
+        }
+        .card:hover:not(.locked) {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 8px 15px rgba(234, 88, 12, 0.2);
+        }
+        .card-selected {
+            box-shadow: 0 0 0 4px #16a34a, 0 8px 15px rgba(22, 163, 74, 0.3) !important;
+            transform: translateY(-8px) scale(1.05) !important;
+            border-color: #16a34a !important;
+        }
+        .card-ai-selected {
+            box-shadow: 0 0 0 4px #2563eb, 0 8px 15px rgba(37, 99, 235, 0.3) !important;
+            transform: translateY(-8px) scale(1.05) !important;
+            border-color: #2563eb !important;
+        }
+        .card-ai-placed {
+            animation: popIn 0.4s ease-out;
+            box-shadow: 0 0 0 3px #2563eb !important;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .grid-cell {
+            background-color: rgba(234, 88, 12, 0.05);
+            border: 2px dashed rgba(234, 88, 12, 0.3);
+            border-radius: 0.75rem;
+            transition: all 0.2s;
+        }
+        .grid-cell.droppable:hover {
+            background-color: rgba(234, 88, 12, 0.15);
+            border-style: solid;
+            border-color: #16a34a;
+            transform: scale(1.02);
+            cursor: pointer;
+        }
+
+        .emoji-shadow { filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.2)); }
+        
+        .screen { display: none; animation: fadeIn 0.4s ease-out; }
+        .screen.active { display: flex; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(234, 88, 12, 0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #ea580c; border-radius: 10px; }
+        
+        .macro-tag {
+            font-size: 0.6rem;
+            background: #fed7aa;
+            color: #9a3412;
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 md:p-6">
+
+    <!-- ECRAN: ACCUEIL -->
+    <div id="screen-home" class="screen active flex-col items-center justify-center flex-1 max-w-2xl mx-auto w-full text-center">
+        <div class="bg-white/80 p-8 rounded-3xl backdrop-blur-md border border-orange-200 shadow-2xl w-full">
+            <div class="text-7xl mb-2 emoji-shadow">🥗</div>
+            <h1 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-green-600 drop-shadow-sm mb-2">
+                L'Assiette Équilibrée
+            </h1>
+            <p class="text-lg text-orange-900 mb-6 font-bold opacity-90">Composez le meilleur repas chacun votre tour en 20 portions.</p>
+            
+            <!-- Sélecteur de Mode -->
+            <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto mb-6 bg-orange-100/80 p-1.5 rounded-2xl border border-orange-200">
+                <button id="btn-mode-ai" onclick="setGameMode('ai')" class="py-2.5 px-4 rounded-xl font-black text-sm transition bg-white text-orange-700 shadow-sm">
+                    🤖 Contre l'IA
+                </button>
+                <button id="btn-mode-pvp" onclick="setGameMode('pvp')" class="py-2.5 px-4 rounded-xl font-black text-sm transition text-orange-900/60 hover:text-orange-900">
+                    ⚔️ 2 Joueurs
+                </button>
+            </div>
+
+            <div class="flex flex-col gap-4 max-w-sm mx-auto">
+                <div class="flex flex-col gap-2 mb-2 text-left">
+                    <label class="text-xs font-bold text-orange-800 uppercase">Joueur 1 (Vert)</label>
+                    <input type="text" id="p1-name-input" value="Chef 1" class="px-4 py-2 rounded-xl border border-orange-300 font-bold text-orange-950 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    
+                    <!-- Options Mode 2 Joueurs -->
+                    <div id="pvp-options" class="hidden flex-col gap-2 mt-2">
+                        <label class="text-xs font-bold text-orange-800 uppercase">Joueur 2 (Bleu)</label>
+                        <input type="text" id="p2-name-input" value="Chef 2" class="px-4 py-2 rounded-xl border border-orange-300 font-bold text-orange-950 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- Options Mode IA -->
+                    <div id="ai-options" class="flex flex-col gap-2 mt-2">
+                        <label class="text-xs font-bold text-orange-800 uppercase">Niveau de l'IA (Bleu)</label>
+                        <select id="ai-difficulty" class="px-4 py-2.5 rounded-xl border border-orange-300 font-bold text-orange-950 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="easy">🥄 Apprenti (Facile)</option>
+                            <option value="medium" selected>🍳 Chef Cuisinier (Normal)</option>
+                            <option value="hard">⭐ Chef Étoilé (Difficile)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="startGame()" class="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-400 text-white text-2xl font-black py-4 px-8 rounded-2xl shadow-xl transform transition hover:scale-105 border-b-4 border-green-700">
+                    🍽️ Commencer la Partie
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ECRAN: JEU -->
+    <div id="screen-game" class="screen flex-col flex-1 max-w-7xl mx-auto w-full">
+        <!-- Header du jeu -->
+        <header id="game-header" class="flex justify-between items-center bg-white/70 p-4 rounded-2xl mb-4 backdrop-blur-sm border-2 shadow-sm transition-colors">
+            <div>
+                <h2 class="text-2xl md:text-3xl font-black flex items-center gap-2" id="current-player-title">
+                    🥗 Tour de Chef 1
+                </h2>
+                <div class="text-xs font-bold opacity-80" id="round-indicator">Tour 1 / 20</div>
+            </div>
+            <div class="flex gap-4 items-center">
+                <div class="text-right">
+                    <div class="text-xs uppercase font-bold text-gray-600">Score Assiette</div>
+                    <div class="text-3xl font-black text-green-600" id="live-score">0</div>
+                </div>
+                <button onclick="quitGame()" class="bg-red-100 hover:bg-red-200 text-red-700 p-2 rounded-xl border border-red-300 transition font-bold text-sm">
+                    ❌ Quitter
+                </button>
+            </div>
+        </header>
+
+        <div class="flex flex-col lg:flex-row gap-6 flex-1">
+            <!-- Zone Grille & Draft -->
+            <div class="flex-1 flex flex-col gap-4">
+                <!-- Draft -->
+                <div class="bg-white/50 p-4 rounded-2xl border border-orange-200 shadow-sm flex flex-col items-center">
+                    <h3 class="text-lg font-bold text-orange-900 mb-2" id="draft-instruction">Choisis un ingrédient à placer :</h3>
+                    <div class="flex justify-center gap-4" id="draft-area">
+                        <!-- Draft généré en JS -->
+                    </div>
+                </div>
+                
+                <!-- Grille -->
+                <div class="bg-white/50 p-4 rounded-2xl border border-orange-200 shadow-sm flex-1 flex items-center justify-center">
+                    <div class="grid grid-cols-5 gap-2 md:gap-3 w-full max-w-3xl aspect-[5/4]" id="game-grid">
+                        <!-- 20 cases générées en JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone Règles & Aperçu Adversaire -->
+            <div class="lg:w-80 flex flex-col gap-4">
+                <!-- Scores comparatifs -->
+                <div class="bg-white p-4 rounded-2xl shadow-md border border-orange-200 flex justify-between items-center">
+                    <div class="text-center">
+                        <div class="text-xs font-bold text-green-700" id="p1-score-label">Chef 1</div>
+                        <div class="text-2xl font-black text-green-600" id="p1-score-val">0</div>
+                    </div>
+                    <div class="text-xl font-black text-orange-400">VS</div>
+                    <div class="text-center">
+                        <div class="text-xs font-bold text-blue-700" id="p2-score-label">Chef 2</div>
+                        <div class="text-2xl font-black text-blue-600" id="p2-score-val">0</div>
+                    </div>
+                </div>
+
+                <!-- Panneau des règles -->
+                <div class="bg-white text-orange-950 rounded-2xl shadow-xl border-4 border-orange-400 flex flex-col max-h-[60vh] flex-1">
+                    <div class="bg-orange-500 text-white p-3 text-center rounded-t-xl">
+                        <h2 class="text-xl font-black">📖 Recette et Synergies</h2>
+                    </div>
+                    <div class="p-3 overflow-y-auto flex-1 space-y-2 text-sm" id="rules-list">
+                        <!-- Règles injectées -->
+                    </div>
+                    <div class="p-3 bg-green-100 text-green-900 rounded-b-lg border-t border-orange-400 text-xs font-bold text-center">
+                        Diversité des Macronutriments : <br> ≤ 2 types = -10 pts | ≥ 5 types = +15 pts
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ECRAN: FIN DE PARTIE -->
+    <div id="screen-gameover" class="screen flex-col items-center justify-center flex-1 max-w-2xl mx-auto w-full">
+        <div class="bg-white p-8 rounded-3xl border-4 border-green-500 shadow-2xl w-full text-center relative overflow-hidden">
+            <div class="text-6xl mb-2" id="winner-emoji">🏆</div>
+            <h2 class="text-4xl font-black text-green-600 mb-1" id="winner-title">Victoire !</h2>
+            <p class="text-orange-800 font-bold mb-6" id="winner-subtitle">Le grand chef a préparé la meilleure assiette.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Joueur 1 Résultat -->
+                <div class="bg-green-50 rounded-2xl p-4 border-2 border-green-300 flex flex-col items-center">
+                    <h3 class="text-xl font-black text-green-800 mb-1" id="go-p1-name">Chef 1</h3>
+                    <div class="text-5xl font-black text-green-600 my-2" id="go-p1-score">0</div>
+                    <div class="text-xs text-green-700 font-bold">Base: <span id="go-p1-base">0</span> | Diversité: <span id="go-p1-div">0</span></div>
+                </div>
+
+                <!-- Joueur 2 Résultat -->
+                <div class="bg-blue-50 rounded-2xl p-4 border-2 border-blue-300 flex flex-col items-center">
+                    <h3 class="text-xl font-black text-blue-800 mb-1" id="go-p2-name">Chef 2</h3>
+                    <div class="text-5xl font-black text-blue-600 my-2" id="go-p2-score">0</div>
+                    <div class="text-xs text-blue-700 font-bold">Base: <span id="go-p2-base">0</span> | Diversité: <span id="go-p2-div">0</span></div>
+                </div>
+            </div>
+
+            <button onclick="showScreen('screen-home')" class="w-full bg-gradient-to-r from-orange-500 to-green-600 hover:opacity-95 text-white text-xl font-bold py-4 rounded-xl transition shadow-lg border-b-4 border-green-800">
+                🔄 Rejouer une partie
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const CARDS = [
+            { id: 'agrume', name: 'Agrume', emoji: '🍊', macros: ['Vitamines'], desc: '+3 pts par Viande ou Lentilles adjacentes.',
+              calc: (adj) => adj.filter(c => ['viande', 'lentilles'].includes(c.id)).length * 3 },
+              
+            { id: 'viande', name: 'Viande', emoji: '🥩', macros: ['Protéines'], desc: '+2 pts par Légume, -2 pts par Fromage.',
+              calc: (adj) => (adj.filter(c => c.id === 'legume').length * 2) - (adj.filter(c => c.id === 'fromage').length * 2) },
+              
+            { id: 'lentilles', name: 'Lentilles', emoji: '🫘', macros: ['Protéines', 'Glucides'], desc: '+4 pts par Agrume adjacent, -2 pts par Fromage.',
+              calc: (adj) => (adj.filter(c => c.id === 'agrume').length * 4) - (adj.filter(c => c.id === 'fromage').length * 2) },
+              
+            { id: 'fromage', name: 'Fromage', emoji: '🧀', macros: ['Lipides'], desc: '+3 pts par Féculent, -2 pts par Viande ou Lentilles.',
+              calc: (adj) => (adj.filter(c => c.id === 'feculent').length * 3) - (adj.filter(c => ['viande', 'lentilles'].includes(c.id)).length * 2) },
+              
+            { id: 'legume', name: 'Légumes', emoji: '🥦', macros: ['Fibres', 'Vitamines'], desc: '+2 pts par Protéine ou Féculent.',
+              calc: (adj) => adj.filter(c => ['viande', 'poisson', 'oeuf', 'lentilles', 'feculent'].includes(c.id)).length * 2 },
+              
+            { id: 'feculent', name: 'Féculent', emoji: '🍞', macros: ['Glucides'], desc: '+2 pts par Légume ou Fromage adjacent.',
+              calc: (adj) => adj.filter(c => ['legume', 'fromage'].includes(c.id)).length * 2 },
+              
+            { id: 'poisson', name: 'Poisson', emoji: '🐟', macros: ['Protéines', 'Lipides'], desc: '+3 pts par Légume ou Noix adjacent.',
+              calc: (adj) => adj.filter(c => ['legume', 'noix'].includes(c.id)).length * 3 },
+              
+            { id: 'noix', name: 'Noix & Graines', emoji: '🥜', macros: ['Lipides'], desc: '+3 pts par Agrume ou Féculent adjacent.',
+              calc: (adj) => adj.filter(c => ['agrume', 'feculent'].includes(c.id)).length * 3 },
+              
+            { id: 'oeuf', name: 'Œuf', emoji: '🍳', macros: ['Protéines'], desc: '+2 pts par Féculent ou Légume adjacent.',
+              calc: (adj) => adj.filter(c => ['feculent', 'legume'].includes(c.id)).length * 2 },
+              
+            { id: 'eau', name: 'Eau', emoji: '💧', macros: ['Hydratation'], desc: '+2 pts si placée sur un bord, +1 pt par Légume ou Agrume.',
+              calc: (adj, r, c) => ((r === 0 || r === 3 || c === 0 || c === 4) ? 2 : 0) + (adj.filter(c => ['legume', 'agrume'].includes(c.id)).length * 1) },
+              
+            { id: 'fastfood', name: 'Fast Food', emoji: '🍔', macros: ['Ultra-transformé'], desc: '+4 pts si AUCUN Fast Food adjacent, sinon -4 pts par Fast Food.',
+              calc: (adj) => {
+                  const ffCount = adj.filter(c => c.id === 'fastfood').length;
+                  return ffCount === 0 ? 4 : (ffCount * -4);
+              } }
+        ];
+
+        const ROWS = 4;
+        const COLS = 5;
+
+        let gameMode = 'ai'; // 'ai' ou 'pvp'
+        let aiDifficulty = 'medium';
+        let isAITurn = false;
+        let aiTimers = [];
+        let lastAIPlacedCell = null;
+
+        let players = [
+            { id: 0, name: 'Chef 1', grid: [], baseScore: 0, diversityScore: 0, color: 'green', isAI: false },
+            { id: 1, name: 'IA Chef', grid: [], baseScore: 0, diversityScore: 0, color: 'blue', isAI: true }
+        ];
+
+        let currentPlayerIndex = 0;
+        let turn = 1;
+        let draftOptions = [];
+        let selectedDraftIndex = null;
+
+        function setGameMode(mode) {
+            gameMode = mode;
+            const btnAi = document.getElementById('btn-mode-ai');
+            const btnPvp = document.getElementById('btn-mode-pvp');
+            const pvpOpts = document.getElementById('pvp-options');
+            const aiOpts = document.getElementById('ai-options');
+
+            if (mode === 'ai') {
+                btnAi.className = "py-2.5 px-4 rounded-xl font-black text-sm transition bg-white text-orange-700 shadow-sm";
+                btnPvp.className = "py-2.5 px-4 rounded-xl font-black text-sm transition text-orange-900/60 hover:text-orange-900";
+                aiOpts.classList.remove('hidden');
+                aiOpts.classList.add('flex');
+                pvpOpts.classList.add('hidden');
+                pvpOpts.classList.remove('flex');
+            } else {
+                btnPvp.className = "py-2.5 px-4 rounded-xl font-black text-sm transition bg-white text-orange-700 shadow-sm";
+                btnAi.className = "py-2.5 px-4 rounded-xl font-black text-sm transition text-orange-900/60 hover:text-orange-900";
+                pvpOpts.classList.remove('hidden');
+                pvpOpts.classList.add('flex');
+                aiOpts.classList.add('hidden');
+                aiOpts.classList.remove('flex');
+            }
+        }
+
+        function clearAITimers() {
+            aiTimers.forEach(t => clearTimeout(t));
+            aiTimers = [];
+        }
+
+        function quitGame() {
+            clearAITimers();
+            isAITurn = false;
+            showScreen('screen-home');
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function startGame() {
+            clearAITimers();
+            isAITurn = false;
+            lastAIPlacedCell = null;
+
+            const p1Name = document.getElementById('p1-name-input').value.trim() || 'Chef 1';
+            let p2Name = 'Chef 2';
+
+            if (gameMode === 'ai') {
+                aiDifficulty = document.getElementById('ai-difficulty').value;
+                const diffLabels = { easy: 'IA Apprenti', medium: 'IA Chef', hard: 'IA Étoilée' };
+                p2Name = diffLabels[aiDifficulty];
+            } else {
+                p2Name = document.getElementById('p2-name-input').value.trim() || 'Chef 2';
+            }
+
+            players[0] = { id: 0, name: p1Name, grid: Array.from({length: ROWS}, () => Array(COLS).fill(null)), baseScore: 0, diversityScore: 0, color: 'green', isAI: false };
+            players[1] = { id: 1, name: p2Name, grid: Array.from({length: ROWS}, () => Array(COLS).fill(null)), baseScore: 0, diversityScore: 0, color: 'blue', isAI: (gameMode === 'ai') };
+
+            currentPlayerIndex = 0;
+            turn = 1;
+            selectedDraftIndex = null;
+
+            document.getElementById('p1-score-label').innerText = p1Name;
+            document.getElementById('p2-score-label').innerText = p2Name;
+
+            renderRules();
+            generateDraft();
+            updateUI();
+            showScreen('screen-game');
+        }
+
+        function getRandomCard() {
+            return CARDS[Math.floor(Math.random() * CARDS.length)];
+        }
+
+        function generateDraft() {
+            draftOptions = [getRandomCard(), getRandomCard(), getRandomCard()];
+            selectedDraftIndex = null;
+            renderDraft();
+        }
+
+        function selectDraft(index) {
+            if (isAITurn) return;
+            selectedDraftIndex = index;
+            renderDraft();
+            renderGrid();
+        }
+
+        function placeCard(r, c) {
+            if (isAITurn || selectedDraftIndex === null) return;
+            executePlacement(r, c, selectedDraftIndex);
+        }
+
+        function executePlacement(r, c, draftIdx) {
+            const p = players[currentPlayerIndex];
+            if (p.grid[r][c] !== null) return;
+
+            p.grid[r][c] = draftOptions[draftIdx];
+            calculatePlayerScore(p);
+
+            if (currentPlayerIndex === 0) {
+                currentPlayerIndex = 1;
+            } else {
+                currentPlayerIndex = 0;
+                turn++;
+            }
+
+            if (turn > 20) {
+                isAITurn = false;
+                endGame();
+            } else {
+                lastAIPlacedCell = null;
+                generateDraft();
+                updateUI();
+
+                if (players[currentPlayerIndex].isAI) {
+                    playAITurn();
+                }
+            }
+        }
+
+        // --- LOGIQUE DE L'IA ---
+        function evaluateGrid(grid) {
+            let base = 0;
+            const uniqueMacros = new Set();
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const card = grid[r][c];
+                    if (card) {
+                        const adj = [];
+                        if (r > 0 && grid[r-1][c]) adj.push(grid[r-1][c]);
+                        if (r < ROWS - 1 && grid[r+1][c]) adj.push(grid[r+1][c]);
+                        if (c > 0 && grid[r][c-1]) adj.push(grid[r][c-1]);
+                        if (c < COLS - 1 && grid[r][c+1]) adj.push(grid[r][c+1]);
+
+                        base += card.calc(adj, r, c);
+                        card.macros.forEach(m => uniqueMacros.add(m));
+                    }
+                }
+            }
+
+            uniqueMacros.delete('Ultra-transformé');
+            let div = 0;
+            if (uniqueMacros.size <= 2) div = -10;
+            else if (uniqueMacros.size >= 5) div = 15;
+
+            return { base, div, total: base + div, macroCount: uniqueMacros.size };
+        }
+
+        function calculatePlayerScore(player) {
+            const res = evaluateGrid(player.grid);
+            player.baseScore = res.base;
+            player.diversityScore = res.div;
+        }
+
+        function computeBestAIMove() {
+            const aiPlayer = players[1];
+            const emptyCells = [];
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (aiPlayer.grid[r][c] === null) emptyCells.push({ r, c });
+                }
+            }
+
+            // Facile : 70% aléatoire, 30% coup correct
+            if (aiDifficulty === 'easy' && Math.random() < 0.7) {
+                const randCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                const randDraft = Math.floor(Math.random() * draftOptions.length);
+                return { draftIdx: randDraft, r: randCell.r, c: randCell.c };
+            }
+
+            const currentEval = evaluateGrid(aiPlayer.grid);
+            let bestMoves = [];
+            let bestScore = -Infinity;
+
+            for (let dIdx = 0; dIdx < draftOptions.length; dIdx++) {
+                const card = draftOptions[dIdx];
+                for (const cell of emptyCells) {
+                    // Simuler le placement
+                    aiPlayer.grid[cell.r][cell.c] = card;
+                    const simEval = evaluateGrid(aiPlayer.grid);
+                    aiPlayer.grid[cell.r][cell.c] = null;
+
+                    let heuristic = simEval.total - currentEval.total;
+
+                    // Bonus stratégiques pour Difficile
+                    if (aiDifficulty === 'hard') {
+                        if (simEval.macroCount > currentEval.macroCount && simEval.macroCount <= 5) {
+                            heuristic += 2.5;
+                        }
+                        if (card.id === 'fastfood') {
+                            const emptyNeighbors = [
+                                [cell.r-1, cell.c], [cell.r+1, cell.c], [cell.r, cell.c-1], [cell.r, cell.c+1]
+                            ].filter(([nr, nc]) => nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && aiPlayer.grid[nr][nc] === null).length;
+                            heuristic += (4 - emptyNeighbors) * 0.4;
+                        }
+                        if (['legume', 'feculent', 'viande', 'poisson'].includes(card.id)) {
+                            if (cell.r > 0 && cell.r < ROWS - 1 && cell.c > 0 && cell.c < COLS - 1) {
+                                heuristic += 0.8;
+                            }
+                        }
+                    }
+
+                    heuristic += Math.random() * 0.15;
+
+                    if (heuristic > bestScore) {
+                        bestScore = heuristic;
+                        bestMoves = [{ draftIdx: dIdx, r: cell.r, c: cell.c }];
+                    } else if (Math.abs(heuristic - bestScore) < 0.01) {
+                        bestMoves.push({ draftIdx: dIdx, r: cell.r, c: cell.c });
+                    }
+                }
+            }
+
+            return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        }
+
+        function playAITurn() {
+            isAITurn = true;
+            document.getElementById('draft-instruction').innerText = `🤖 ${players[1].name} étudie les ingrédients...`;
+            renderDraft();
+            renderGrid();
+
+            const move = computeBestAIMove();
+
+            const t1 = setTimeout(() => {
+                selectedDraftIndex = move.draftIdx;
+                document.getElementById('draft-instruction').innerText = `🤖 ${players[1].name} choisit : ${draftOptions[move.draftIdx].name} !`;
+                renderDraft();
+
+                const t2 = setTimeout(() => {
+                    lastAIPlacedCell = { r: move.r, c: move.c };
+                    const p = players[1];
+                    p.grid[move.r][move.c] = draftOptions[move.draftIdx];
+                    calculatePlayerScore(p);
+                    updateUI();
+
+                    const t3 = setTimeout(() => {
+                        isAITurn = false;
+                        lastAIPlacedCell = null;
+                        currentPlayerIndex = 0;
+                        turn++;
+
+                        if (turn > 20) {
+                            endGame();
+                        } else {
+                            generateDraft();
+                            updateUI();
+                        }
+                    }, 950);
+                    aiTimers.push(t3);
+                }, 700);
+                aiTimers.push(t2);
+            }, 650);
+            aiTimers.push(t1);
+        }
+
+        function updateUI() {
+            const p = players[currentPlayerIndex];
+            const header = document.getElementById('game-header');
+            const title = document.getElementById('current-player-title');
+            const draftInst = document.getElementById('draft-instruction');
+            
+            if (p.color === 'green') {
+                header.className = "flex justify-between items-center bg-green-50 p-4 rounded-2xl mb-4 backdrop-blur-sm border-2 border-green-400 shadow-sm transition-colors";
+                title.className = "text-2xl md:text-3xl font-black flex items-center gap-2 text-green-700";
+                title.innerText = `🥗 Tour de ${p.name}`;
+                draftInst.innerText = "Choisis un ingrédient à placer :";
+            } else {
+                header.className = "flex justify-between items-center bg-blue-50 p-4 rounded-2xl mb-4 backdrop-blur-sm border-2 border-blue-400 shadow-sm transition-colors";
+                title.className = "text-2xl md:text-3xl font-black flex items-center gap-2 text-blue-700";
+                title.innerText = p.isAI ? `🤖 Tour de ${p.name}` : `🥗 Tour de ${p.name}`;
+                if (!p.isAI) draftInst.innerText = "Choisis un ingrédient à placer :";
+            }
+
+            document.getElementById('round-indicator').innerText = `Tour ${turn} / 20`;
+            
+            const liveScoreEl = document.getElementById('live-score');
+            liveScoreEl.innerText = p.baseScore + p.diversityScore;
+            liveScoreEl.className = p.color === 'green' ? "text-3xl font-black text-green-600" : "text-3xl font-black text-blue-600";
+
+            document.getElementById('p1-score-val').innerText = players[0].baseScore + players[0].diversityScore;
+            document.getElementById('p2-score-val').innerText = players[1].baseScore + players[1].diversityScore;
+
+            renderGrid();
+        }
+
+        function endGame() {
+            const p1Total = players[0].baseScore + players[0].diversityScore;
+            const p2Total = players[1].baseScore + players[1].diversityScore;
+
+            document.getElementById('go-p1-name').innerText = players[0].name;
+            document.getElementById('go-p1-score').innerText = p1Total;
+            document.getElementById('go-p1-base').innerText = players[0].baseScore;
+            document.getElementById('go-p1-div').innerText = players[0].diversityScore > 0 ? '+' + players[0].diversityScore : players[0].diversityScore;
+
+            document.getElementById('go-p2-name').innerText = players[1].name;
+            document.getElementById('go-p2-score').innerText = p2Total;
+            document.getElementById('go-p2-base').innerText = players[1].baseScore;
+            document.getElementById('go-p2-div').innerText = players[1].diversityScore > 0 ? '+' + players[1].diversityScore : players[1].diversityScore;
+
+            const emojiEl = document.getElementById('winner-emoji');
+            const titleEl = document.getElementById('winner-title');
+            const subEl = document.getElementById('winner-subtitle');
+
+            if (p1Total > p2Total) {
+                emojiEl.innerText = '🏆';
+                titleEl.innerText = `Victoire de ${players[0].name} !`;
+                titleEl.className = "text-4xl font-black text-green-600 mb-1";
+                subEl.innerText = players[1].isAI ? "Tu as battu l'intelligence artificielle à plate couture !" : "Le grand chef a préparé la meilleure assiette.";
+            } else if (p2Total > p1Total) {
+                emojiEl.innerText = players[1].isAI ? '🤖' : '🏆';
+                titleEl.innerText = `Victoire de ${players[1].name} !`;
+                titleEl.className = "text-4xl font-black text-blue-600 mb-1";
+                subEl.innerText = players[1].isAI ? "L'IA a composé une assiette redoutable. Retente ta chance !" : "Le grand chef a préparé la meilleure assiette.";
+            } else {
+                emojiEl.innerText = '🤝';
+                titleEl.innerText = `Égalité Parfaite !`;
+                titleEl.className = "text-4xl font-black text-orange-600 mb-1";
+                subEl.innerText = "Impossible de départager vos deux recettes.";
+            }
+
+            showScreen('screen-gameover');
+        }
+
+        function renderRules() {
+            const rulesEl = document.getElementById('rules-list');
+            rulesEl.innerHTML = '';
+            CARDS.forEach(c => {
+                const macrosHtml = c.macros.map(m => `<span class="macro-tag">${m}</span>`).join(' ');
+                rulesEl.innerHTML += `
+                    <div class="flex gap-2 items-center bg-orange-50 p-2 rounded-lg border border-orange-100">
+                        <div class="text-2xl">${c.emoji}</div>
+                        <div>
+                            <div class="font-bold text-orange-900 leading-tight flex items-center gap-2">
+                                ${c.name} ${macrosHtml}
+                            </div>
+                            <div class="text-[11px] text-orange-800 leading-tight mt-1">${c.desc}</div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function renderDraft() {
+            const draftEl = document.getElementById('draft-area');
+            draftEl.innerHTML = '';
+            draftOptions.forEach((c, index) => {
+                const isSelected = selectedDraftIndex === index;
+                const macrosHtml = c.macros.map(m => `<span class="macro-tag" style="font-size:7px; padding:1px 3px;">${m}</span>`).join('');
+                
+                let selectedClass = '';
+                let badgeHtml = '';
+                if (isSelected) {
+                    if (isAITurn) {
+                        selectedClass = 'card-ai-selected';
+                        badgeHtml = '<div class="absolute -top-2 -right-2 bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold shadow-md">🤖</div>';
+                    } else {
+                        selectedClass = 'card-selected';
+                        badgeHtml = '<div class="absolute -top-2 -right-2 bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold shadow-md">✓</div>';
+                    }
+                }
+
+                const lockedClass = isAITurn ? 'locked opacity-90 cursor-default' : '';
+
+                draftEl.innerHTML += `
+                    <div class="card w-24 h-32 rounded-xl flex flex-col items-center justify-center p-2 relative ${selectedClass} ${lockedClass}" 
+                         onclick="selectDraft(${index})">
+                        <div class="text-4xl emoji-shadow mb-1">${c.emoji}</div>
+                        <div class="text-xs font-black text-center leading-tight mb-1">${c.name}</div>
+                        <div class="flex gap-1 flex-wrap justify-center">${macrosHtml}</div>
+                        ${badgeHtml}
+                    </div>`;
+            });
+        }
+
+        function renderGrid() {
+            const gridEl = document.getElementById('game-grid');
+            gridEl.innerHTML = '';
+            const p = players[currentPlayerIndex];
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const card = p.grid[r][c];
+                    let classes = 'w-full h-full rounded-xl flex flex-col items-center justify-center relative ';
+                    let content = '';
+                    
+                    if (card) {
+                        classes += 'card locked';
+                        if (lastAIPlacedCell && lastAIPlacedCell.r === r && lastAIPlacedCell.c === c) {
+                            classes += ' card-ai-placed';
+                        }
+                        content = `
+                            <div class="text-4xl md:text-5xl emoji-shadow">${card.emoji}</div>
+                            <div class="absolute top-1 text-[8px] font-bold text-orange-700 opacity-50">${card.name.substring(0,6)}</div>
+                        `;
+                    } else {
+                        classes += 'grid-cell';
+                        if (selectedDraftIndex !== null && !isAITurn) classes += ' droppable';
+                    }
+                    
+                    gridEl.innerHTML += `
+                        <div class="${classes}" onclick="placeCard(${r}, ${c})">
+                            ${content}
+                        </div>`;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
