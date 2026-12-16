@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ville Verte 2050</title>
+<meta name="claude:search" content="Jeu de gestion de ville française avec enjeux climatiques. On choisit une grande ville, on investit chaque année dans les transports, la nature, l’énergie ou la santé, et on observe l’effet sur le bien-être, la température et les catastrophes jusqu’en 2050. Ressemble à SimCity en version tour par tour et écologique.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#10231d;--mut:#5b6e67;--line:#d3dedb;--ok:#2f8f5b;--heat:#e4572e;--wat:#2b7fb8;--btn:#10231d;--btnt:#eef3f1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a16;--card:#17261f;--ink:#e6f0ec;--mut:#92a89f;--line:#2a3d34;--ok:#4fc383;--heat:#ff7a52;--wat:#5ab3ec;--btn:#e6f0ec;--btnt:#0e1a16}}
+:root[data-theme="dark"]{--bg:#0e1a16;--card:#17261f;--ink:#e6f0ec;--mut:#92a89f;--line:#2a3d34;--ok:#4fc383;--heat:#ff7a52;--wat:#5ab3ec;--btn:#e6f0ec;--btnt:#0e1a16}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.4}
+#app{max-width:560px;margin:0 auto;padding:14px 14px 96px}
+h1{font-size:34px;line-height:1.05;margin:18px 0 6px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:17px;margin:22px 0 8px;font-weight:800}
+.mut{color:var(--mut)}.sm{font-size:13px}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+.city{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+.city b{font-size:17px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line)}
+.top b{font-size:20px;font-weight:800}
+.bud{font-size:22px;font-weight:800}
+.temp{display:flex;gap:8px;margin:10px 0}
+.pill{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.pill b{font-size:20px;display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat .l{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.stat .l b{color:var(--ink)}
+.bar{height:7px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+.ev{border-left:4px solid var(--heat);background:var(--card);padding:8px 10px;margin:6px 0;border-radius:0 10px 10px 0;font-size:14px}
+.ev.good{border-color:var(--ok)}.ev.n{border-color:var(--wat)}
+.mod{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.box{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
+.box p{margin:8px 0 12px;font-size:16px}
+.inv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:8px 0}
+.inv.bad{border-style:dashed}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pips{display:flex;gap:3px}.pips i{width:9px;height:9px;border-radius:50%;background:var(--line)}.pips i.on{background:var(--ok)}
+.bad .pips i.on{background:var(--heat)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.chip{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.chip.g{color:var(--ok);border-color:var(--ok)}.chip.r{color:var(--heat);border-color:var(--heat)}
+.buy{width:100%;padding:9px;border-radius:10px;background:var(--btn);color:var(--btnt);font-weight:600}
+.buy:disabled{opacity:.35;cursor:default}
+.next{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.next button{display:block;width:100%;max-width:532px;margin:0 auto;padding:14px;border-radius:12px;background:var(--ok);color:#fff;font-weight:800;font-size:16px}
+.big{font-size:64px;font-weight:800;line-height:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const CITIES=[
+{id:"Paris",pop:2100,sc:1.6,t:12.9,c:58,a:65,g:12,h:35,w:40,x:{heat:1.3,flood:1.2,dry:.6,storm:.6},d:"Îlot de chaleur intense et crues de la Seine."},
+{id:"Marseille",pop:870,sc:1,t:15.8,c:55,a:60,g:18,h:40,w:35,x:{heat:1.3,flood:.8,dry:1.5,storm:.6},d:"Sécheresse, incendies et pluies violentes."},
+{id:"Lyon",pop:520,sc:1.1,t:12.9,c:52,a:62,g:22,h:38,w:42,x:{heat:1.2,flood:1,dry:.9,storm:.8},d:"Vallée du Rhône : chaleur et pollution de l’air."},
+{id:"Toulouse",pop:500,sc:1,t:14,c:50,a:50,g:22,h:42,w:40,x:{heat:1.2,flood:1,dry:1.2,storm:1},d:"Été brûlants, crues de la Garonne, orages."},
+{id:"Bordeaux",pop:260,sc:.9,t:14.2,c:48,a:45,g:28,h:42,w:35,x:{heat:1,flood:1.4,dry:1,storm:1.3},d:"Estuaire exposé : inondations et tempêtes."},
+{id:"Nantes",pop:320,sc:.9,t:12.9,c:45,a:42,g:30,h:45,w:42,x:{heat:.7,flood:1.2,dry:.6,storm:1.2},d:"Ville verte, mais la Loire et l’Atlantique pèsent."},
+{id:"Lille",pop:235,sc:.9,t:11.5,c:55,a:60,g:20,h:38,w:35,x:{heat:.8,flood:1.3,dry:.5,storm:1},d:"Passé industriel, sols saturés, air chargé."},
+{id:"Strasbourg",pop:290,sc:.8,t:11.2,c:50,a:58,g:27,h:40,w:45,x:{heat:1,flood:1.1,dry:.6,storm:.9},d:"Plaine du Rhin : vagues de chaleur et crues."},
+{id:"Nice",pop:350,sc:.9,t:15.6,c:52,a:55,g:20,h:40,w:30,x:{heat:1.3,flood:1.3,dry:1.3,storm:.8},d:"Pluies méditerranéennes violentes, chaleur et incendies."},
+{id:"Montpellier",pop:300,sc:.9,t:15.2,c:50,a:50,g:18,h:40,w:30,x:{heat:1.4,flood:1.3,dry:1.4,storm:.7},d:"Sécheresse chronique et épisodes cévenols."},
+{id:"Rennes",pop:220,sc:.85,t:12.3,c:44,a:40,g:32,h:44,w:42,x:{heat:.7,flood:1,dry:.6,storm:1},d:"Ville verte, mais exposée aux tempêtes atlantiques."},
+{id:"Grenoble",pop:160,sc:.8,t:12,c:50,a:66,g:26,h:38,w:40,x:{heat:1.1,flood:1.1,dry:.7,storm:.8},d:"Cuvette alpine : pollution piégée, crues de l’Isère."}
+];
+const INV=[
+{id:"tram",n:"Tramway et métro",i:"🚇",cost:40,fx:{c:-4,a:-4,b:2}},
+{id:"velo",n:"Pistes cyclables",i:"🚲",cost:15,fx:{c:-2,a:-2,s:2,b:1}},
+{id:"renov",n:"Rénovation thermique",i:"🏠",cost:35,fx:{c:-3,h:4,b:1}},
+{id:"enr",n:"Énergies renouvelables",i:"☀️",cost:45,fx:{c:-5,a:-2}},
+{id:"parc",n:"Parcs et forêt urbaine",i:"🌳",cost:25,fx:{g:6,h:3,w:2,a:-1,b:1}},
+{id:"eau",n:"Eau et sols perméables",i:"💧",cost:30,fx:{w:6,g:2}},
+{id:"sante",n:"Santé publique",i:"🏥",cost:30,fx:{s:4,h:2,b:1}},
+{id:"loge",n:"Logement abordable",i:"🏘️",cost:35,fx:{b:4,p:1,c:1}},
+{id:"eco",n:"Économie circulaire",i:"♻️",cost:30,fx:{c:-1,e:7,b:1}},
+{id:"ia",n:"IA de pilotage urbain",i:"🤖",cost:30,fx:{c:-2,w:3,e:4},note:"Optimise l’eau, l’énergie et le trafic."},
+{id:"dcv",n:"Datacenter sobre",i:"🔋",cost:50,fx:{e:8,c:-1,w:-1},note:"Énergie renouvelable, chaleur récupérée."},
+{id:"rch",n:"Réseau de chaleur géothermique",i:"♨️",cost:35,fx:{c:-4,a:-2}},
+{id:"num",n:"Numérique et télétravail",i:"🌐",cost:20,fx:{c:-1,a:-1,b:1,e:3},note:"Moins de trajets, services en ligne."},
+{id:"voie",n:"Voies rapides",i:"🛣️",cost:25,fx:{e:9,c:4,a:4,g:-2},bad:1},
+{id:"zone",n:"Zone commerciale",i:"🏬",cost:20,fx:{e:7,g:-4,w:-3,c:2},bad:1},
+{id:"gaz",n:"Centrale au gaz",i:"🏭",cost:20,fx:{e:6,c:6,a:3},bad:1},
+{id:"dc",n:"Datacenter IA classique",i:"🖥️",cost:35,fx:{e:12,c:5,w:-3,h:-1},bad:1,note:"Très gourmand en électricité et en eau de refroidissement."}
+];
+const LAB={c:["CO₂",-1],a:["Pollution",-1],g:["Verdure",1],h:["Chaleur",1],w:["Eau",1],s:["Santé",1],b:["Bien-être",1],e:["Revenus",1],p:["Population",1]};
+const HZ=[
+{k:"heat",n:"Canicule",i:"🔥",p:.3,m:s=>s.h,hl:10,bl:6,cost:12},
+{k:"flood",n:"Inondation",i:"🌊",p:.14,m:s=>s.w,hl:6,bl:8,cost:40},
+{k:"dry",n:"Sécheresse et incendies",i:"🏜️",p:.16,m:s=>.6*s.w+.4*s.g,hl:4,bl:6,cost:25},
+{k:"storm",n:"Tempête",i:"🌪️",p:.1,m:s=>(s.h+s.w)/2,hl:3,bl:6,cost:25}
+];
+const MAXL=8,END=2050;
+let G=null;
+const DIFFS=[{n:"Facile",hz:.7,b:1.2,inc:1.1},{n:"Normal",hz:1,b:1,inc:1},{n:"Difficile",hz:1.3,b:.9,inc:.9}];let DF=DIFFS[1],WM=false;
+function setDiff(i){DF=DIFFS[i];render()}
+const OFFERS=[
+{t:"Un géant du numérique veut bâtir un datacenter pour l’IA chez vous : +30 M€ immédiats, mais plus d’électricité et d’eau consommées.",id:"dc",m:30},
+{t:"Un promoteur propose un grand centre commercial en périphérie : +20 M€, mais des sols bétonnés.",id:"zone",m:20},
+{t:"Un fonds européen cofinance un parc solaire : le projet est gratuit.",id:"enr",m:0},
+{t:"Une start-up propose une IA pour piloter l’eau et l’énergie de la ville : installation gratuite.",id:"ia",m:0},
+{t:"Un opérateur propose un datacenter sobre qui chauffe des logements avec sa chaleur : +15 M€.",id:"dcv",m:15}
+];
+function offer(ok){const o=G.offer;if(ok){G.budget+=o.m;G.L[o.id]=Math.min(MAXL,(G.L[o.id]||0)+1)}G.offer=null;render()}
+function snap(){const s=G.st;return{y:G.year,b:s.b,s:s.s,a:s.a,c:s.c}}
+const POLS=[
+{id:"zfe",n:"Zone à faibles émissions",i:"🚫",note:"Interdit les véhicules les plus polluants. Impopulaire au début, coûteuse à contrôler.",fx:{a:-8,c:-3,s:2,b:-2,e:-4}},
+{id:"tax",n:"Taxe carbone locale",i:"💶",note:"Rapporte des recettes et pousse à la sobriété, mais pèse sur les ménages.",fx:{c:-4,e:12,b:-3}},
+{id:"cap",n:"Plafond pour les datacenters",i:"⛔",note:"Limite leur consommation : −2 CO₂ et +1,5 eau par datacenter, mais −3 M€ de recettes chacun.",fx:{b:-1}}
+];
+function pol(id){G.P[id]=!G.P[id];render()}
+const AIO=[
+{id:"sante",n:"Santé",i:"🩺",fx:{s:3,b:1}},
+{id:"prod",n:"Production",i:"📈",fx:{e:4,c:1}},
+{id:"sobr",n:"Sobriété",i:"🌱",fx:{c:-2,a:-1,w:1,e:-1}},
+{id:"resil",n:"Résilience",i:"🛡️",fx:{h:2,w:2}}
+];
+function aiPow(){return(G.L.ia||0)+.5*((G.L.dc||0)+(G.L.dcv||0))}
+function setAi(id){G.ai=G.ai==id?null:id;render()}
+function setWM(){WM=!WM;render()}
+function dlist(){
+  const sc=G.city.sc,R=x=>Math.round(x*sc),B=m=>{G.budget+=m},S=(k,v)=>{G.st[k]=cl(G.st[k]+v)},L=k=>G.L[k]||0,lv=(id,n=1)=>{G.L[id]=Math.min(MAXL,L(id)+n)};
+  const A=[
+  {i:"🔥",t:"Les prévisions annoncent un été extrême. Les services de santé réclament un plan canicule.",ch:[[`Financer le plan (−${R(20)} M€)`,()=>{B(-R(20));S("h",4);S("s",1);return"Brumisateurs, salles fraîches et suivi des personnes isolées : la ville est mieux armée. Chaleur +4."}],["Attendre de voir",()=>{if(Math.random()<.5){S("s",-4);S("b",-3);return"L’été est dur et les urgences débordent. Santé −4, bien-être −3."}return"L’été reste supportable. Vous avez eu de la chance."}]]},
+  {i:"🏟️",t:"La ville est pressénie pour accueillir un grand événement sportif international.",ch:[[`Candidater (−${R(25)} M€)`,()=>{B(-R(25));S("b",5);S("g",-2);return"Ferveur populaire, mais gros chantiers. Bien-être +5, verdure −2."}],["Renoncer",()=>{S("b",-1);return"Vous renoncez, certains regrettent. Bien-être −1."}]]},
+  {i:"🚜",t:"Des agriculteurs voisins réclament une part de l’eau de la ville.",ch:[["Partager l’eau",()=>{S("w",-3);S("b",1);B(R(5));return`Accord signé : +${R(5)} M€, mais l’eau se rarefé. Eau −3.`}],["Refuser",()=>{S("b",-2);return"Les tensions montent avec le monde agricole. Bien-être −2."}]]},
+  {i:"🏚️",t:"Un quartier insalubre est signalé par les associations. Que faire ?",ch:[[`Rénover (−${R(25)} M€)`,()=>{B(-R(25));S("b",4);S("s",3);return"Le quartier renaît. Bien-être +4, santé +3."}],[`Raser et construire (+${R(15)} M€)`,()=>{B(R(15));lv("loge");S("g",-2);return"Des logements sortent de terre, des habitants sont délogés. Logement +1, verdure −2."}],["Ne rien faire",()=>{S("s",-2);return"La situation s’aggrave. Santé −2."}]]},
+  {i:"🗳️",t:"Des habitants proposent un budget participatif pour végétaliser leurs rues.",ch:[[`Financer (−${R(15)} M€)`,()=>{B(-R(15));S("g",4);S("b",3);return"Les rues se végétalisent. Verdure +4, bien-être +3."}],["Refuser",()=>{S("b",-1);return"Les habitants se sentent ignorés. Bien-être −1."}]]},
+  {i:"📜",t:"Une entreprise veut acheter vos crédits carbone pour compenser ses propres émissions.",ch:[[`Vendre (+${R(25)} M€)`,()=>{B(R(25));S("c",3);S("b",-1);return"Des ONG dénoncent du greenwashing. CO₂ +3, bien-être −1."}],["Refuser",()=>{S("b",1);return"Vous gardez la crédibilité de votre politique. Bien-être +1."}]]},
+  {i:"🛍️",t:"Le centre-ville pourrait devenir piétonnier, mais les commerçants s’inquiètent.",ch:[[`Piétonniser (−${R(8)} M€)`,()=>{B(-R(8));S("a",-3);S("b",2);return"Air plus pur et rues vivantes. Pollution −3, bien-être +2."}],["Renoncer",()=>{S("b",-1);return"Statu quo. Bien-être −1."}]]},
+  {c:()=>L("ia")+L("dc")>=1,i:"🤖",t:"Votre IA demande l’accès à toutes les données de la ville pour mieux piloter.",ch:[["Accès total",()=>{lv("ia");S("b",-2);return"Efficacité accrue, mais polémique sur la vie privée. IA +1, bien-être −2."}],[`Accès anonymisé (−${R(10)} M€)`,()=>{B(-R(10));lv("ia");return"Bon compromis, l’IA progresse sans polémique. IA +1."}],["Refuser",()=>"L’IA reste limitée, mais les habitants sont rassurés."]]},
+  {c:()=>L("dc")+L("dcv")>=1,i:"💧",t:"Un datacenter demande plus d’eau en pleine sécheresse pour refroidir ses serveurs.",ch:[["Autoriser",()=>{S("w",-4);B(R(10));return`+${R(10)} M€, mais la nappe baisse. Eau −4.`}],[`Refuser (pénalité de ${R(8)} M€)`,()=>{B(-R(8));return"L’opérateur vous fait payer le retard de ses clients."}],[`Exiger un refroidissement à air (−${R(15)} M€)`,()=>{B(-R(15));return"L’opérateur s’adapte, l’eau est préservée."}]]},
+  {c:()=>L("ia")>=1,i:"👥",t:"Des agents municipaux craignent d’être remplacés par l’IA.",ch:[[`Former les agents (−${R(10)} M€)`,()=>{B(-R(10));S("b",2);return"Les agents se forment et l’IA est bien acceptée. Bien-être +2."}],["Ignorer",()=>{S("b",-3);return"Grève des agents. Bien-être −3."}],[`Automatiser (+${R(12)} M€)`,()=>{B(R(12));S("b",-3);return"Économies immédiates, climat social tendu. Bien-être −3."}]]},
+  {c:()=>G.warm>.4,i:"🌪️",t:"Une grosse tempête est annoncée pour la semaine prochaine.",ch:[[`Préparer la ville (−${R(10)} M€)`,()=>{B(-R(10));return"Arbres élagués, quais sécurisés : la tempête passe sans gros dégâts."}],["Prendre le risque",()=>{if(Math.random()<.5){B(-R(15));S("b",-4);return`Dégâts importants : −${R(15)} M€, bien-être −4.`}return"La tempête s’éloigne. Vous avez eu de la chance."}]]},
+  {i:"🏢",t:"Un mécène finance des jardins sur les toits, mais c’est un groupe pétrolier.",ch:[[`Accepter (+${R(20)} M€)`,()=>{B(R(20));S("g",3);S("b",-2);return"Les toits verdissent, la polémique aussi. Verdure +3, bien-être −2."}],["Refuser",()=>{S("b",1);return"Votre refus est salué. Bien-être +1."}]]},
+  {i:"🦉",t:"Un chantier découvre une espèce protégée sur le site.",ch:[[`Arrêter le chantier (−${R(10)} M€)`,()=>{B(-R(10));S("g",3);S("b",1);return"Le site devient une réserve. Verdure +3, bien-être +1."}],["Continuer les travaux",()=>{S("g",-3);S("b",-2);return"Le chantier avance, la colère gronde. Verdure −3, bien-être −2."}]]},
+  {c:()=>G.st.s<55,i:"🏥",t:"L’hôpital est saturé et demande des moyens exceptionnels.",ch:[[`Ouvrir des lits (−${R(15)} M€)`,()=>{B(-R(15));S("s",4);return"Les urgences respirent. Santé +4."}],["Refuser",()=>{S("s",-3);return"Les délais explosent. Santé −3."}]]},
+  {i:"☀️",t:"Des habitants veulent créer une coopérative solaire sur les toits de leur quartier.",ch:[[`Soutenir (−${R(10)} M€)`,()=>{B(-R(10));lv("enr");S("b",1);return"La coopérative voit le jour. Renouvelables +1, bien-être +1."}],["Laisser faire",()=>{S("c",-1);return"Le projet reste modeste. CO₂ −1."}]]}
+  ];
+  const fu=(id,d)=>{(G.q=G.q||[]).push({id,y:G.year+d})};
+  A.push(
+  {i:"🚋",t:"Un projet de nouvelle ligne de tramway divise les riverains.",ch:[[`Lancer les travaux (−${R(30)} M€)`,()=>{B(-R(30));lv("tram");fu("tramOpen",2);return"Les travaux démarrent. Tramway +1 niveau."}],["Reporter",()=>{S("b",-1);return"Le projet est repoussé. Bien-être −1."}]]},
+  {id:"tramOpen",fu:1,i:"🚋",t:"Le tramway est inauguré ! Les commerçants touchés par les travaux réclament une compensation.",ch:[[`Les compenser (−${R(8)} M€)`,()=>{B(-R(8));S("b",3);return"Les commerces survivent, la ligne est un succès. Bien-être +3."}],["Refuser",()=>{S("b",-2);return"Des boutiques ferment et la colère monte. Bien-être −2."}]]},
+  {i:"🏗️",t:"Un promoteur propose une tour de logements en centre-ville.",ch:[[`Accepter (+${R(15)} M€)`,()=>{B(R(15));lv("loge");S("g",-1);fu("tower",3);return"La tour sort de terre. Logement +1."}],["Refuser",()=>{S("b",-1);return"Pas de nouveaux logements. Bien-être −1."}]]},
+  {id:"tower",fu:1,i:"🏙️",t:"La tour est livrée, mais sa façade en verre crée un îlot de chaleur.",ch:[[`Végétaliser la façade (−${R(10)} M€)`,()=>{B(-R(10));S("g",2);S("h",2);return"La façade se couvre de plantes. Verdure +2, chaleur +2."}],["Ne rien faire",()=>{S("h",-3);return"Les riverains étouffent l’été. Chaleur −3."}]]},
+  {c:()=>G.warm>.3,i:"🚱",t:"Les nappes phréatiques sont basses. Faut-il imposer des restrictions d’eau ?",ch:[["Imposer des restrictions",()=>{S("b",-2);S("w",3);fu("dryGood",2);return"Les habitants râlent mais l’eau est préservée. Eau +3, bien-être −2."}],["Attendre",()=>{fu("dryBad",2);return"Vous attendez que la pluie revienne."}]]},
+  {id:"dryGood",fu:1,i:"🌧️",t:"Les restrictions ont porté leurs fruits : les nappes remontent.",ch:[["Lever les restrictions",()=>{S("b",2);S("w",-1);return"Les habitants respirent. Bien-être +2, eau −1."}],["Les maintenir",()=>{S("w",2);return"La ressource se renforce. Eau +2."}]]},
+  {id:"dryBad",fu:1,i:"🏜️",t:"La sécheresse s’aggrave : le préfet menace d’arrêtés d’urgence.",ch:[[`Réparer le réseau (−${R(15)} M€)`,()=>{B(-R(15));S("w",3);return"Les fuites sont colmatées. Eau +3."}],["Subir les arrêtés",()=>{S("b",-3);S("w",-2);return"Arrosage interdit, colère des habitants. Bien-être −3, eau −2."}]]},
+  {i:"🏠",t:"Une plateforme de location touristique envahit le centre-ville.",ch:[[`Encadrer (−${R(3)} M€)`,()=>{B(-R(3));S("b",2);return"Les logements reviennent aux habitants. Bien-être +2."}],[`Laisser faire (+${R(10)} M€)`,()=>{B(R(10));S("b",-2);fu("tourEmpty",3);return"Les recettes touristiques grimpent. Bien-être −2."}]]},
+  {id:"tourEmpty",fu:1,i:"🏚️",t:"Le centre se vide de ses habitants au profit des meublés touristiques.",ch:[[`Racheter des logements (−${R(15)} M€)`,()=>{B(-R(15));S("b",3);return"Des logements retrouvent des familles. Bien-être +3."}],["Ignorer",()=>{S("b",-3);return"Commerces fermés, quartier désert. Bien-être −3."}]]},
+  {i:"🛣️",t:"L’État propose de financer une voie rapide pour désengorger la ville.",ch:[[`Accepter (+${R(20)} M€)`,()=>{B(R(20));lv("voie");fu("jam",3);return"La voie rapide est lancée. Voies rapides +1."}],["Refuser",()=>{S("b",1);return"Vous misez sur les transports en commun. Bien-être +1."}]]},
+  {id:"jam",fu:1,i:"🚗",t:"Les embouteillages sont revenus, pires qu’avant : la voie rapide a attiré plus de voitures.",ch:[[`Voie réservée aux bus (−${R(10)} M€)`,()=>{B(-R(10));S("a",-2);S("b",1);return"Les bus roulent enfin. Pollution −2, bien-être +1."}],["Ne rien faire",()=>{S("a",3);return"L’air se dégrade encore. Pollution +3."}]]},
+  {i:"🗑️",t:"La déchetterie est saturée. Que faire des déchets ?",ch:[[`Tri à la source (−${R(12)} M€)`,()=>{B(-R(12));S("c",-1);S("b",1);return"Le tri progresse. CO₂ −1, bien-être +1."}],[`Incinérateur (−${R(6)} M€)`,()=>{B(-R(6));S("a",3);return"Problème réglé, mais les fumées inquiètent. Pollution +3."}],["Exporter les déchets",()=>{S("b",-1);return"Les déchets partent ailleurs. Bien-être −1."}]]},
+  {i:"🌊",t:"Un terrain en zone inondable attire un promoteur.",ch:[["Interdire de construire",()=>{S("b",-1);S("w",3);return"Le terrain reste naturel. Eau +3, bien-être −1."}],[`Autoriser (+${R(15)} M€)`,()=>{B(R(15));S("w",-3);fu("floodNew",3);return"Le quartier est construit. Eau −3."}]]},
+  {id:"floodNew",fu:1,i:"🌊",t:"Les habitants du nouveau quartier sont inondés et se retournent contre la mairie.",ch:[[`Les indemniser (−${R(25)} M€)`,()=>{B(-R(25));return"Vous assumez la responsabilité de la ville."}],["Rejeter la faute",()=>{S("b",-4);return"Procès et colère. Bien-être −4."}]]},
+  {id:"dcRiv",fu:1,i:"🖥️",t:"Les riverains se plaignent du bruit et de la chaleur rejetée par votre datacenter.",ch:[[`Récupérer la chaleur pour des logements (−${R(20)} M€)`,()=>{B(-R(20));S("b",2);S("c",-2);return"La chaleur chauffe un quartier. CO₂ −2, bien-être +2."}],[`Indemniser (−${R(8)} M€)`,()=>{B(-R(8));return"Les plaintes s’apaisent."}],["Ignorer",()=>{S("b",-3);return"Pétition et manifestation. Bien-être −3."}]]},
+  {id:"iaBug",fu:1,i:"🤖",t:"Votre IA a pris une décision contestée : elle a fermé un service à tort.",ch:[[`Auditer et corriger (−${R(10)} M€)`,()=>{B(-R(10));S("b",1);return"L’erreur est corrigée. Bien-être +1."}],[`Publier les algorithmes (−${R(5)} M€)`,()=>{B(-R(5));S("b",2);return"La transparence rassure. Bien-être +2."}],["Défendre l’IA",()=>{S("b",-3);return"La défiance grandit. Bien-être −3."}]]}
+  );
+  OFFERS.forEach(o=>A.push({i:"📨",t:o.t,ch:[["Accepter",()=>{B(o.m);lv(o.id);if(o.id=="dc")fu("dcRiv",3);if(o.id=="ia")fu("iaBug",3);return`Projet accepté : ${INV.find(v=>v.id==o.id).n} +1 niveau`+(o.m?`, +${o.m} M€.`:".")}],["Refuser",()=>"Vous déclinez la proposition."]]}));
+  return A;
+}
+function pickDlg(){const q=G.q||[],k=q.findIndex(x=>x.y<=G.year+1);if(k>=0){const id=q.splice(k,1)[0].id,d=dlist().find(x=>x.id==id);if(d)return{d,res:null}}if(Math.random()>.8)return null;const a=dlist().filter(d=>!d.fu&&(!d.c||d.c()));return a.length?{d:a[Math.floor(Math.random()*a.length)],res:null}:null}
+function dch(k){const D=G.dlg,t=D.d.ch[k][1]();D.res=t;G.ev.push({i:D.d.i,good:2,t});G.log.unshift(`${G.year} ${D.d.i} ${t}`);render()}
+function dclose(){G.dlg=null;render();window.scrollTo(0,0)}
+function dlgHtml(){if(!G.dlg)return"";const d=G.dlg.d,r=G.dlg.res;return`<div class="mod"><div class="box"><div style="font-size:34px">${d.i}</div><b>${r?"Votre décision":"Décision à prendre"}</b><p>${d.t}</p>${r?`<div class="ev n">${r}</div><button class="buy" style="margin-top:10px" onclick="dclose()">Continuer</button>`:d.ch.map((c,k)=>`<button class="buy" style="margin-top:8px" onclick="dch(${k})">${c[0]}</button>`).join("")}</div></div>`}
+const OBJ=[
+{t:"Réduire les émissions de CO₂ de 40 %",f:()=>G.st.c<=G.st0.c*.6},
+{t:"Ramener la pollution de l’air sous 30",f:()=>G.st.a<30},
+{t:"Atteindre un bien-être de 75",f:()=>G.st.b>=75},
+{t:"Atteindre une santé de 80",f:()=>G.st.s>=80},
+{t:"Atteindre 60 de verdure",f:()=>G.st.g>=60},
+{t:"Atteindre 70 de résilience",f:()=>(G.st.h+G.st.w)/2>=70},
+{t:"Limiter le réchauffement local à +1,5 °C",f:()=>G.warm<=1.5},
+{t:"Finir avec 100 M€ en caisse",f:()=>G.budget>=100},
+{t:"Aucune voie rapide ni centrale au gaz",f:()=>!(G.L.voie||G.L.gaz)},
+{t:"Mettre l’IA au service de la santé ou de la sobriété",f:()=>G.ai=="sante"||G.ai=="sobr"}
+];
+function pickObj(){return OBJ.map((o,i)=>i).sort(()=>Math.random()-.5).slice(0,3)}
+function objHtml(fin){return`<h2>Objectifs 2050</h2><p class="mut sm" style="margin-top:-4px">+3 points de score par objectif atteint.</p>`+G.obj.map(i=>{const o=OBJ[i],ok=o.f();return`<div class="ev ${ok?"good":""}">${ok?"✅":(fin?"❌":"⬜")} ${o.t}</div>`}).join("")}
+function WEVT(st,sc){
+  if(!WM||Math.random()>.3)return;
+  const L=k=>G.L[k]||0,dc=L("dc")+L("dcv");
+  const S=[
+  ()=>{const ok=L("enr")>=3,m=Math.round((10+6*L("gaz"))*sc*(ok?.4:1));G.budget-=m;return["⛽",ok,`Crise énergétique mondiale : les prix s’envolent, −${m} M€.`+(ok?" Vos renouvelables ont amorti le choc.":"")]},
+  ()=>{const m=Math.round(15*sc);G.budget-=m;return["📉",0,`Krach financier : les recettes fiscales s’effondrent, −${m} M€.`]},
+  ()=>{const ok=st.s>70,d=ok?3:8;st.s=cl(st.s-d);st.b=cl(st.b-3);return["🦠",ok,`Pandémie mondiale : santé −${d}, bien-être −3.`+(ok?" Votre système de santé a bien résisté.":"")]},
+  ()=>{if(!dc)return null;const m=Math.round(5*dc*sc);G.budget-=m;return["🧩",0,`Pénurie mondiale de puces : vos datacenters coûtent plus cher, −${m} M€.`]},
+  ()=>{if(!dc)return null;const m=Math.round(6*dc*sc);G.budget-=m;return["🫧",0,`Éclatement de la bulle de l’IA : les contrats d’hébergement s’effondrent, −${m} M€.`]},
+  ()=>{if(!dc)return null;const m=Math.round(10*dc*sc);G.budget+=m;return["🚀",1,`Boom mondial de l’IA : vos datacenters sont très demandés, +${m} M€.`]},
+  ()=>{if(st.c>50)return null;const m=Math.round(20*sc);G.budget+=m;return["🌍",1,`Sommet climat : un fonds international récompense votre sobriété, +${m} M€.`]},
+  ()=>{G.warm+=.15;return["🌡️",0,"Alerte du GIEC : le réchauffement mondial s’accélère, +0,15 °C."]}
+  ];
+  S.sort(()=>Math.random()-.5);
+  for(const f of S){const r=f();if(r){G.ev.push({i:r[0],good:r[1],t:"Monde : "+r[2]});return}}
+}
+function EVT(st,sc){
+  let n=0;const L=k=>G.L[k]||0,sg=G.warm;
+  const add=(i,good,t)=>{G.ev.push({i,good,t});n++};
+  const F=[
+  ()=>{if(st.a>55&&Math.random()<.25){st.s=cl(st.s-3);st.b=cl(st.b-2);add("🌫️",0,"Pic de pollution : alerte sanitaire, santé −3 et bien-être −2.")}},
+  ()=>{if(st.b>55&&Math.random()<.25){const m=Math.round(10+Math.random()*10);G.budget+=m;st.b=cl(st.b+2);add("🎭",1,`Grand festival : la ville rayonne, +${m} M€ et bien-être +2.`)}},
+  ()=>{if(Math.random()<.1+.03*(L("dc")+L("dcv"))){const m=Math.round(15*sc);G.budget-=m;add("💻",0,`Cyberattaque sur les services numériques : −${m} M€.`)}},
+  ()=>{if(Math.random()<.12){if(L("enr")>=3)add("⚡",1,"Pic de consommation absorbé sans coupure grâce aux énergies renouvelables.");else{const m=Math.round(10*sc);G.budget-=m;st.b=cl(st.b-2);add("⚡",0,`Coupure d’électricité lors d’un pic de consommation : −${m} M€, bien-être −2.`)}}},
+  ()=>{if(Math.random()<.06+.05*sg){const ok=st.s>70,d=ok?2:6;st.s=cl(st.s-d);add("🦟",ok,`Épidémie de dengue (moustique tigre) : santé −${d}.`+(ok?" Votre système de santé a tenu.":""))}},
+  ()=>{if(L("eco")>=2&&Math.random()<.2){G.budget+=12;add("🚀",1,"Une start-up de l’économie circulaire s’installe : +12 M€.")}},
+  ()=>{if(st.g>40&&st.b>55&&Math.random()<.2){const m=Math.round(20*sc);G.budget+=m;add("🧳",1,`Record de fréquentation touristique : +${m} M€.`)}},
+  ()=>{if(L("tram")>=2&&Math.random()<.12){st.b=cl(st.b-3);G.budget-=5;add("🚇",0,"Grève dans les transports : bien-être −3, −5 M€.")}},
+  ()=>{if(sg>1.2&&Math.random()<.2){G.pop*=1.015;G.budget-=8;st.b=cl(st.b-1);add("🏕️",0,"Arrivée de réfugiés climatiques : population +1,5 %, −8 M€.")}},
+  ()=>{if(L("renov")>=1&&Math.random()<.2){G.budget+=25;add("🏆",1,"Appel à projets national remporté pour la rénovation : +25 M€.")}},
+  ()=>{if(L("voie")+L("zone")+L("gaz")+L("dc")>=3&&Math.random()<.25){st.b=cl(st.b-3);add("📰",0,"Un rapport d’ONG critique vos choix polluants : bien-être −3.")}},
+  ()=>{if(st.g>45&&Math.random()<.2){st.b=cl(st.b+2);add("🐦",1,"La biodiversité revient en ville : bien-être +2.")}},
+  ()=>{if(st.w<40&&Math.random()<.2){const m=Math.round(12*sc);G.budget-=m;add("🚰",0,`Fuites massives sur le réseau d’eau : −${m} M€.`)}},
+  ()=>{if(L("velo")>=3&&Math.random()<.25){st.b=cl(st.b+2);add("🚲",1,"Ville primée pour sa politique cyclable : bien-être +2.")}},
+  ()=>{if(G.ai&&aiPow()>=2&&Math.random()<.3){
+    if(G.ai=="sante"){st.s=cl(st.s+3);add("🩺",1,"Votre IA repère tôt une épidémie locale : santé +3.")}
+    else if(G.ai=="prod"){G.budget+=15;add("📈",1,"Votre IA optimise la production des entreprises locales : +15 M€.")}
+    else if(G.ai=="sobr"){st.c=cl(st.c-3);add("🌱",1,"Votre IA réduit la consommation des bâtiments publics : CO₂ −3.")}
+    else{G.budget+=10;add("🛡️",1,"Votre IA anticipe un orage et évite des dégâts : +10 M€.")}}}
+  ];
+  F.sort(()=>Math.random()-.5);
+  for(const f of F){if(n>=2)break;f()}
+}
+function polCard(p){const on=G.P[p.id];return`<div class="inv" style="${on?"border-color:var(--ok);border-width:2px":""}"><b>${p.i} ${p.n}</b><div class="mut sm">${p.note}</div><div class="chips">${chips(p.fx)}</div><button class="buy" style="${on?"background:var(--line);color:var(--ink)":""}" onclick="pol('${p.id}')">${on?"Abroger":"Mettre en place"}</button></div>`}
+function scores(){try{return JSON.parse(localStorage.getItem("vv2050")||"[]")}catch(e){return[]}}
+function saveScore(sc){try{const a=scores();a.push({c:G.city.id,s:sc,d:DF.n});a.sort((x,y)=>y.s-x.s);localStorage.setItem("vv2050",JSON.stringify(a.slice(0,5)))}catch(e){}}
+const SB_URL="https://afehlsdentjwnfuhbfpe.supabase.co",SB_KEY="sb_publishable_L3QVMDuO7JuTGDbelqkdMw_R0wXeSdP";
+let TOP=null;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function sbq(path,opt={}){const r=await fetch(`${SB_URL}/rest/v1/${path}`,{method:opt.method||"GET",headers:{apikey:SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:opt.body?JSON.stringify(opt.body):null});if(!r.ok)throw new Error(r.status);return opt.method?null:r.json()}
+async function loadTop(){try{TOP=await sbq("ville_scores?select=pseudo,city,score,difficulty,world_mode&order=score.desc,created_at.asc&limit=10");const b=$("board");if(b)b.innerHTML=boardInner();else if(!G)render()}catch(e){TOP=null}}
+function pseudo(){try{return localStorage.getItem("vv_pseudo")||""}catch(e){return""}}
+async function publish(){
+  const p=($("pseudo").value||"").trim().slice(0,20);
+  if(p.length<2){$("pubmsg").textContent="Choisissez un pseudo (2 caractères minimum).";return}
+  try{localStorage.setItem("vv_pseudo",p)}catch(e){}
+  $("pubbtn").disabled=true;$("pubmsg").textContent="Envoi…";
+  try{await sbq("ville_scores",{method:"POST",body:{pseudo:p,city:G.city.id,score:score(),difficulty:DF.n,world_mode:WM}});G.pub=1;await loadTop();render()}
+  catch(e){$("pubmsg").textContent="Envoi impossible pour le moment. Réessayez plus tard.";$("pubbtn").disabled=false}
+}
+function pubHtml(){
+  if(G.over!=1)return"";
+  if(G.pub)return`<p class="ev good">✅ Score publié dans le classement mondial.</p>`;
+  return`<h2>Publier mon score</h2><input id="pseudo" maxlength="20" placeholder="Votre pseudo" value="${esc(pseudo())}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit"><button id="pubbtn" class="buy" style="margin-top:8px" onclick="publish()">Publier dans le classement</button><p id="pubmsg" class="sm mut"></p>`;
+}
+function boardInner(){
+  const rem=Array.isArray(TOP)&&TOP.length;
+  const a=rem?TOP.map(x=>({n:x.pseudo,c:x.city,d:x.difficulty+(x.world_mode?" · crise":""),s:x.score})):scores().map(x=>({n:"",c:x.c,d:x.d,s:x.s}));
+  if(!a.length)return"";
+  return`<h2>${rem?"Classement mondial":"Meilleurs scores (cet appareil)"}</h2>`+a.map((x,i)=>`<div class="stat" style="margin:5px 0"><div class="l"><span>${i+1}. ${x.n?esc(x.n)+" · ":""}${esc(x.c)} <span class="sm">(${esc(x.d)})</span></span><b>${x.s}/100</b></div></div>`).join("");
+}
+function board(){return`<div id="board">${boardInner()}</div>`}
+const cl=v=>Math.max(0,Math.min(100,v));
+const $=s=>document.getElementById(s);
+
+function targets(){
+  const C=G.city,st=G.st,t={c:C.c,a:C.a,g:C.g,h:C.h,w:C.w,s:35,b:30};let e=0,p=0;
+  INV.forEach(v=>{const l=G.L[v.id]||0;for(const k in v.fx){const x=v.fx[k]*l;if(k=="e")e+=x;else if(k=="p")p+=x;else t[k]+=x}});
+  POLS.forEach(q=>{if(!G.P[q.id])return;for(const k in q.fx){if(k=="e")e+=q.fx[k];else t[k]+=q.fx[k]}if(q.id=="cap"){const d=(G.L.dc||0)+(G.L.dcv||0);t.c-=2*d;t.w+=1.5*d;e-=3*d}});
+  const ao=AIO.find(o=>o.id==G.ai);if(ao){const ap=aiPow();for(const k in ao.fx){const x=ao.fx[k]*ap;if(k=="e")e+=x;else t[k]+=x}}
+  const isl=Math.max(0,(60-st.g)*.02),pen=Math.max(0,(G.warm+isl)*4-st.h*.08);
+  t.s+=.3*(100-st.a)+.15*st.g;
+  t.b+=.2*(100-st.a)+.2*st.g+.2*st.s-pen;
+  for(const k in t)t[k]=cl(t[k]);
+  return{t,e,p,isl};
+}
+function start(i){
+  const C=CITIES[i];
+  G={city:C,year:2025,budget:Math.round(90*C.sc*DF.b),pop:C.pop,L:{},P:{},ai:null,obj:pickObj(),warm:0,log:[],ev:[],over:0,st:{c:C.c,a:C.a,g:C.g,h:C.h,w:C.w,s:50,b:50}};
+  G.st=targets().t;G.st0={...G.st};G.hist=[snap()];G.offer=null;render();window.scrollTo(0,0);
+}
+function cost(v){return Math.round(v.cost*(1+.1*(G.L[v.id]||0)))}
+function chart(){
+  const H=G.hist;if(!H||H.length<2)return"";
+  const W=320,Hh=110,n=H.length,X=i=>8+i*(W-16)/(n-1),Y=v=>Hh-6-v*(Hh-12)/100;
+  const L=[["b","Bien-être","var(--ok)"],["s","Santé","var(--wat)"],["a","Pollution","var(--mut)"],["c","CO₂","var(--heat)"]];
+  const lines=L.map(l=>`<polyline fill="none" stroke="${l[2]}" stroke-width="2" points="${H.map((p,i)=>X(i).toFixed(1)+","+Y(p[l[0]]).toFixed(1)).join(" ")}"/>`).join("");
+  const leg=L.map(l=>`<span style="color:${l[2]}">● ${l[1]}</span>`).join(" ");
+  return `<h2>Évolution</h2><div class="stat"><svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Évolution des indicateurs"><line x1="8" x2="${W-8}" y1="${Hh-6}" y2="${Hh-6}" stroke="var(--line)"/>${lines}</svg><div class="sm" style="display:flex;gap:10px;flex-wrap:wrap">${leg}</div><div class="sm mut">De ${H[0].y} à ${Math.min(H[n-1].y,END)}</div></div>`;
+}
+function buy(id){
+  const v=INV.find(x=>x.id==id),c=cost(v);
+  if(G.budget<c||(G.L[id]||0)>=MAXL)return;
+  G.budget-=c;G.L[id]=(G.L[id]||0)+1;render();
+}
+function nextYear(){
+  const C=G.city,sc=C.sc,{t,e,p}=targets(),st=G.st;G.ev=[];
+  for(const k in st)st[k]+=(t[k]-st[k])*.4;
+  G.warm+=.06+.0008*(st.c-40);
+  HZ.forEach(h=>{
+    const pr=Math.min(.9,h.p*C.x[h.k]*DF.hz*(1+.8*G.warm));
+    if(Math.random()<pr){
+      const sev=.6+Math.random()*.9,m=h.m(st),im=sev*(1-.85*m/100);
+      const dmg=Math.round(h.cost*im*sc*(1+.3*G.warm));
+      G.budget-=dmg;st.s=cl(st.s-h.hl*im);st.b=cl(st.b-h.bl*im);
+      const lvl=im>.9?"majeure":im>.5?"importante":"limitée";
+      G.ev.push({i:h.i,good:im<.4,t:`${h.n} ${lvl} : −${dmg} M€.`+(im<.4?" Vos investissements ont amorti le choc.":"")});
+    }
+  });
+  const inc=Math.round(DF.inc*sc*(55*(.7+st.b/170)+e));
+  G.budget+=inc;
+  const dc=(G.L.dc||0)+(G.L.dcv||0);
+  if(Math.random()<.18){const sub=15+Math.round(Math.random()*20);G.budget+=sub;G.ev.push({i:"🇪🇺",good:1,t:`Subvention européenne pour la transition : +${sub} M€.`})}
+  if(st.b<48&&Math.random()<.3){st.b=cl(st.b-3);G.ev.push({i:"✊",t:"Manifestation : les habitants réclament de meilleures conditions de vie. Bien-être −3."})}
+  if(!G.P.cap&&(G.L.dc||0)>=2&&Math.random()<.35){st.b=cl(st.b-3);G.ev.push({i:"🖥️",t:"Conflit d’usage : vos datacenters absorbent l’eau et l’électricité du réseau. Bien-être −3."})}
+  if(dc>=1&&Math.random()<.2){G.budget+=8*dc;G.ev.push({i:"🤖",good:1,t:`Un contrat d’hébergement IA rapporte +${8*dc} M€.`})}
+  G.pop*=1+.003+(st.b-50)*.0003+p*.001;
+  EVT(st,sc);WEVT(st,sc);G.ev.unshift({i:"💶",good:1,t:`Recettes de l’année : +${inc} M€.`});
+  G.ev.forEach(x=>G.log.unshift(`${G.year} ${x.i} ${x.t}`));
+  G.offer=null;G.dlg=pickDlg();
+  G.year++;G.hist.push(snap());
+  if(G.budget<-80*sc){G.over=2}else if(G.year>END){G.over=1}
+  render();window.scrollTo(0,0);
+}
+function score(){const s=G.st,bonus=3*G.obj.filter(i=>OBJ[i].f()).length;return Math.min(100,Math.round((s.b+s.s+(100-s.a)+(100-s.c)+s.g+(s.h+s.w)/2)/6)+bonus)}
+function col(v,inv){const g=inv?100-v:v;return`hsl(${Math.round(g*1.15)} 60% 45%)`}
+function bar(ic,lab,v,inv){return`<div class="stat"><div class="l"><span>${ic} ${lab}</span><b>${Math.round(v)}</b></div><div class="bar"><i style="width:${v}%;background:${col(v,inv)}"></i></div></div>`}
+function chips(fx){return Object.keys(fx).map(k=>{const[n,sg]=LAB[k],v=fx[k],good=(v>0)==(sg>0);return`<span class="chip ${good?"g":"r"}">${n} ${v>0?"+":"−"}${Math.abs(v)}</span>`}).join("")}
+function card(v){
+  const l=G.L[v.id]||0,c=cost(v),dis=G.budget<c||l>=MAXL;
+  let pips="";for(let i=0;i<MAXL;i++)pips+=`<i class="${i<l?"on":""}"></i>`;
+  return`<div class="inv ${v.bad?"bad":""}"><div class="row"><b>${v.i} ${v.n}</b><div class="pips">${pips}</div></div>${v.note?`<div class="mut sm">${v.note}</div>`:""}<div class="chips">${chips(v.fx)}</div><button class="buy" ${dis?"disabled":""} onclick="buy('${v.id}')">${l>=MAXL?"Niveau maximal":`Investir · ${c} M€`}</button></div>`;
+}
+function menu(){
+  $("app").innerHTML=`<h1>Ville Verte 2050</h1><p class="mut">Dirigez une grande ville française de 2025 à 2050. Chaque année, vous investissez votre budget : transports, nature, énergie, santé. Vos choix pèsent sur le bien-être, l’air, la température et la violence des catastrophes climatiques.</p><h2>Difficulté</h2><div class="row" style="gap:6px">${DIFFS.map((d,i)=>`<button class="city" style="margin:0;text-align:center;${d===DF?"border-color:var(--ok);border-width:2px":""}" onclick="setDiff(${i})">${d.n}</button>`).join("")}</div><h2>Mode de jeu</h2><button class="city" style="margin:0;${WM?"border-color:var(--ok);border-width:2px":""}" onclick="setWM()"><b>🌍 Crise mondiale : ${WM?"activée":"désactivée"}</b><div class="mut sm">Chocs extérieurs : krach, pandémie, crise énergétique, bulle de l’IA…</div></button><h2>Choisissez votre ville</h2>`+CITIES.map((c,i)=>`<button class="city" onclick="start(${i})"><b>${c.id}</b> <span class="mut sm">${c.pop>=1000?"2,1 M":c.pop+" k"} hab.</span><div class="mut sm">${c.d}</div></button>`).join("")+board();
+}
+function end(){
+  if(!G.topLoaded){G.topLoaded=1;loadTop()}
+  const sc=score();if(G.over==1&&!G.saved){G.saved=1;saveScore(sc)}const r=sc>=75?["Ville exemplaire","Vous avez réussi la transition : la ville est vivable, saine et résiliente."]:sc>=60?["Ville en transition","Beaucoup a été fait, mais des fragilités demeurent face au climat."]:sc>=45?["Ville fragile","Les habitants ressentent chaque canicule et chaque crue. Il aurait fallu aller plus vite."]:["Ville en crise","La ville subit le climat de plein fouet."];
+  const bad=G.over==2?`<p class="ev">Les finances sont à sec : la ville est placée sous tutelle de l’État. Fin de partie en ${G.year-1}.</p>`:"";
+  const s=G.st,o=G.st0,d=(a,b)=>`${Math.round(a)} (${a>=b?"+":"−"}${Math.abs(Math.round(a-b))})`;
+  $("app").innerHTML=`<h1>${G.city.id} en ${G.year-1}</h1>${bad}<div class="big">${sc}<span class="mut" style="font-size:22px">/100</span></div><h2>${r[0]}</h2><p>${r[1]}</p><div class="grid"><div class="stat">Bien-être ${d(s.b,o.b)}</div><div class="stat">Santé ${d(s.s,o.s)}</div><div class="stat">Pollution ${d(s.a,o.a)}</div><div class="stat">CO₂ ${d(s.c,o.c)}</div><div class="stat">Verdure ${d(s.g,o.g)}</div><div class="stat">Réchauffement +${G.warm.toFixed(1)} °C</div></div>${pubHtml()}${objHtml(1)}${chart()}${board()}<p class="mut sm">Population : ${Math.round(G.pop)} k habitants.</p><button class="buy" style="margin-top:14px" onclick="G=null;render()">Rejouer avec une autre ville</button>`;
+}
+function render(){
+  if(!G)return menu();
+  if(G.over)return end();
+  const s=G.st,C=G.city,isl=Math.max(0,(60-s.g)*.02),loc=C.t+G.warm+isl;
+  const good=INV.filter(v=>!v.bad).map(card).join(""),bad=INV.filter(v=>v.bad).map(card).join("");
+  const ev=G.ev.map(e=>`<div class="ev ${e.good==2?"n":e.good?"good":""}">${e.i} ${e.t}</div>`).join("");
+  $("app").innerHTML=`<div class="top"><b>${C.id} · ${G.year}</b><span class="bud">${Math.round(G.budget)} M€</span></div>
+<div class="temp"><div class="pill"><span class="mut sm">Température moyenne</span><b>${loc.toFixed(1)} °C</b></div><div class="pill"><span class="mut sm">Depuis 2025</span><b style="color:var(--heat)">+${(G.warm+isl-Math.max(0,(60-G.st0.g)*.02)).toFixed(1)} °C</b></div><div class="pill"><span class="mut sm">Habitants</span><b>${Math.round(G.pop)} k</b></div></div>
+<div class="grid">${bar("😊","Bien-être",s.b)}${bar("❤️","Santé",s.s)}${bar("🌫️","Pollution de l’air",s.a,1)}${bar("🏭","Émissions CO₂",s.c,1)}${bar("🌳","Verdure",s.g)}${bar("🛡️","Résilience",(s.h+s.w)/2)}</div>
+${ev?`<h2>Bilan de ${G.year-1}</h2>${ev}`:""}
+${chart()}${objHtml(0)}${G.offer?`<div class="inv" style="border-color:var(--wat);border-width:2px"><b>📨 Proposition</b><p style="margin:6px 0">${G.offer.t}</p><div class="row"><button class="buy" onclick="offer(1)">Accepter</button><button class="buy" style="background:var(--line);color:var(--ink)" onclick="offer(0)">Refuser</button></div></div>`:""}<h2>Orientation de l’IA</h2><p class="mut sm" style="margin-top:-4px">${aiPow()?`Puissance actuelle : ${aiPow().toFixed(1)}. Les effets ci-dessous valent par point de puissance.`:"Investissez dans l’IA ou les datacenters pour qu’elle ait un effet."}</p><div class="grid">${AIO.map(o=>`<button class="city" style="margin:0;${G.ai==o.id?"border-color:var(--ok);border-width:2px":""}" onclick="setAi('${o.id}')"><b>${o.i} ${o.n}</b><div class="chips" style="margin:4px 0 0">${chips(o.fx)}</div></button>`).join("")}</div><h2>Politiques publiques</h2><p class="mut sm" style="margin-top:-4px">Sans coût d’achat. Les effets s’installent progressivement.</p>${POLS.map(polCard).join("")}<h2>Investir pour l’avenir</h2>${good}
+<h2>Rentable, mais à quel prix ?</h2><p class="mut sm" style="margin-top:-4px">Ces projets rapportent des recettes, mais dégradent le climat et l’air.</p>${bad}
+${G.log.length?`<h2>Historique</h2>`+G.log.slice(0,12).map(x=>`<div class="sm mut">${x}</div>`).join(""):""}
+${dlgHtml()}<div class="next"><button onclick="nextYear()">${G.year>=END?"Terminer 2050":"Passer à "+(G.year+1)}</button></div>`;
+}
+render();loadTop();
+</script>
+</body>
+</html>
