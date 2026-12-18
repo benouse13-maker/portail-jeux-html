@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Quiz Carbone : lequel pèse le plus ?</title>
+<meta name="claude:search" content="Quiz en français sur les ordres de grandeur d’empreinte carbone, avec une explication après chaque réponse. À chaque question, on compare trois objets ou gestes du quotidien (numérique, transport, alimentation, énergie) et on choisit le plus émetteur de CO₂. 20 questions tirées d’un lot de 100, score en points : plus on répond vite, plus on en gagne.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f7f2;--card:#fff;--tx:#1c2a1f;--mut:#5d6f60;--ac:#2f7d4f;--bd:#d5e0d3;--ok:#2f7d4f;--ko:#c0392b;--okbg:#e3f3e8;--kobg:#fbe7e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141b16;--card:#1d2720;--tx:#e8f0e9;--mut:#9fb2a2;--ac:#5fbf86;--bd:#2f3d33;--ok:#5fbf86;--ko:#ef7d70;--okbg:#1e3a2a;--kobg:#412420}}
+:root[data-theme="dark"]{--bg:#141b16;--card:#1d2720;--tx:#e8f0e9;--mut:#9fb2a2;--ac:#5fbf86;--bd:#2f3d33;--ok:#5fbf86;--ko:#ef7d70;--okbg:#1e3a2a;--kobg:#412420}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+.bar{height:8px;background:var(--bd);border-radius:8px;overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .3s}
+.top{display:flex;justify-content:space-between;color:var(--mut);font-size:.9rem}
+.q{font-weight:600;font-size:1.1rem;margin:10px 0 14px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);color:var(--tx);border:2px solid var(--bd);border-radius:14px;padding:16px;margin:0 0 12px;font:inherit;font-size:1.05rem;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ac)}
+.opt:disabled{cursor:default}
+.opt .v{display:block;margin-top:6px;font-size:.9rem;font-weight:600}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.ko{border-color:var(--ko);background:var(--kobg)}
+.fb{margin:6px 0 14px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--bd)}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:14px 22px;font:inherit;font-weight:600;font-size:1rem;cursor:pointer}
+.btn.w{width:100%}
+.big{font-size:3rem;font-weight:800;margin:10px 0;color:var(--ac)}
+.note{color:var(--mut);font-size:.82rem;margin-top:22px}
+.hide{display:none}
+.why{margin-top:10px;font-size:.92rem}.why p{margin:8px 0 0}.why .trap{padding:8px 10px;border-radius:10px;background:var(--kobg)}
+.tbar{height:10px;background:var(--bd);border-radius:8px;overflow:hidden;margin:0 0 4px}.tbar i{display:block;height:100%;width:100%;background:#e8a317}.tinfo{color:var(--mut);font-size:.9rem;margin:0 0 12px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>🌍 Quiz Carbone</h1>
+<p class="sub">Lequel des trois émet le plus de CO₂ ?</p>
+
+<section id="home">
+<p>20 questions tirées d’un lot de <b id="n">100</b>. Les questions tournent : vous ne retombez sur les mêmes qu’une fois le lot épuisé. Après chaque réponse, une explication vous dit pourquoi l’un pèse plus que l’autre. Vite : une bonne réponse rapporte jusqu’à 1 000 points, de moins en moins au fil des 15 secondes (minimum 100), et une mauvaise réponse rapporte 0. Attention : les quantités ne sont jamais les mêmes d’un choix à l’autre, et c’est souvent ce qui émet le moins qu’on trouve en plus grand nombre !</p>
+<button class="btn w" id="start">Commencer</button>
+</section>
+
+<section id="game" class="hide">
+<div class="top"><span id="pos"></span><span id="sc"></span></div>
+<div class="bar"><i id="pb"></i></div>
+<div class="tbar"><i id="tb"></i></div><div class="tinfo" id="ti"></div>
+<div class="q">Lequel émet le plus de CO₂e au total ?</div>
+<button class="opt" id="a"></button>
+<button class="opt" id="b"></button>
+<button class="opt" id="c"></button>
+<div class="fb hide" id="fb"></div>
+<button class="btn w hide" id="next">Suivante</button>
+</section>
+
+<section id="end" class="hide">
+<div class="sub">Votre score</div>
+<div class="big" id="res"></div>
+<p id="msg"></p>
+<button class="btn w" id="again">Rejouer avec 20 nouvelles questions</button>
+</section>
+
+<p class="note">Ordres de grandeur arrondis (sources usuelles : ADEME, Base Empreinte, AIE, études publiées). Les valeurs varient selon le pays, le mix électrique et les hypothèses : pour l’IA et le numérique, les estimations sont très dispersées. Ce qui compte ici, c’est l’ordre de grandeur du total.</p>
+</main>
+<script>
+// [quantité A, libellé A, g CO₂e par unité A, quantité B, libellé B, g CO₂e par unité B]
+var Q=[
+[1000,"recherches Google",0.2,100,"questions à une IA",3],
+[20,"e-mails simples",4,1,"h de streaming vidéo",36],
+[1000,"impressions A4",5,100,"h d’activité d’un serveur",40],
+[15,"km en voiture électrique (France)",20,1,"km en voiture thermique",200],
+[150,"km en TGV",2.4,2,"km en bus",100],
+[1,"trajet Paris–Marseille en avion",170000,50,"trajets Paris–Marseille en TGV",1800],
+[1,"steak haché de bœuf",3400,3,"portions de poulet",900],
+[5,"douches de 5 min",500,2,"bains",1500],
+[100,"km en voiture électrique (France)",20,1,"bain",1500],
+[1,"jean",25000,5,"t-shirts en coton",7000],
+[8,"kWh d’électricité en France",60,1,"kWh d’électricité en Pologne",700],
+[1,"litre d’essence",2300,10,"litres d’eau en bouteille plastique",150],
+[1,"vol Paris–New York",1500000,300,"jours d’alimentation d’un Français",6300],
+[1,"transaction Bitcoin",700000,2000000,"recherches Google",0.2],
+[3,"h de visioconférence",100,10,"h de streaming vidéo",36],
+[5,"cafés",50,1,"verre de lait",300],
+[1,"œuf",270,8,"cafés",50],
+[1,"burger au bœuf",3000,4,"burgers végétariens",500],
+[1,"bouteille de vin",1200,3,"bières (50 cl)",600],
+[1,"kg de fromage",9000,5,"kg de pâtes",1200],
+[1,"kg de chocolat",19000,5,"kg de riz",2700],
+[1,"kg de bœuf",27000,20,"kg de lentilles",900],
+[1,"kg de tomates hors saison (serre chauffée)",2500,4,"kg de tomates de saison",500],
+[8,"h de télévision",6,15,"h d’ampoule à incandescence (60 W)",4],
+[5,"h d’ampoule à incandescence",4,30,"h d’éclairage LED",0.6],
+[1,"cycle de sèche-linge",150,3,"cycles de lave-linge à 40 °C",80],
+[1,"h de chauffage au gaz",340,5,"h de chauffage électrique (France)",90],
+[1,"m³ de gaz",2400,60,"kWh d’électricité en France",60],
+[8,"km à vélo",5,1,"km en trottinette électrique",25],
+[20,"km en métro",5,1,"km en moto",165],
+[1,"trajet Paris–Londres en avion",100000,15,"trajets Paris–Londres en Eurostar",4000],
+[1,"plein d’essence (50 L)",115000,2,"smartphones neufs (fabrication)",70000],
+[1,"ordinateur portable neuf",300000,6,"smartphones neufs",70000],
+[1,"télévision neuve",350000,3,"canapés",90000],
+[1,"voiture thermique neuve (fabrication)",6000000,3,"vols Paris–New York",1500000],
+[1,"entraînement de GPT-3 (~550 t)",550000000,40,"Français pendant 1 an (9,2 t chacun)",9200000],
+[1,"paire de baskets",14000,10,"livres papier",1000],
+[1,"smartphone neuf",70000,5,"smartphones reconditionnés",10000],
+[1,"h de jeu vidéo sur console",80,20,"h de télévision",6],
+[1000,"recherches Google",0.2,3,"h de serveur actif",40],
+[1,"e-mail avec pièce jointe",35,150,"spams",0.3],
+[3000,"recherches Google",0.2,4,"km en bus",100],
+[100,"e-mails simples",4,3,"km en voiture thermique",200],
+[10,"questions à une IA",3,100,"recherches Google",0.2],
+[1,"an de streaming (1 h par jour)",13000,5,"allers-retours Paris–Lyon en TGV",2000],
+[1,"trajet Paris–Lyon en voiture thermique",86000,50,"trajets Paris–Lyon en TGV",1000],
+[500,"impressions A4",5,1,"steak haché de bœuf",3400],
+[1,"t-shirt en coton",7000,4,"bouteilles de vin",1200],
+[1,"plein d’essence (50 L)",115000,3,"jeans",25000],
+[1,"douche de 5 min",500,8,"h de chauffage électrique",90],
+[1,"verre de lait",300,2,"œufs",270],
+[1,"steak de bœuf",3400,4,"portions de poisson",700],
+[12,"cafés",50,3,"bouteilles d’eau en plastique (1 L)",150],
+[1,"an de CO₂ d’un Français (9,2 t)",9200000,4,"ans au niveau de l’objectif 2050 (2 t par an)",2000000],
+[1,"ordinateur portable neuf",300000,20,"ans de lessives (150 cycles à 40 °C par an)",12000],
+[1,"km en bus",100,30,"km en RER",5],
+[1000,"km en avion court-courrier",230,1800,"km en avion long-courrier",150],
+[10,"km en moto",165,100,"km en voiture électrique (France)",20],
+[1,"h de visioconférence",100,25,"h de télévision",6],
+[5,"h de visioconférence",100,20,"h de serveur actif",40],
+[10,"kWh de gaz",230,25,"kWh d’électricité en France",60],
+[5,"kWh d’électricité en Allemagne",380,40,"kWh d’électricité en France",60],
+[3,"kWh de charbon",1000,10,"kWh de gaz",230],
+[1,"litre d’essence",2300,50,"kWh d’électricité en France",60],
+[1,"kg de beurre",9000,12,"kg de tomates de saison",500],
+[1,"kg de bœuf",27000,50,"kg de pommes",400],
+[3,"canettes en aluminium",170,15,"cafés",50],
+[1,"vol Paris–New York",1500000,10,"pleins d’essence (50 L)",115000],
+[1,"vol Paris–Marseille",170000,2,"pleins d’essence (50 L)",115000],
+[1,"trajet Paris–Marseille en TGV",1800,3,"douches de 5 min",500],
+[3,"séquences de 10 min de streaming vidéo",6,80,"spams",0.3],
+[1,"e-mail simple",4,30,"recherches Google",0.2],
+[1000,"e-mails simples",4,3,"allers-retours Paris–Lyon en TGV",2000],
+[1,"h de chauffage au gaz",340,3,"h de chauffage électrique (France)",90],
+[1,"cycle de sèche-linge",150,3,"cycles de lave-vaisselle",70],
+[1,"smartphone neuf",70000,1500,"h de streaming vidéo",36],
+[10,"recharges de smartphone",0.5,20,"recherches Google",0.2],
+[1,"km en voiture thermique",200,3,"h de visioconférence",100],
+[1,"h de serveur actif",40,12,"km en métro",5],
+[150,"questions à une IA",3,3,"km en voiture thermique",200],
+[1,"transaction Bitcoin",700000,15,"smartphones neufs",70000],
+[1,"vol Paris–New York",1500000,3,"transactions Bitcoin",700000],
+[3,"ans de streaming (1 h par jour)",13000,1,"jean",25000],
+[1,"bouteille de vin",1200,12,"bouteilles d’eau en plastique (1 L)",150],
+[1,"portion de poulet",900,3,"burgers végétariens",500],
+[1,"portion de bœuf (150 g)",4000,20,"portions de lentilles (150 g)",135],
+[1,"portion de fromage (30 g)",270,8,"cafés",50],
+[1,"steak haché de bœuf",3400,3,"tablettes de chocolat (100 g)",1900],
+[1,"voiture thermique neuve",6000000,12,"télévisions neuves",350000],
+[1,"canapé",90000,5,"jeans",25000],
+[1,"plein d’essence (50 L)",115000,12,"paires de baskets",14000],
+[1,"steak haché de bœuf",3400,5,"livres papier",1000],
+[1,"jean",25000,3,"paires de baskets",14000],
+[1,"an de CO₂ d’un Français (9,2 t)",9200000,2,"voitures thermiques neuves",6000000],
+[1,"vol Paris–New York",1500000,40,"jeans",25000],
+[1,"bain",1500,25,"cycles de lave-linge à 40 °C",80],
+[1,"douche de 5 min",500,5,"cycles de sèche-linge",150],
+[1,"litre de diesel",2650,8,"douches de 5 min",500],
+[1,"kg de riz",2700,3,"kg de pâtes",1200],
+[1,"kg de poulet",7000,10,"kg de lentilles",900]
+];
+// Explications par type d’objet : [motif, raison]. Le premier motif qui correspond l’emporte.
+var W=[
+[/recherche/,"Une requête ne mobilise que quelques millisecondes de serveur, très mutualisées entre des millions d’utilisateurs."],
+[/questions? à une IA/,"Un modèle d’IA effectue bien plus de calculs qu’un moteur de recherche : environ 10 à 15 fois plus d’électricité par requête."],
+[/pièce jointe/,"La pièce jointe est stockée et transférée : plus de données, donc plus d’énergie côté serveurs et réseau."],
+[/e-mails? simples?/,"Un texte léger, mais stocké sur des serveurs et acheminé par le réseau."],
+[/spam/,"Rarement ouverts ni conservés : surtout un peu d’énergie de transport sur le réseau."],
+[/streaming/,"La vidéo, ce sont de gros volumes de données qui traversent datacenters, réseaux et appareil."],
+[/visioconférence/,"Flux vidéo et audio en direct dans les deux sens, traités en continu par des serveurs."],
+[/impressions? A4/,"Fabriquer le papier et l’encre pèse plus lourd que l’électricité de l’imprimante."],
+[/serveur/,"Un serveur tourne en continu : il consomme de l’électricité et doit être refroidi."],
+[/Bitcoin/,"La validation par « preuve de travail » mobilise en permanence des machines très puissantes."],
+[/GPT-3/,"Des milliers de processeurs tournent pendant des semaines pour entraîner le modèle."],
+[/voitures? thermiques? neuves?/,"Extraire et transformer l’acier, l’aluminium et la batterie coûte plusieurs tonnes de CO₂ avant le premier tour de roue."],
+[/voiture électrique/,"Pas de combustion : seule compte l’électricité, très peu carbonée en France (nucléaire et hydraulique)."],
+[/voiture thermique/,"Brûler de l’essence ou du diesel rejette du CO₂ directement par le pot d’échappement."],
+[/TGV|Eurostar/,"Traction électrique, peu carbonée en France, et des centaines de passagers se partagent le trajet."],
+[/km en bus/,"Moteur diesel, mais l’émission est répartie entre plusieurs passagers."],
+[/km en (RER|métro)/,"Train ou métro électrique, très remplis : les émissions sont divisées entre un grand nombre de voyageurs."],
+[/vélo/,"Aucune combustion : seulement la fabrication du vélo et l’alimentation du cycliste."],
+[/trottinette/,"Batterie à fabriquer et électricité à produire, sur une durée de vie courte."],
+[/moto/,"Un moteur thermique pour une seule personne : tout le carburant brûlé lui est imputé."],
+[/court-courrier/,"Décollage et montée consomment énormément : sur un vol court, ils pèsent lourd dans chaque kilomètre."],
+[/long-courrier/,"En croisière l’avion consomme moins par kilomètre, mais la distance rend le total énorme."],
+[/avion|vols? Paris/,"Un avion brûle des tonnes de kérosène, et ses émissions en altitude (traînées de condensation) aggravent l’effet sur le climat."],
+[/végétarien/,"Légumes, céréales et légumineuses émettent peu : pas d’élevage."],
+[/bœuf/,"Les bovins rejettent du méthane en digérant et exigent beaucoup de terres et de fourrage : c’est la viande la plus émettrice."],
+[/poulet/,"Moins de méthane et de terres que les bovins, mais l’élevage et l’alimentation animale pèsent quand même."],
+[/poisson/,"Carburant des bateaux de pêche ou élevage : un niveau moyen, loin derrière le bœuf."],
+[/lentilles/,"Les légumineuses captent l’azote de l’air, demandent peu d’engrais et ne passent pas par un animal."],
+[/pâtes/,"Une céréale simple : culture et transformation peu émettrices."],
+[/riz/,"Les rizières inondées dégagent du méthane, ce qui rend le riz plus émetteur que les autres céréales."],
+[/chocolat/,"Cacao lié à la déforestation, plus beaucoup de sucre et de lait par tablette."],
+[/fromage/,"Il faut environ 10 litres de lait pour 1 kg de fromage : on cumule les émissions de la vache."],
+[/beurre/,"Il faut une vingtaine de litres de lait pour 1 kg de beurre : l’élevage est très concentré dans le produit."],
+[/verre de lait/,"Du méthane de la vache et de la production de fourrage, même pour un simple verre."],
+[/œufs?/,"Les poules émettent bien moins que les bovins, mais leur alimentation compte."],
+[/hors saison/,"La serre chauffée au gaz ou au fioul fait exploser le bilan."],
+[/tomates de saison/,"Pleine terre et soleil gratuit : très peu d’énergie."],
+[/pommes/,"Culture en plein champ ; la conservation au froid est la principale source d’émissions."],
+[/cafés?/,"Culture, torréfaction et eau chauffée : léger par tasse, sauf si on en boit beaucoup."],
+[/bouteilles? de vin/,"Vigne traitée, bouteille de verre lourde à fabriquer et à transporter."],
+[/bières?/,"Brassage du malt, mais surtout verre ou canette."],
+[/canettes?/,"L’aluminium neuf demande énormément d’électricité pour être produit."],
+[/d.eau/,"Plastique issu du pétrole, fabrication de la bouteille et transport."],
+[/douches?/,"Surtout l’énergie nécessaire pour chauffer l’eau."],
+[/\bbains?\b/,"Trois à cinq fois plus d’eau chaude qu’une douche, donc beaucoup plus d’énergie."],
+[/jeans?/,"Coton très gourmand en eau et en traitements, teinture, assemblage en Asie, transport."],
+[/t-shirts?/,"Coton, confection et transport, mais moins de matière qu’un jean."],
+[/baskets/,"De nombreuses pièces (semelles, colles, plastiques) assemblées en usine."],
+[/livres?/,"Fabrication du papier (bois, énergie, eau) et impression."],
+[/diesel/,"Le diesel contient plus de carbone par litre que l’essence : environ 2,65 kg de CO₂ le litre."],
+[/essence/,"Chaque litre brûlé rejette environ 2,3 kg de CO₂, sans compter la production du carburant."],
+[/recharges? de smartphone/,"Une recharge ne consomme qu’une fraction de kWh."],
+[/reconditionnés/,"L’appareil est réutilisé : on évite l’essentiel de l’impact de fabrication."],
+[/smartphones?/,"Puces, écran, métaux rares : l’essentiel de l’empreinte vient de la fabrication, avant même l’usage."],
+[/ordinateur/,"Écran, carte mère, batterie : beaucoup de composants électroniques énergivores à produire."],
+[/h de télévision/,"Un peu d’électricité à chaque heure d’écran allumé."],
+[/télévisions? neuves?/,"Grand écran et électronique : une fabrication lourde."],
+[/canapés?/,"Bois, mousse, textile, métal : un gros objet à produire et à transporter."],
+[/jeu vidéo/,"Console et écran sollicités à plein : plus gourmand qu’une télévision seule."],
+[/incandescence/,"Elle transforme presque toute l’électricité en chaleur : beaucoup d’énergie pour peu de lumière."],
+[/LED/,"Quelques watts pour la même lumière."],
+[/sèche-linge/,"Chauffer de l’air pour évaporer l’eau consomme beaucoup d’électricité."],
+[/lessives/,"Chaque lavage est modeste, mais ils se répètent des milliers de fois."],
+[/lave-linge/,"Chauffage de l’eau et moteur : bien moins que de sécher."],
+[/lave-vaisselle/,"Eau chaude et séchage, mais pour une charge entière."],
+[/chauffage électrique/,"L’électricité française est surtout nucléaire et hydraulique : peu de CO₂ par kWh."],
+[/gaz/,"Le gaz brûle dans la chaudière et rejette directement du CO₂, avec des fuites de méthane en amont."],
+[/Pologne/,"Électricité surtout produite à partir de charbon, le combustible le plus carboné."],
+[/Allemagne/,"Un mix encore riche en charbon et en gaz, bien plus carboné que le nucléaire français."],
+[/électricité en France/,"Nucléaire et hydraulique fournissent l’essentiel : environ 60 g de CO₂e par kWh."],
+[/charbon/,"Le plus carboné des combustibles fossiles, par kWh."],
+[/jours d.alimentation/,"Environ 6,3 kg de CO₂e par jour, soit 2,3 t par an rien que pour manger."],
+[/Français pendant|CO₂ d.un Français/,"Logement, transport, alimentation, consommation : tout compris, environ 9 t par an."],
+[/objectif 2050/,"Rester sous 2 t par personne et par an permettrait d’atteindre la neutralité carbone."]
+];
+function why(l){for(var k=0;k<W.length;k++)if(W[k][0].test(l))return W[k][1];return""}
+function nf(x){return x>=10?Math.round(x).toLocaleString("fr-FR"):x.toLocaleString("fr-FR",{maximumFractionDigits:1})}
+function blk(e){return"<p><b>"+e[2]+"</b> · ≈ "+fmt(e[3])+" l’unité<br>"+why(e[2])+"</p>"}
+function expl(w,l,m){
+  var t="",r=l[3]/w[3];
+  if(w[3]<l[3])t="<p class=\"trap\">⚠️ Piège de quantité : à l’unité, « "+l[2]+" » émet "+nf(r)+" fois plus, mais « "+w[2]+" » est multiplié par "+w[4].toLocaleString("fr-FR")+" (contre "+l[4].toLocaleString("fr-FR")+").</p>";
+  else if(w[4]<l[4])t="<p class=\"trap\">💡 Il y en a moins ("+w[4].toLocaleString("fr-FR")+" contre "+l[4].toLocaleString("fr-FR")+"), mais chaque unité émet "+nf(w[3]/l[3])+" fois plus.</p>";
+  return"<div class=\"why\"><b>Pourquoi ?</b>"+blk(w)+blk(l)+blk(m)+t+"</div>";
+}
+var N=20,KEY="cq_seen_v2";
+var $=function(i){return document.getElementById(i)};
+var set,i,score,ok,locked,t0,raf,MAXP=1000,MINP=100,TMAX=15000;
+function third(A,B){var best=null;for(var a=0;a<300;a++){var r=Q[Math.floor(Math.random()*Q.length)],s=Math.random()<.5?0:3,l=r[s+1];if(l===A[2]||l===B[2])continue;var tot=r[s]*r[s+2];best=[r[s].toLocaleString("fr-FR")+" "+l,tot,l,r[s+2],r[s]];if([A[1],B[1]].every(function(x){return Math.max(x,tot)/Math.min(x,tot)>=1.5}))break}return best}
+function pts(ms){return Math.round(MINP+(MAXP-MINP)*Math.max(0,1-ms/TMAX))}
+function tick(){var p=pts(Date.now()-t0);$("tb").style.width=((p-MINP)/(MAXP-MINP)*100)+"%";$("ti").textContent="⏱ "+p+" pts à gagner";raf=requestAnimationFrame(tick)}
+function fmt(g){
+  if(g>=1e6)return (g/1e6).toLocaleString("fr-FR",{maximumFractionDigits:1})+" t";
+  if(g>=1000)return (g/1000).toLocaleString("fr-FR",{maximumFractionDigits:1})+" kg";
+  return g.toLocaleString("fr-FR",{maximumFractionDigits:g<10?1:0})+" g";
+}
+function shuf(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t}return a}
+function pick(){
+  var seen=[];
+  try{seen=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
+  var all=Q.map(function(_,k){return k});
+  var fresh=shuf(all.filter(function(k){return seen.indexOf(k)<0}));
+  var chosen,newSeen;
+  if(fresh.length>=N){chosen=fresh.slice(0,N);newSeen=seen.concat(chosen)}
+  else{
+    var rest=shuf(all.filter(function(k){return fresh.indexOf(k)<0}));
+    chosen=fresh.concat(rest.slice(0,N-fresh.length));newSeen=chosen.slice();
+  }
+  try{localStorage.setItem(KEY,JSON.stringify(newSeen))}catch(e){}
+  return shuf(chosen);
+}
+function show(id){["home","game","end"].forEach(function(s){$(s).classList.toggle("hide",s!==id)})}
+function start(){set=pick();i=0;score=0;ok=0;show("game");render()}
+function render(){
+  locked=false;cancelAnimationFrame(raf);t0=Date.now();tick();
+  var q=Q[set[i]],flip=Math.random()<.5;
+  var A=[q[0].toLocaleString("fr-FR")+" "+q[1],q[0]*q[2],q[1],q[2],q[0]],B=[q[3].toLocaleString("fr-FR")+" "+q[4],q[3]*q[5],q[4],q[5],q[3]];
+  var o=shuf([A,B,third(A,B)]);
+  window.cur=o;
+  ["a","b","c"].forEach(function(id,k){
+    var b=$(id);b.disabled=false;b.className="opt";
+    b.innerHTML="";b.appendChild(document.createTextNode(o[k][0]));
+    b.onclick=function(){answer(k)};
+  });
+  $("fb").classList.add("hide");$("next").classList.add("hide");
+  $("pos").textContent="Question "+(i+1)+" / "+N;
+  $("sc").textContent="Score : "+score+" pts";
+  $("pb").style.width=(i/N*100)+"%";
+}
+function answer(k){
+  if(locked)return;locked=true;
+  var o=window.cur,win=0,good;o.forEach(function(x,j){if(x[1]>o[win][1])win=j});good=k===win;
+  var dt=Date.now()-t0,gain=0;cancelAnimationFrame(raf);$("ti").textContent="⏱ Répondu en "+(dt/1000).toLocaleString("fr-FR",{maximumFractionDigits:1})+" s";
+  if(good){gain=pts(dt);score+=gain;ok++}
+  ["a","b","c"].forEach(function(id,j){
+    var b=$(id),v=document.createElement("span");
+    v.className="v";v.textContent=fmt(o[j][1])+" CO₂e";b.appendChild(v);
+    b.disabled=true;
+    if(j===win)b.classList.add("ok");else if(j===k)b.classList.add("ko");
+  });
+  var lo=o.filter(function(x,j){return j!==win}).sort(function(x,y){return y[1]-x[1]}),r=o[win][1]/lo[0][1];
+  var rt=r>=10?"environ "+Math.round(r).toLocaleString("fr-FR")+" fois":r.toLocaleString("fr-FR",{maximumFractionDigits:1})+" fois";
+  var f=$("fb");f.classList.remove("hide");
+  f.innerHTML="<b>"+(good?"✅ Bien vu ! +"+gain+" pts":"❌ Raté. 0 pt")+"</b><br>« "+o[win][0]+" » émet "+rt+" plus que le suivant."+expl(o[win],lo[0],lo[1]);
+  $("sc").textContent="Score : "+score+" pts";
+  var n=$("next");n.classList.remove("hide");
+  n.textContent=i===N-1?"Voir mon résultat":"Suivante";
+  n.focus();
+}
+$("next").onclick=function(){
+  if(i===N-1){finish()}else{i++;render()}
+};
+function finish(){
+  $("pb").style.width="100%";
+  $("res").textContent=score.toLocaleString("fr-FR")+" pts";
+  var m=ok>=18?"Expert·e du carbone 🌳 Vous avez les bons ordres de grandeur en tête."
+    :ok>=14?"Très bien ! Vous avez de bons réflexes, quelques surprises vous attendent."
+    :ok>=10?"Pas mal ! Beaucoup de comparaisons sont contre-intuitives."
+    :"Les ordres de grandeur sont souvent surprenants : rejouez pour progresser.";
+  $("msg").textContent=ok+" bonnes réponses sur "+N+" (maximum "+(N*MAXP).toLocaleString("fr-FR")+" pts). "+m;show("end");
+}
+$("start").onclick=start;$("again").onclick=start;
+$("n").textContent=Q.length;
+</script>
+</body>
+</html>
