@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salle des machines – Simulation DSI sur 5 ans</title>
+<style>
+:root{--bg:#f2f4f3;--sf:#fff;--tx:#14211f;--mu:#5d6d69;--bd:#d3dbd8;--ac:#0d5c63;--bad:#b3261e;--p:#2563eb;--s:#dc2626;--e:#16a34a;--r:#9333ea;--f:#d97706}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1716;--sf:#16221f;--tx:#e6efec;--mu:#8fa39e;--bd:#2a3b37;--ac:#5fd0c5;--bad:#ff8a80;--p:#60a5fa;--s:#f87171;--e:#4ade80;--r:#c084fc;--f:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+h1,h2{font-family:Georgia,"Iowan Old Style",serif;font-weight:600;margin:0}
+h1{font-size:1.25rem}h2{font-size:1.2rem;margin-bottom:6px}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.top span{color:var(--mu);font-size:.9rem}
+.bar{height:5px;background:var(--bd);border-radius:3px;margin-bottom:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.gauges{display:grid;gap:7px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:96px 1fr 30px;align-items:center;gap:8px;font-size:.9rem}
+.g b{font-weight:600}.g em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.t{height:10px;background:var(--bd);border-radius:5px;overflow:hidden}.t i{display:block;height:100%;border-radius:5px;transition:width .4s}
+.m{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.m div{background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:6px 4px;text-align:center}
+.m small{display:block;color:var(--mu);font-size:.68rem}.m strong{font-size:.95rem;font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
+.card p{margin:0 0 10px;color:var(--mu)}
+.opt{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:6px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.opt:hover,.opt:focus-visible{background:var(--bg);outline:2px solid var(--ac);outline-offset:1px}
+.opt b{display:block}.opt span{color:var(--mu);font-size:.88rem}.opt u{text-decoration:none;float:right;font-variant-numeric:tabular-nums;font-weight:600}
+.warn{background:color-mix(in srgb,var(--f) 18%,transparent);border:1px solid var(--f);border-radius:6px;padding:8px 10px;margin-bottom:12px;font-size:.9rem}
+.log{font-size:.88rem;color:var(--mu);margin:0 0 12px;padding-left:18px}.log li{margin-bottom:2px}
+.btn{font:inherit;background:var(--ac);color:var(--bg);border:0;border-radius:6px;padding:10px 16px;cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:8px 0 12px}td{padding:4px 0;border-bottom:1px solid var(--bd)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-family:Georgia,serif;font-size:3rem;line-height:1}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--bd)}
+.top span b{color:var(--tx);font-size:1.1rem;margin-right:4px}
+.sec{margin:22px 0 4px}.mu{color:var(--mu);font-size:.85rem;margin:2px 0 8px}
+.inv{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;margin:8px 0}.inv.bad{border-style:dashed}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pips{display:flex;gap:3px}.pips i{width:9px;height:9px;border-radius:50%;background:var(--bd)}.pips i.on{background:var(--e)}.bad .pips i.on{background:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.chip{font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid var(--bd)}.chip.g{color:var(--e);border-color:var(--e)}.chip.r{color:var(--bad);border-color:var(--bad)}
+.buy{width:100%;padding:9px;border-radius:10px;background:var(--tx);color:var(--bg);border:0;font:inherit;font-weight:600;cursor:pointer}.buy:disabled{opacity:.35;cursor:default}
+.m{grid-template-columns:repeat(3,1fr)}
+.sv{background:none;border:1px solid var(--bd);border-radius:6px;color:inherit;margin-left:8px;padding:2px 8px;cursor:pointer;font-size:1rem}
+textarea{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;margin-bottom:8px}summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const K=['p','s','e','r','f'],N={p:'Performance',s:'Sécurité',e:'Écologie',r:'Résilience',f:'Finance'};
+const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const PEN={p:{e:-3,s:-2},s:{p:-3,f:-1},e:{f:-3,p:-2},r:{f:-3,e:-2},f:{r:-3,s:-2}};
+const WHY={p:'la course à la performance épuise l’énergie et la sécurité',s:'la sécurité excessive ralentit les applications',e:'l’écologie à outrance pèse sur les finances et les performances',r:'la redondance excessive coûte cher et consomme trop',f:'le sous-investissement fragilise résilience et sécurité'};
+const fx=s=>{const o={};s.split(' ').forEach(t=>o[t[0]]=parseFloat(t.slice(1)));return o};
+const E0={t:'Audit et pic de charge',d:'Un audit externe confirme 40 vulnérabilités critiques non corrigées, et la direction annonce un pic de charge en mars.',o:[
+['Patching massif : failles fermées, applis ralenties','b-2 s10 p-3 h8 v-25'],
+['Migration partielle vers le cloud européen','b-6 p8 r6 e-8 c6'],
+['Plan mixte : patching ciblé et renfort de capacité','b-4 s5 p3 v-12 r2'],
+['Ne rien faire et économiser','b1 f5 v5 s-5']]};
+const EV=[
+['Un jet VIP sur le toit','Un chef d’État en visite s’est posé en urgence sur le datacenter de Paris. Le protocole interdit de le déplacer.',[['Basculer sur Lyon pendant le remorquage','b-3 r4 h6'],['Facturer l’État et attendre l’assurance','b2 f3 h10 r-3'],['Vendre des photos à la presse','b1 f2 s-3 p-3']]],
+['Crise de l’eau','Sécheresse : la préfecture limite l’eau de refroidissement. Votre hébergeur Microcloud rationne aussi.',[['Refroidissement à sec, plus de courant','b-4 e-2 c4 r2'],['Déménager une salle vers le Nord','b-5 e6 c-5 p-2'],['Pomper dans la nappe en cachette','f2 e-8']]],
+['L’écureuil gourmand','Un écureuil a grignoté la fibre Paris–Lyon. Il se porte bien.',[['Doubler les liaisons','b-3 r6'],['Réparer et prier','b-.5 h5 r-2'],['L’adopter comme mascotte','f-1 h5 e1']]],
+['rm -rf un vendredi','Un stagiaire a effacé un volume de production, avec les meilleures intentions du monde.',[['Restaurer depuis les sauvegardes','b-1 h8 r3'],['Droits minimaux pour tout le monde','b-2 s6 p-2'],['Le féliciter d’avoir testé la restauration','h8 r-2 f-1']]],
+['La machine à café piratée','Les pentesteurs sont entrés par la machine à café connectée.',[['Segmenter le réseau','b-3 s7 p-2 v-8'],['Débrancher la machine','s2 f-1 v-2'],['Faire payer le café 2 €','f2 s-3']]],
+['Gagnez un iPad !','Un cadre a cliqué sur le lien. Il n’a pas reçu d’iPad.',[['Campagne d’hameçonnage interne','b-1 s5'],['Authentification forte partout','b-3 s8 p-2'],['Lui offrir un iPad (pour le calmer)','b-.5 s-4 l1']]],
+['Alerte quantique','Un consultant jure que le chiffrement actuel sera cassé demain matin, ou presque.',[['Migrer vers le post-quantique','b-5 s9 p-3'],['Auditer les secrets à longue durée','b-1 s3'],['Hausser les épaules','f2 s-3']]],
+['L’IA dans tout','La direction veut une IA dans chaque application. Les GPU consomment comme un village.',[['Acheter des GPU','b-6 p9 e-9 c8'],['IA via un cloud partenaire','b-3 p5 e-3 c3 s-2'],['Petits modèles sobres','b-2 p2 e3 c-2']]],
+['Le mineur clandestin','Un admin minait de la crypto dans un coin de rack. Il a gagné 12 €.',[['Surveiller la consommation de près','b-1 e4 s3 c-3'],['Sanctionner et passer à autre chose','e2 s1'],['Lui prendre sa part','f1 s-3 e-2']]],
+['Prix du datacenter vert','Un magazine vous nomme « le datacenter le plus vert d’Europe ». Il n’a pas vérifié.',[['Assumer, c’est un honneur','f3 e-3'],['Rectifier avec les vrais chiffres','e3 s1 f-1'],['Lancer un vrai plan carbone','b-4 e7 c-5']]],
+['Une piscine à chauffer','La ville voisine veut récupérer votre chaleur pour sa piscine municipale.',[['Signer la convention','b-3 e6 c-4 f1'],['Demander une redevance','b2 e2 c-1'],['Refuser, trop de tuyaux','f1']]],
+['Réacteur à l’arrêt','Un réacteur est en maintenance : l’électricité est plus chère et plus carbonée.',[['Contrat vert à prix fixe','b-3 e5 c-3'],['Décaler les calculs à la nuit','p-3 e3 c-3'],['Payer le prix fort','b-5 c5']]],
+['Amsterdam, sous le niveau de la mer','Une tempête fait monter l’eau devant le datacenter d’Amsterdam.',[['Batardeaux et pompes','b-4 r8'],['Basculer sur Francfort','b-1 h6 p-3 r2'],['Sacs de sable','b-.5 h10 r-4']]],
+['Mise à jour fatale','Un éditeur de sécurité envoie une mise à jour qui fait planter tous les serveurs.',[['Retour arrière manuel','h10 b-1 r2'],['Déploiement progressif à l’avenir','b-2 r5 p-1'],['Changer d’éditeur','b-4 s-3 h4']]],
+['L’ancre fatale','Un cargo a arraché le câble sous-marin vers l’Irlande.',[['Louer un second câble','b-4 r6'],['Passer par satellite','b-2 p-4 h2'],['Attendre le bateau réparateur','h8 r-2 f1']]],
+['Le dernier développeur COBOL','Il part en retraite dans trois mois. Tout le cœur bancaire est en COBOL.',[['Binôme et documentation','b-2 r4 p1'],['Réécriture complète','b-6 p7 v-10 h5'],['Le rappeler comme consultant','b-3 r3 f-1']]],
+['Colis par drone','Un drone de livraison s’est écrasé sur la toiture de Marseille.',[['Détecteur anti-drone','b-3 s5'],['Faire réparer le toit','b-1 e-1 h2'],['Demander l’identité du client','f1 s1']]],
+['Journée portes ouvertes','Un enfant de dix ans a appuyé sur le bouton rouge « ARRÊT D’URGENCE ».',[['Protéger les boutons','b-1 r3'],['Redémarrage complet','h9 p-2'],['L’embaucher','b-2 f1 r-2']]],
+['Le hurlement des sirènes','Le test du gaz d’extinction fait hurler les sirènes. Les disques durs vibrent et lâchent.',[['Gaz silencieux','b-4 r6 e-1'],['Remplacer les disques','b-2 h6'],['Mettre des bouchons d’oreilles','f1 h8 r-3']]],
+['Vol de cuivre','Des voleurs ont emporté les câbles de mise à la terre de Lyon.',[['Vidéosurveillance renforcée','b-3 s4 r2'],['Remplacer sans prévenir','b-1 h3'],['Poser un panneau « cuivre = rien »','f1 s-2']]],
+['Les cigognes','Un couple de cigognes a fait son nid sur l’antenne radio, protégé par la loi.',[['Déplacer l’antenne','b-2 h3'],['Les laisser faire','p-3 e2'],['Faire venir un ornithologue','b-1 e3 f-1']]],
+['Prime de bug record','Un chercheur trouve une faille majeure et réclame la prime maximale.',[['Payer la prime et corriger','b-2 s5 v-10'],['Négocier en dessous','b-.5 s2 v-5'],['Menacer de poursuites','s-6 f1']]],
+['Rachat d’une start-up','Le SI de la nouvelle filiale ressemble à un jeu de Mikado.',[['Tout migrer chez vous','b-5 p4 s3 v-8 h4'],['Les isoler dans un coin','b-1 s-3 v6'],['Leur laisser leur SI','f2 r-3 v5']]],
+['Cloud souverain','Le ministère impose un hébergement certifié SecNumCloud.',[['Migrer les données sensibles','b-5 s8 p-3'],['Un hébergeur partenaire','b-3 s4 r2'],['Contester','f1 s-4']]],
+['Audit NIS2','Le régulateur européen veut voir votre plan de gestion des risques cyber.',[['Plan complet avec exercices','b-4 s7 r3'],['Plan sur le papier','b-.5 s1 f-1'],['Cabinet externe','b-2.5 s4']]],
+['Reporting carbone obligatoire','Les auditeurs exigent le rapport carbone complet, chiffres à l’appui.',[['Mesure précise, serveur par serveur','b-3 e6 c-2'],['Estimations à la louche','b-.5 e1'],['Rapport en prose','f1 e-3']]],
+['Taxe carbone à la frontière','Vos serveurs importés coûtent 18 % de plus.',[['Acheter européen','b-3 e3 r1'],['Absorber la taxe','b-4 f-1'],['Prolonger les anciens serveurs','b1 e-3 p-3']]],
+['Clim en panne pendant la visite','Un grand client visite la salle blanche, et la clim rend l’âme.',[['Chaud et froid de secours','b-3 r5'],['Ouvrir une porte','h4 f-2 r-2'],['Prétexter une visite sauna','f-1 e-1']]],
+['Certificat expiré','Un certificat TLS a expiré pendant la nuit. Tout le monde est bloqué.',[['Automatiser les renouvellements','b-1 s4 r2'],['Calendrier partagé','s1 h2'],['Bloc-notes jaune','h6 s-1']]],
+['C’est le DNS','Une fois de plus, c’est le DNS.',[['Résolveurs redondants','b-2 r6 s1'],['Docs de dépannage','b-.5 h3'],['Haïku de consolation','h6 f1']]],
+['Requête à 400 000 €','Un data scientist a lancé une requête sur toute la base. Le cloud facture à la seconde.',[['Quotas par projet','b-1 f3 p-2'],['Payer et pleurer','b-6 f-3'],['Lui offrir un bon-cadeau','b-5 p1 f-1']]],
+['Serveur sous un bureau','Le marketing a monté un serveur sous son bureau, branché sur la multiprise de la plante.',[['Le recenser et le sécuriser','b-1 s4 v-5'],['Le saisir','s3 p-2'],['Y héberger le blog officiel','f1 s-4 v6']]],
+['Ransomware chez un sous-traitant','Votre prestataire de nettoyage s’est fait chiffrer. Il avait un accès VPN.',[['Revoir tous les accès tiers','b-3 s7 p-1'],['Couper ce VPN','s3 f-1'],['Envoyer des fleurs','b-.3 s-4 l1']]],
+['Frigos zombies','Un botnet de frigos connectés lance une attaque DDoS sur vos serveurs.',[['Anti-DDoS en ligne','b-4 s5 r4'],['Filtrer les frigos','b-1 s2 h4'],['Débrancher internet un moment','h8 p-3 f1']]],
+['Le portable du RSSI','Le RSSI a oublié son PC dans le TGV. Disque non chiffré.',[['Chiffrer tous les postes','b-3 s7'],['Effacement à distance','b-1 s3'],['Chercher aux objets trouvés','s-3 f1 l1']]],
+['Incendie à Francfort','Une batterie lithium s’enflamme dans la salle d’onduleurs.',[['Onduleurs et salles coupe-feu','b-5 r8'],['Basculer sur Amsterdam','b-2 h5 r2'],['Assurance et prières','b1 h10 r-4']]],
+['Tempête solaire','La météo spatiale perturbe les liaisons satellites et les alimentations.',[['Parasurtenseurs renforcés','b-3 r5'],['Marcher en mode dégradé','p-4 h4'],['Y voir un signe','f1 r-2']]],
+['Grève générale','Les agents de l’énergie bloquent le réseau, les coupures tournantes arrivent.',[['Batteries et solaire sur site','b-4 r5 e4 c-3'],['Groupes diesel','b-2 r4 e-5 c5'],['Reporter les traitements lourds','p-4 e2 c-2']]],
+['Le concurrent casse les prix','Une offre de cloud public à moitié prix tente la direction.',[['Rapatrier du cloud en interne','b-4 p3 s3 f2'],['Basculer vers le cloud','b3 f3 e-3 s-2'],['Négocier','b-.5 f1']]],
+['Faille dans une bibliothèque partout','Une faille ultra-critique touche une bibliothèque présente dans tout votre SI.',[['Inventaire logiciel complet','b-3 s6 v-12'],['Patch d’urgence ce weekend','b-1 h6 v-8 s2'],['Attendre les retours','v8 s-5']]],
+['Pénurie de puces','Les délais pour les serveurs passent à neuf mois.',[['Prolonger l’existant','b-1 p-3 e1'],['Acheter du reconditionné','b-2 e4 c-2 r-1'],['Surcommander en urgence','b-6 p3']]],
+['Un datacenter sous la mer','Le PDG veut immerger un module au large de Marseille. Pour l’image.',[['Pilote immergé','b-6 e6 c-4 r-2'],['Étude de faisabilité','b-1 e1 f-1'],['Non merci, poissons','f1']]],
+['Activistes du climat','Des militants s’enchaînent à la grille. Le gardien leur apporte du thé.',[['Dialogue et visite guidée','b-1 e4 s-1'],['Annoncer un plan climat','b-3 e6 c-3'],['Les faire évacuer','s2 e-4 f-1']]],
+['Le faux PDG','Une voix identique à celle du PDG demande un virement urgent.',[['Double validation obligatoire','b-1 s5 f1'],['Formation aux deepfakes','b-1 s3'],['Virer (c’est le patron)','b-5 f-3 l1']]],
+['Heure d’été','Le passage à l’heure d’été met les sauvegardes en désordre.',[['Passer en UTC partout','b-1 r3 p1'],['Corriger à la main','h4 r1'],['Ignorer','h6 r-3']]],
+['Agilité à l’échelle','Un cabinet propose un cadre à 14 rôles et 9 cérémonies.',[['Adopter pour de vrai','b-3 p4 f-1'],['Garder le bon, jeter le reste','b-1 p2'],['Refuser','f1 p-2']]],
+['La foudre','Elle frappe deux fois au même endroit, à Marseille.',[['Paratonnerres et mise à la terre','b-2 r5'],['Remplacer les alimentations','b-1 h4'],['Remercier Zeus','f1 h6 r-3']]],
+['Un chat dans la salle blanche','Un chat s’est endormi sur un serveur chaud. Il refuse de partir.',[['Salle blanche étanche','b-2 r3 s2'],['Le caresser','h2 f-1'],['Lui offrir un panier','b-.3 e1']]],
+['VPN saturé','Une grève de transports : 90 % du personnel télétravaille d’un coup.',[['Accès zéro confiance (ZTNA)','b-4 s5 p3'],['Plus de licences VPN','b-2 p2 s-1'],['Rien, on prend patience','p-5 h4']]],
+['Cyberassurance +40 %','L’assureur vous trouve « intéressant ». À regret.',[['Renforcer la sécurité pour baisser la prime','b-3 s7'],['Payer la prime','b-5 f-1'],['Changer d’assureur','b-1 s-2']]],
+['La Cour des comptes','Le rapport de la Cour des comptes pointe vos coûts IT.',[['Plan de réduction des coûts','b2 f5 p-2 r-2'],['Défendre vos choix','f1 e1'],['Rationaliser les doublons','b-1 f3 e2']]],
+['Grippe générale','La moitié de l’équipe d’exploitation est clouée au lit.',[['Astreintes renforcées par des intérimaires','b-3 r4'],['Mode dégradé','p-4 h5'],['Tout automatiser','b-4 r5 p2 s-1']]],
+['Pénurie d’ingénieurs réseau','Personne à embaucher. Les offres d’emploi font un four.',[['Hausse des salaires','b-3 r4 f-1'],['Former des juniors','b-2 r2 p1'],['Sous-traiter','b-2 r1 s-3']]],
+['Mutinerie des astreintes','Les sysadmins veulent être payés pour être réveillés à 3 h du matin.',[['Primes d’astreinte','b-2 r5 f-1'],['Rotation raisonnable','b-1 r3'],['Les menacer de télétravail','r-5 f1']]],
+['Exercice de cyberguerre','L’État organise un exercice national. Vous êtes dans le camp des attaqués.',[['Participer à fond','b-3 s6 r5'],['Y envoyer le stagiaire','s1'],['Faire semblant d’être malade','s-3 f1']]],
+['Loi sur la sobriété numérique','Le Parlement veut brider les vidéos en haute définition sur vos services.',[['S’y conformer vite','b-2 e6 c-4 p-2'],['Lobbyer contre','b-1 f1 e-3'],['Faire de la sobriété un argument','b-1 e4 f2 p-1']]],
+['Vendre pour louer','Le directeur financier veut vendre les serveurs et les relouer.',[['Accepter','b8 f4 r-3 e-2'],['Refuser','b-1 r1'],['Négocier un contrat sur mesure','b3 f2 r-1']]],
+['Votre hébergeur tombe','Le plus grand cloud public est en panne : vos clients aussi.',[['Multi-cloud avec bascule','b-6 r8 p2'],['Attendre le retour en ligne','h8 f-1 r-2'],['Publier un communiqué de solidarité','h8 f-1']]],
+['10 Po de vidéos de chatons','Un client veut stocker des vidéos de chatons. Beaucoup de vidéos de chatons.',[['Stockage froid sobre','b2 f3 e-2 c3'],['Refuser, trop lourd','e2 f-1'],['Les mettre en ligne en haute définition','f4 e-6 c6 p-2']]]
+].map(([t,d,o])=>({t,d,o}));
+[E0,...EV].forEach(e=>e.o.forEach(o=>o[1]=fx(o[1])));
+let NOTE='',CONF=0;const KEY='dc-sim-save';let S,app=document.getElementById('app');
+const cl=x=>Math.max(0,Math.min(100,x)),f1=x=>(Math.round(x*10)/10).toString().replace('.',',');
+function init(){NOTE='';CONF=0;try{localStorage.removeItem(KEY)}catch(e){}S={m:0,b:50,q:100,c:100,h:0,H:0,l:0,v:40,g:{p:50,s:50,e:50,r:50,f:50},used:[],L:{},msgs:[],ev:E0,end:false};S.deck=EV.slice().sort(()=>Math.random()-.5);render()}
+function pick(){if(!S.deck.length)S.deck=EV.slice().sort(()=>Math.random()-.5);return S.deck.pop()}
+function apply(x){for(const k in x){if(K.includes(k))S.g[k]=cl(S.g[k]+x[k]);else if(k=='b'){S.b+=x.b;S.g.f=cl(S.g.f+x.b*.5)}else if(k=='c')S.c-=x.c;else if(k=='h'){S.h+=x.h;S.H+=x.h}else if(k=='l'){S.l+=x.l;S.msgs.push('💥 Des données client ont fuité.')}else if(k=='v')S.v=Math.max(0,S.v+x.v)}}
+function choose(i){NOTE='';S.msgs=[];apply(S.ev.o[i][1]);tick()}
+const MAXL=6;
+const INV=[
+{id:'soc',n:'Centre opérationnel de sécurité (SOC)',i:'🛡️',cost:8,fx:{s:5,v:-6},pv:.6,note:'Détection 24 h/24 : moins de nouvelles failles chaque mois.'},
+{id:'patch',n:'Gestion automatisée des correctifs',i:'🩹',cost:5,fx:{v:-10,s:2,p:-1},pv:.4},
+{id:'zt',n:'Zero-trust et chiffrement',i:'🔐',cost:9,fx:{s:7,p:-2},pv:.3},
+{id:'pra',n:'Sites de secours et PRA',i:'🔁',cost:10,fx:{r:7,e:-1},ph:.06,note:'Moins d’indisponibilité chaque mois.'},
+{id:'ond',n:'Onduleurs et batteries',i:'🔋',cost:6,fx:{r:4},ph:.05},
+{id:'srv',n:'Serveurs nouvelle génération',i:'⚡',cost:12,fx:{p:7,e:2},pc:.3},
+{id:'cdn',n:'Réseau et cache (CDN)',i:'🌐',cost:7,fx:{p:5,r:2}},
+{id:'sol',n:'Énergie solaire et contrat vert',i:'☀️',cost:11,fx:{e:7,c:-3},pc:.8,note:'Réduit la consommation de crédits carbone chaque mois.'},
+{id:'cool',n:'Free-cooling et chaleur récupérée',i:'❄️',cost:9,fx:{e:5,c:-2},pc:.6},
+{id:'ops',n:'Automatisation et supervision (AIOps)',i:'🤖',cost:8,fx:{p:3,r:3,s:1},ph:.05},
+{id:'fin',n:'Optimisation des coûts (FinOps)',i:'💶',cost:4,fx:{f:5,p:-1},pm:.3,note:'Économies récurrentes sur la facture cloud.'},
+{id:'form',n:'Formation des équipes',i:'🎓',cost:3,fx:{s:2,r:2,p:1},pv:.2},
+{id:'colo',n:'Colocation pour clients tiers',i:'🏢',cost:6,fx:{f:3,s:-2,c:5},pm:.8,bad:1,note:'Revenus récurrents, mais plus de consommation et de surface d’attaque.'},
+{id:'gpu',n:'Cluster GPU pour l’IA d’autres entreprises',i:'🖥️',cost:12,fx:{p:5,f:2,e:-7,c:8},pm:1.5,bad:1,note:'Très rentable, très gourmand en électricité.'},
+{id:'dsl',n:'Groupes diesel bon marché',i:'⛽',cost:4,fx:{r:5,f:2,e:-6,c:5},bad:1,note:'De la résilience à moindre prix, mais polluante.'},
+{id:'off',n:'Sous-traitance offshore low cost',i:'🌍',cost:3,fx:{f:5,s:-5,v:6},pm:.5,bad:1},
+{id:'old',n:'Prolonger le matériel obsolète',i:'🧓',cost:2,fx:{f:4,p:-4,r:-3,e:-3},pm:.4,bad:1,note:'On repousse l’achat de serveurs, au détriment de tout le reste.'}
+];
+const LAB={p:['Perf.',1],s:['Sécu.',1],e:['Écolo.',1],r:['Résil.',1],f:['Finance',1],c:['CO₂',-1],h:['Indispo',-1],v:['Vulnér.',-1],l:['Fuites',-1]};
+const PS=k=>INV.reduce((a,v)=>a+(v[k]||0)*(S.L[v.id]||0),0);
+const inc=()=>3.5+PS('pm');
+const cost=v=>Math.round(v.cost*(1+.1*(S.L[v.id]||0))*10)/10;
+function chips(v){const F={...v.fx,f:Math.round(((v.fx.f||0)-cost(v)*.5)*10)/10};let h=Object.keys(F).map(k=>{const[n,g]=LAB[k],x=F[k];return`<span class="chip ${(x>0)==(g>0)?'g':'r'}">${n} ${x>0?'+':'−'}${f1(Math.abs(x))}</span>`}).join('');
+ const Q=t=>`<span class="chip g">${t}</span>`;
+ if(v.pm)h+=Q('+'+f1(v.pm)+' M€/mois');if(v.pc)h+=Q('CO₂ −'+f1(v.pc)+' kt/mois');if(v.pv)h+=Q('Vulnér. −'+f1(v.pv)+'/mois');if(v.ph)h+=Q('Pannes −'+Math.round(v.ph*100)+' %');return h}
+function card(v){const l=S.L[v.id]||0,c=cost(v),dis=S.b<c||l>=MAXL;let pips='';for(let i=0;i<MAXL;i++)pips+=`<i class="${i<l?'on':''}"></i>`;
+ return`<div class="inv${v.bad?' bad':''}"><div class="row"><b>${v.i} ${v.n}</b><div class="pips">${pips}</div></div>${v.note?`<div class="mu">${v.note}</div>`:''}<div class="chips">${chips(v)}</div><button class="buy" ${dis?'disabled':''} onclick="buy('${v.id}')">${l>=MAXL?'Niveau maximal':'Investir · '+f1(c)+' M€'}</button></div>`}
+function invHtml(){return`<h2 class="sec">Investir pour l’avenir</h2><p class="mu">À tout moment, en plus de l’événement du mois. Chaque niveau coûte 10 % de plus.</p>${INV.filter(v=>!v.bad).map(card).join('')}<h2 class="sec">Rentable, mais à quel prix ?</h2><p class="mu">Des gains rapides, au détriment d’autres jauges.</p>${INV.filter(v=>v.bad).map(card).join('')}`}
+function buy(id){const v=INV.find(x=>x.id==id),c=cost(v);if(S.b<c||(S.L[id]||0)>=MAXL)return;S.b-=c;S.g.f=cl(S.g.f-c*.5);S.L[id]=(S.L[id]||0)+1;apply(v.fx);render()}
+
+function tick(){
+ const g=S.g;
+ S.b+=inc();g.f=cl(g.f+(50+(S.b-50)*.5-g.f)*.2);
+ S.c-=8+(g.p-50)*.04-(g.e-50)*.05-PS('pc');
+ S.v=Math.max(0,S.v+Math.max(.4,2-(g.s-50)/25)-PS('pv'));
+ const d=Math.max(0,(55-g.r)/12)*Math.random()*1.5*Math.max(.2,1-PS('ph'));S.h+=d;S.H+=d;
+ if(d>2)S.msgs.push('⏱ Incident : '+f1(d)+' h d’indisponibilité.');
+ if(Math.random()<Math.min(.5,S.v/500*(1.2-g.s/100))){S.l++;g.s=cl(g.s-5);g.f=cl(g.f-3);S.msgs.push('💥 Fuite de données : exploitation d’une vulnérabilité. Amende et perte de confiance.')}
+ for(const k of K){const o=K.filter(j=>j!=k),avg=o.reduce((a,j)=>a+g[j],0)/4;
+  if(g[k]>avg+25){for(const j in PEN[k])g[j]=cl(g[j]+PEN[k][j]);S.msgs.push('⚠ '+N[k]+' déséquilibrée : '+WHY[k]+'.')}}
+ if(S.b<0){g.f=cl(g.f-3);S.msgs.push('📉 Budget négatif : les agios pèsent sur la Finance.')}
+ S.m++;
+ if(S.m%12==0){
+  const y=S.m/12;let t='📋 Bilan de l’an '+y+' : ';
+  if(S.c<0){S.b+=S.c*.15;g.e=cl(g.e-4);t+='quota carbone dépassé de '+f1(-S.c)+' kt (achat de crédits : '+f1(-S.c*.15)+' M€). '}else{S.b+=S.c*.05;t+='crédits carbone revendus pour '+f1(S.c*.05)+' M€. '}
+  if(S.h>40){g.f=cl(g.f-5);t+='SLA non respecté ('+f1(S.h)+' h) : pénalités.'}else t+='SLA tenu ('+f1(S.h)+' h).';
+  S.msgs.push(t);S.q*=.93;S.c=S.q;S.h=0}
+ if(S.m>=60){S.end=true;S.ev=null;try{localStorage.removeItem(KEY)}catch(e){}}else{S.ev=pick();try{localStorage.setItem(KEY,ser())}catch(e){}}
+ render();window.scrollTo(0,0);
+}
+function score(){const g=S.g,a=K.reduce((s,k)=>s+g[k],0)/5,sd=Math.sqrt(K.reduce((s,k)=>s+(g[k]-a)**2,0)/5);
+ const bu=Math.max(-15,Math.min(10,S.b/5)),lk=-S.l*3,vu=-S.v/8,dt=-S.H/20,bl=-sd*.6;
+ return{a,bl,bu,lk,vu,dt,tot:Math.round(cl(a+bl+bu+lk+vu+dt))}}
+function render(){
+ const g=S.g;
+ if(S.end){const s=score(),gr=s.tot>=70?'Excellent : DSI de l’année':s.tot>=55?'Bon bilan':s.tot>=40?'Bilan mitigé':'Bilan critique';
+  const row=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`,sg=x=>(x>=0?'+':'')+f1(x);
+  app.innerHTML=`<div class="card"><h1>Bilan final : 5 ans écoulés</h1><div class="big">${s.tot}<small style="font-size:1rem"> / 100</small></div><p>${gr}</p><table>${K.map(k=>row(N[k],g[k])).join('')}${row('Moyenne des jauges',f1(s.a))}${row('Déséquilibre entre jauges',sg(s.bl))}${row('Trésorerie ('+f1(S.b)+' M€)',sg(s.bu))}${row('Fuites de données ('+S.l+')',sg(s.lk))}${row('Vulnérabilités ('+Math.round(S.v)+')',sg(s.vu))}${row('Indisponibilité cumulée ('+f1(S.H)+' h)',sg(s.dt))}</table><button class="btn" onclick="init()">Rejouer</button></div>`;return}
+ const mo=S.m%12,an=Math.floor(S.m/12)+1;
+ let w='';for(const k of K){const o=K.filter(j=>j!=k),avg=o.reduce((a,j)=>a+g[j],0)/4;if(g[k]>avg+17)w+=`<div class="warn">⚠ ${N[k]} domine les autres jauges (+${Math.round(g[k]-avg)}). À +25, des effets pervers s’enclenchent.</div>`}
+ app.innerHTML=`<div class="top"><h1>Salle des machines</h1><span><b>${f1(S.b)} M€</b> ${MOIS[mo]}, an ${an}/5<button class="sv" onclick="save()" aria-label="Sauvegarder la partie">💾</button></span></div>
+ <div class="bar"><i style="width:${S.m/60*100}%"></i></div>${NOTE?`<p class="mu">${NOTE}</p>`:''}
+ <div class="gauges">${K.map(k=>`<div class="g"><b>${N[k]}</b><div class="t"><i style="width:${g[k]}%;background:var(--${k})"></i></div><em>${Math.round(g[k])}</em></div>`).join('')}</div>
+ <div class="m"><div><small>Budget</small><strong class="${S.b<0?'bad':''}">${f1(S.b)} M€</strong></div><div><small>Carbone</small><strong class="${S.c<0?'bad':''}">${f1(S.c)} kt</strong></div><div><small>Indispo</small><strong class="${S.h>40?'bad':''}">${f1(S.h)}/40 h</strong></div><div><small>Fuites</small><strong class="${S.l?'bad':''}">${S.l}</strong></div><div><small>Vulnér.</small><strong class="${S.v>70?'bad':''}">${Math.round(S.v)}</strong></div><div><small>Revenu</small><strong class="${inc()>3.5?'':''}">+${f1(inc())} M€/mois</strong></div></div>
+ ${w}${S.msgs.length?`<ul class="log">${S.msgs.map(m=>`<li>${m}</li>`).join('')}</ul>`:''}
+ <div class="card"><h2>${S.ev.t}</h2><p>${S.ev.d}</p>${S.ev.o.map((o,i)=>`<button class="opt" onclick="choose(${i})"><u>${o[1].b?(o[1].b>0?'+':'−')+f1(Math.abs(o[1].b))+' M€':'0 M€'}</u><b>${o[0]}</b></button>`).join('')}</div>${invHtml()}${menuHtml()}`;
+}
+const ser=()=>JSON.stringify({...S,ev:S.ev&&S.ev.t,deck:S.deck.map(e=>e.t)});
+function deser(j){const d=JSON.parse(j),all=[E0,...EV],f=t=>all.find(e=>e.t==t);d.ev=d.end?null:f(d.ev);d.deck=d.deck.map(f);if((!d.end&&!d.ev)||d.deck.some(x=>!x)||typeof d.m!='number')throw 0;S=d;NOTE='';CONF=0;render()}
+function save(){try{localStorage.setItem(KEY,ser());NOTE='💾 Partie sauvegardée (mois '+(S.m+1)+').'}catch(e){NOTE='Sauvegarde du navigateur indisponible : utilisez l’export .json en bas de page.'}render()}
+function newGame(){if(!CONF){CONF=1;NOTE='Touchez encore « Nouvelle partie » pour confirmer.';render();return}init()}
+function exp(){const b=new Blob([ser()],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sauvegarde-salle-des-machines-mois'+(S.m+1)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function imp(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{deser(r.result);NOTE='📂 Partie chargée.'}catch(e){NOTE='Fichier de sauvegarde invalide.'}render()};r.readAsText(f)}
+function menuHtml(){return`<h2 class="sec">Partie</h2><button class="buy" onclick="newGame()">Nouvelle partie</button><div class="inv"><b>Sauvegarde sur fichier</b><p class="mu">Exportez votre partie en .json, puis rechargez-la plus tard ou sur un autre appareil.</p><button class="buy" onclick="exp()">Exporter (.json)</button><label class="buy" style="display:block;text-align:center;margin-top:8px;background:transparent;color:var(--tx);border:1px solid var(--bd)">Importer un fichier .json<input type="file" accept=".json,application/json" hidden onchange="imp(this)"></label></div>`}
+let RS=null;try{RS=localStorage.getItem(KEY)}catch(e){}
+function resume(){try{deser(RS)}catch(e){init()}}
+let D=null;try{D=JSON.parse(RS)}catch(e){}
+if(D&&typeof D.m=='number'&&!D.end)app.innerHTML=`<div class="card"><h2>Partie en cours</h2><p>${MOIS[D.m%12]}, an ${Math.floor(D.m/12)+1}/5 · ${f1(D.b)} M€</p><button class="buy" onclick="resume()">Reprendre</button><button class="buy" style="margin-top:8px;background:transparent;color:var(--tx);border:1px solid var(--bd)" onclick="init()">Nouvelle partie</button></div>`;else init();
+</script>
+</body>
+</html>
