@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pêche Gaming</title>
+<meta name="claude:search" content="Jeu de pêche en français vu de dessus. On dirige un pêcheur, on lance la ligne où l’on veut depuis le ponton ou un bateau, puis on vend ses poissons et on achète cannes, appâts et bateau dans les boutiques.">
+<style>
+:root{color-scheme:light;box-sizing:border-box;--bg:#e3f4f6;--ink:#0d3445;--card:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#071c27;--ink:#e3f4f6;--card:#10303f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#071c27;--ink:#e3f4f6;--card:#10303f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:600 15px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+main{max-width:400px;margin:auto;padding:8px;position:relative}
+canvas{width:100%;display:block;border-radius:14px;touch-action:none}
+button{font:700 15px system-ui,sans-serif;border:0;border-radius:12px;padding:11px 14px;background:#e8492f;color:#fff}button:disabled{opacity:.4}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
+#pad{width:110px;height:110px;flex:none;border-radius:50%;background:var(--card);border:3px solid;touch-action:none;position:relative}
+#knob{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--ink);left:30px;top:30px}
+#act{flex:1;min-height:60px;font-size:19px}
+#shop{position:absolute;inset:8px;background:var(--card);border-radius:14px;padding:14px;overflow:auto}#shop[hidden]{display:none}
+small{display:block;opacity:.75}
+</style>
+</head>
+<body><main>
+<div class="row"><span id="info"></span><strong id="or"></strong></div>
+<canvas id="c" width="360" height="440"></canvas>
+<div id="msg" class="row" aria-live="polite">Dirige le pêcheur avec le rond (ou les flèches). Touche l’eau pour lancer ta ligne.</div>
+<div class="row"><div id="pad"><div id="knob"></div></div><button id="act" disabled>Approche une boutique</button></div>
+<div id="shop" hidden></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),g=$('c').getContext('2d'),R=Math.random;
+const ZONES=[['Près du bord',[['Sardine','🐟',2],['Gardon','🐟',3],['Bar','🐠',10]]],['Au large du ponton',[['Truite','🐠',4],['Dorade','🐡',6],['Saumon','🐟',18]]],['Récif de corail',[['Poisson-clown','🐠',9],['Langouste','🦞',18],['Murène','🐍',40]]],['Haute mer',[['Thon','🐋',15],['Espadon','🗡️',35],['Requin','🦈',80]]],['Les abysses',[['Calmar géant','🦑',40],['Poisson-lanterne','🏮',75],['Monstre marin','🐉',250]]]];
+const APPATS=[['🍞 Pain',0],['🪱 Ver',30],['🦐 Crevette',90],['🦑 Calmar',220]];
+const SHOPS=[{id:'marche',n:'Marché',x:90,e:'🐟',c:'#d9822b'},{id:'canne',n:'Cannes et appâts',x:250,e:'🎣',c:'#7a52a8'},{id:'bateau',n:'Chantier naval',x:470,e:'⛵',c:'#2f6fb0'}];
+let s={or:0,ham:10,canne:1,app:0,own:[0],bateau:false,panier:{}};
+try{Object.assign(s,JSON.parse(localStorage.getItem('peche2'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('peche2',JSON.stringify(s))}catch(e){}};
+let p={x:300,y:300},boat={x:370,y:600},enBateau=false,v={x:0,y:0},ligne=null,cam={x:0,y:0},near=null,keys={},last=0,shopId=null;
+const portee=()=>100+s.canne*22, prixCanne=()=>[30,60,100,160,240,340,480,650,900][s.canne-1];
+const ponton=(x,y)=>x>275&&x<325&&y>=390&&y<640;
+const zone=y=>y<580?0:y<850?1:y<1150?2:y<1450?3:4;
+const dire=m=>$('msg').textContent=m;
+const stop=m=>{ligne=null;if(m)dire(m)};
+function txt(t,x,y,size,col='#fff'){g.font=`700 ${size}px system-ui`;g.fillStyle=col;g.textAlign='center';g.fillText(t,x,y)}
+function box(c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
+const INK='#17324d';
+function shape(c,f){g.beginPath();f();g.fillStyle=c;g.fill();g.lineWidth=3;g.strokeStyle=INK;g.lineJoin='round';g.stroke()}
+const rond=(c,x,y,w,hh,r=8)=>shape(c,()=>g.roundRect(x,y,w,hh,r));
+const oval=(c,x,y,rx,ry=rx)=>shape(c,()=>g.ellipse(x,y,rx,ry,0,0,7));
+const poly=(c,...q)=>shape(c,()=>{q.forEach((v,i)=>g[i?'lineTo':'moveTo'](v[0],v[1]));g.closePath()});
+function poisson(c,x,y,q,d){poly(c,[x-d*10*q,y],[x-d*20*q,y-8*q],[x-d*20*q,y+8*q]);oval(c,x,y,13*q,8*q);oval('#fff',x+d*6*q,y-2*q,3*q);box(INK,x+d*6*q-1,y-2*q-1,2,2)}
+function draw(t){
+ cam.x=Math.max(0,Math.min(240,p.x-180));cam.y=Math.max(0,Math.min(1310,p.y-220));
+ g.save();g.translate(-cam.x,-cam.y);
+ [['#8ee05f',0,370],['#ffe08a',370,30],['#4fe0e8',400,180],['#2fc0ea',580,270],['#35d6b5',850,300],['#2b86d9',1150,300],['#3b3f94',1450,300]].forEach(([c,y,hh],i)=>{box(c,0,y,600,hh);if(i>2){g.fillStyle=c;for(let x=0;x<=600;x+=40){g.beginPath();g.arc(x,y,22,0,7);g.fill()}}});
+ g.strokeStyle='#ffffffaa';g.lineWidth=3;g.lineCap='round';
+ for(let i=0;i<70;i++){const x=(i*137+t/60)%640-20,y=430+(i*89)%1300;g.beginPath();g.arc(x,y,10,.5,2.6);g.stroke()}
+ g.lineWidth=7;g.beginPath();for(let x=0;x<=600;x+=10)g.lineTo(x,403+Math.sin(x/22+t/350)*4);g.stroke();
+ for(let i=0;i<22;i++)poisson(['#ff9f43','#ff6b81','#feca57','#a29bfe'][i%4],(i*173+t/(20+i%5*7))%680-40,480+(i*211)%1240,.8+i%3*.2,1);
+ for(let i=0;i<4;i++){const k=(t/1400+i*.27)%1;if(k<.5){const x=60+i*150+k*80,y=520+i*260;poisson('#ff9f43',x,y-Math.sin(k*2*Math.PI)*45,1,1)}else if(k<.7){g.strokeStyle='#fff';g.beginPath();g.ellipse(100+i*150,520+i*260,(k-.5)*130,(k-.5)*50,0,0,7);g.stroke()}}
+ for(let i=0;i<18;i++){const x=(i*149)%600,y=890+(i*67)%230;oval(['#ff6b81','#ff9f43','#c56cf0'][i%3],x,y,9);oval(['#ff6b81','#ff9f43','#c56cf0'][i%3],x+11,y+5,7)}
+ ZONES.slice(2).forEach((z,i)=>txt(z[0],300,885+i*300,18));
+ for(let i=0;i<14;i++){const x=20+(i*89)%580,y=i%3*30+45;rond('#a5683a',x-5,y,10,24,3);oval(i%2?'#3fbf5a':'#2fa66a',x,y-8+Math.sin(t/600+i),19)}
+ for(let i=0;i<8;i++)oval(i%2?'#ffb8b8':'#c8d6e5',(i*83+30)%600,385,7,5);
+ for(let y=420;y<=640;y+=55){oval('#8a5a2e',275,y,7,10);oval('#8a5a2e',325,y,7,10)}
+ rond('#e0a45c',275,390,50,250,5);for(let y=412;y<630;y+=22)box(INK,277,y,46,2);
+ for(const s2 of SHOPS){rond('#fff3d6',s2.x-50,150,100,80);poly(s2.c,[s2.x-66,162],[s2.x-38,112],[s2.x+38,112],[s2.x+66,162]);rond('#a5683a',s2.x-14,190,28,40,12);oval('#9fe4ff',s2.x-32,192,11);oval('#9fe4ff',s2.x+32,192,11);oval('#fff',s2.x,139,18);txt(s2.e,s2.x,146,20,INK);rond('#fff',s2.x-62,238,124,22,11);txt(s2.n,s2.x,254,13,INK)}
+ if(s.bateau){const bx=boat.x,by=boat.y+Math.sin(t/300)*2;rond('#8a5a2e',bx+16,by-42,5,46,2);poly('#fff',[bx+22,by-42],[bx+48,by-14],[bx+22,by-10]);poly('#ff5e57',[bx-40,by-2],[bx+40,by-2],[bx+25,by+24],[bx-25,by+24]);if(!enBateau)txt('Ton bateau',bx,by+42,13,INK)}
+ const x=p.x,y=p.y,pas=Math.hypot(v.x,v.y)>.2||Object.keys(keys).length?Math.sin(t/80)*3:0;
+ if(!enBateau){rond('#345b8c',x-10,y-2+pas,8,15,4);rond('#345b8c',x+2,y-2-pas,8,15,4)}
+ g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.moveTo(x+10,y-6);g.lineTo(x+18,y-42);g.stroke();
+ rond('#ffcc33',x-12,y-18,24,21,9);oval('#ffd3ac',x+12,y-8,5);oval('#ffd3ac',x,y-28,13);box(INK,x-6,y-28,3,4);box(INK,x+3,y-28,3,4);
+ g.lineWidth=2;g.beginPath();g.arc(x,y-24,5,.4,2.7);g.stroke();oval('#ff5e57',x,y-38,17,5);rond('#ff5e57',x-10,y-51,20,13,8);
+ if(ligne){const k=Math.min(1,(t-ligne.t)/500),lx=x+18+(ligne.x-x-18)*k,ly=y-42+(ligne.y-y+42)*k-Math.sin(k*Math.PI)*60;
+  g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x+18,y-42);g.lineTo(lx,ly);g.stroke();
+  if(k==1){const q=(t/700)%1;g.beginPath();g.ellipse(lx,ly+4,8+q*20,3+q*8,0,0,7);g.stroke()}
+  oval('#fff',lx,ly,6);oval('#ff5e57',lx,ly-4,6,4);
+  if(ligne.etat=='touche'){for(let i=0;i<6;i++)oval('#fff',lx+Math.cos(i)*18,ly+Math.sin(i)*12,3);oval('#feca57',lx,ly-30,13);txt('!',lx,ly-23,22,INK)}}
+ g.restore();
+ if(ligne&&ligne.etat=='combat'){const c=((t-ligne.t2)/ligne.vit)%2;ligne.pos=c>1?2-c:c;
+  rond('#fff',26,388,308,30,15);box('#3cd66f',30+ligne.z*300,391,ligne.w*300,24);rond('#ff5e57',26+ligne.pos*300,380,9,46,4)}
+}
+function loop(t){
+ const dt=Math.min(40,t-last)/1000;last=t;
+ let dx=v.x+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=v.y+(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+ const n=Math.hypot(dx,dy);
+ if(n>.2&&!shopId){if(ligne)stop('Ligne remontée.');const sp=(enBateau?170:130)*dt/Math.max(1,n),x=Math.max(15,Math.min(585,p.x+dx*sp)),y=Math.max(40,Math.min(1735,p.y+dy*sp));
+  if(enBateau){if(y>405&&!ponton(x,y)){p={x,y};boat={x,y}}}
+  else if(y<398||ponton(x,y))p={x,y};else if(y<398||ponton(p.x,y))p.y=y;else if(ponton(x,p.y))p.x=x}
+ near=null;
+ if(enBateau){if(p.y<670&&Math.abs(p.x-300)<80)near={id:'quai',n:'Revenir sur le ponton'}}
+ else if(s.bateau&&Math.hypot(p.x-boat.x,p.y-boat.y)<85)near={id:'monter',n:'Monter dans le bateau'};
+ else near=SHOPS.find(h=>Math.hypot(p.x-h.x,p.y-220)<60)||null;
+ const a=$('act');let lab=near?(near.id in {quai:1,monter:1}?near.n:'Entrer : '+near.n):'Approche une boutique',off=!near;
+ if(ligne){off=false;lab=ligne.etat=='touche'?'Ferrer !':'Remonter !'}
+ if(a.textContent!=lab)a.textContent=lab;a.disabled=off;
+ if(ligne){if(ligne.etat=='attente'&&t>ligne.fin){ligne.etat='touche';ligne.fin=t+1500}else if(ligne.etat=='touche'&&t>ligne.fin){s.ham--;save();stop('Trop tard ! Le poisson emporte un hameçon.')}}
+ $('or').textContent='🪙 '+s.or;$('info').textContent=`Canne ${s.canne} · ${APPATS[s.app][0]} · 🪝 ${s.ham}`;
+ draw(t);requestAnimationFrame(loop)}
+$('c').onpointerdown=e=>{const r=$('c').getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width+cam.x,y=(e.clientY-r.top)*440/r.height+cam.y;
+ if(y<400||ponton(x,y))return dire('Touche l’eau pour lancer.');
+ if(s.ham<1)return dire('Plus d’hameçons ! Va à la boutique.');
+ if(!enBateau&&!ponton(p.x,p.y)&&p.y<365)return dire('Va au bord de l’eau ou sur le ponton.');
+ const d=Math.hypot(x-p.x,y-p.y),k=Math.min(1,portee()/d),tx=p.x+(x-p.x)*k,ty=p.y+(y-p.y)*k;
+ if(ty<400)return dire('Trop loin ! Approche-toi ou améliore ta canne.');
+ const t=performance.now();ligne={x:tx,y:ty,t,etat:'attente',fin:t+1200+R()*3500/(1+s.canne*.25)};dire(ZONES[zone(ty)][0]+'… attends la touche.')};
+$('act').onclick=()=>{const t=performance.now();
+ if(ligne){
+  if(ligne.etat=='attente')return stop('Remonté trop tôt.');
+  if(ligne.etat=='touche'){const w=[60,32,8+s.app*6+s.canne];let r=R()*(w[0]+w[1]+w[2]),i=0;while((r-=w[i])>0)i++;
+   Object.assign(ligne,{etat:'combat',i,t2:t,w:[.3,.24,.16][i]+s.canne*.015,vit:[1100,950,750][i]});ligne.z=R()*(1-ligne.w);return dire('Arrête le trait blanc dans le vert !')}
+  const f=ZONES[zone(ligne.y)][1][ligne.i];
+  if(ligne.pos>ligne.z-.02&&ligne.pos<ligne.z+ligne.w+.02){s.panier[f[0]]=(s.panier[f[0]]||0)+1;save();return stop(`Bravo, ${f[1]} ${f[0]} ! Va le vendre au marché.`)}
+  s.ham--;save();return stop('Cassé ! Tu perds un hameçon.')}
+ if(!near)return;
+ if(near.id=='monter'){enBateau=true;p={...boat};p.y=Math.max(p.y,420);dire('En route ! Descends vers le récif, la haute mer et les abysses.')}
+ else if(near.id=='quai'){enBateau=false;boat={x:370,y:600};p={x:300,y:600}}
+ else{shopId=near.id;v={x:0,y:0};keys={};shop()}};
+const item=(t,d,a,lab,off)=>`<div class="row"><div>${t}<small>${d}</small></div><button data-a="${a}" ${off?'disabled':''}>${lab}</button></div>`;
+function shop(){
+ let h='',tous=ZONES.flatMap(z=>z[1]);
+ if(shopId=='marche'){let total=0;for(const [n,q] of Object.entries(s.panier)){const f=tous.find(f=>f[0]==n);total+=f[2]*q;h+=`<p>${f[1]} ${n} × ${q} : ${f[2]*q} 🪙</p>`}
+  h=(h||'<p>Panier vide.</p>')+item('Ton panier','Total : '+total+' 🪙','vendre','Vendre tout',!total)}
+ if(shopId=='canne'){const m=s.canne>=10;h=item('🎣 Canne niveau '+s.canne,'Chaque niveau : lancer plus loin, touche plus rapide, zone verte plus large','canne',m?'Max':prixCanne()+' 🪙',m||s.or<prixCanne());
+  h+=[[5,8],[20,28],[50,60]].map(([n,c])=>item(`🪝 ${n} hameçons`,'En stock : '+s.ham,'h'+n+'_'+c,c+' 🪙',s.or<c)).join('');
+  if(!s.ham&&s.or<8)h+=item('🛟 Dépannage','3 hameçons offerts','secours','Prendre');
+  h+=APPATS.map((a,i)=>item(a[0],i?'Plus de poissons rares':'Appât de départ','a'+i,i==s.app?'Équipé':s.own.includes(i)?'Équiper':a[1]+' 🪙',i==s.app||!s.own.includes(i)&&s.or<a[1])).join('')}
+ if(shopId=='bateau')h=item('⛵ Bateau','Pour le récif, la haute mer et les abysses','bateau',s.bateau?'Acheté':'120 🪙',s.bateau||s.or<120);
+ $('shop').innerHTML=h+'<button data-a="fermer">Sortir</button>';$('shop').hidden=false}
+$('shop').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+ if(a=='fermer'){shopId=null;$('shop').hidden=true;return}
+ if(a=='vendre'){const tous=ZONES.flatMap(z=>z[1]);for(const [n,q] of Object.entries(s.panier))s.or+=tous.find(f=>f[0]==n)[2]*q;s.panier={}}
+ else if(a=='canne'){s.or-=prixCanne();s.canne++}
+ else if(a=='bateau'){s.or-=120;s.bateau=true;dire('Ton bateau t’attend au bout du ponton !')}
+ else if(a=='secours')s.ham=3;
+ else if(a[0]=='h'){const [n,c]=a.slice(1).split('_').map(Number);s.or-=c;s.ham+=n}
+ else{const i=+a.slice(1);if(!s.own.includes(i)){s.or-=APPATS[i][1];s.own.push(i)}s.app=i}
+ save();shop()};
+function joy(e){const r=$('pad').getBoundingClientRect();let x=(e.clientX-r.left-55)/40,y=(e.clientY-r.top-55)/40;const n=Math.max(1,Math.hypot(x,y));v={x:x/n,y:y/n};move()}
+const move=()=>$('knob').style.transform=`translate(${v.x*30}px,${v.y*30}px)`;
+$('pad').onpointerdown=e=>{$('pad').setPointerCapture(e.pointerId);joy(e)};
+$('pad').onpointermove=e=>{if($('pad').hasPointerCapture(e.pointerId))joy(e)};
+$('pad').onpointerup=$('pad').onpointercancel=()=>{v={x:0,y:0};move()};
+onkeydown=e=>{if(e.key.startsWith('Arrow')){keys[e.key]=1;e.preventDefault()}};onkeyup=e=>delete keys[e.key];
+requestAnimationFrame(loop);
+</script>
+</body></html>
