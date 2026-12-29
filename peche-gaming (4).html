@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pêche Gaming</title>
+<meta name="claude:search" content="Jeu de pêche en français vu de dessus. On dirige un pêcheur, on lance la ligne où l’on veut depuis le ponton ou un bateau, puis on vend ses poissons et on achète cannes, appâts et bateau dans les boutiques.">
+<style>
+:root{color-scheme:light;box-sizing:border-box;--bg:#e3f4f6;--ink:#0d3445;--card:#fff;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#071c27;--ink:#e3f4f6;--card:#10303f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#071c27;--ink:#e3f4f6;--card:#10303f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:600 15px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+main{max-width:400px;margin:auto;padding:8px;position:relative}
+canvas{width:100%;display:block;border-radius:14px;touch-action:none}
+button{font:700 15px system-ui,sans-serif;border:0;border-radius:12px;padding:11px 14px;background:#e8492f;color:#fff}button:disabled{opacity:.4}
+.row{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
+#pad{width:110px;height:110px;flex:none;border-radius:50%;background:var(--card);border:3px solid;touch-action:none;position:relative}
+#knob{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--ink);left:30px;top:30px}
+#act{flex:1;min-height:60px;font-size:19px}
+#shop{position:absolute;inset:8px;background:var(--card);border-radius:14px;padding:14px;overflow:auto}#shop[hidden]{display:none}
+small{display:block;opacity:.75}textarea{user-select:text;-webkit-user-select:text}
+#c{width:min(100%,max(220px,calc((100vh - 320px)*360/440)));width:min(100%,max(220px,calc((100dvh - 320px)*360/440)));margin:auto}
+#pad{width:96px;height:96px}#knob{left:23px;top:23px}.row{margin:6px 0}
+#menu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#menu button{font-size:12px;padding:6px 2px;min-height:44px}
+</style>
+</head>
+<body><main>
+<div class="row"><span id="info"></span><strong id="or"></strong></div>
+<canvas id="c" width="360" height="440"></canvas>
+<div id="msg" class="row" aria-live="polite">Dirige le pêcheur avec le rond (ou les flèches). Touche l’eau pour lancer ta ligne.</div>
+<div class="row"><div id="pad"><div id="knob"></div></div><button id="act" disabled>Approche une boutique</button></div>
+<div class="row" id="menu"><button id="br">📖 Règles</button><button id="bc">🦪 Culture</button><button id="bd">♻️ Dépollution</button><button id="ba">🐠 Aquarium</button><button id="be">🧑‍🤝‍🧑 Équipe</button><button id="bq">📜 Quêtes</button><button id="bs">💾 Sauvegarde</button></div>
+<div id="shop" hidden></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),g=$('c').getContext('2d'),R=Math.random;
+const ZONES=[['Près du bord',[['Sardine','🐟',2],['Gardon','🐟',3],['Bar','🐠',10]]],['Au large du ponton',[['Truite','🐠',4],['Dorade','🐡',6],['Saumon','🐟',18]]],['Récif de corail',[['Poisson-clown','🐠',9],['Langouste','🦞',18],['Murène','🐍',40]]],['Haute mer',[['Thon','🐋',15],['Espadon','🗡️',35],['Requin','🦈',80]]],['Les abysses',[['Calmar géant','🦑',40],['Poisson-lanterne','🏮',75],['Monstre marin','🐉',250]]]];
+const TRESORS=[['Coquillage','🐚',3],['Étoile de mer','⭐',8],['Oursin','🦔',12],['Crabe','🦀',18],['Poulpe','🐙',35],['Perle','🦪',70],['Huître','🐚',6]];
+const TOUS=()=>[...ZONES.flatMap(z=>z[1]),...TRESORS];
+const nouveau=()=>{const y=430+Math.random()*700,i=Math.min(5,Math.floor(Math.random()*(y<580?2:y<850?4:6)));return{x:20+Math.random()*560,y,i}};
+const butin=Array.from({length:14},nouveau);
+const COUT_EQ=[150,400,900];
+const revenu=()=>Object.entries(s.bac).reduce((t,[n,q])=>t+TOUS().find(f=>f[0]==n)[2]*q,0)/15;
+const places=()=>Object.values(s.bac).reduce((a,b)=>a+b,0);
+function visites(){const now=Date.now();if(s.aqua&&s.tv)s.caisse+=revenu()*Math.min(480,(now-s.tv)/60000);s.tv=now}
+const BATEAUX=[null,{n:'Barque',p:120,cap:10,y:1150,z:'Récif de corail'},{n:'Bateau de pêche',p:500,cap:25,y:1450,z:'Haute mer'},{n:'Grand navire',p:1500,cap:50,y:1735,z:'Les abysses'}];
+const nv=()=>Math.min(s.choix||s.bateau,s.bateau);
+const charge=()=>Object.values(s.cale).reduce((a,b)=>a+b,0);
+function eco(){const now=Date.now(),d=s.eco?(now-s.eco)/1000:0;s.eco=now;s.poll=Math.max(0,s.poll-d*(.15+.15*s.agents+.03*s.parcs));if(s.poll<60)s.huitres=Math.min(20*s.parcs,s.huitres+d*s.parcs/40);s.stock=s.stock.map(v=>Math.min(100,v+d*.17*(1-s.poll/100)))}
+const preleve=(z,n)=>s.stock[z]=Math.max(0,s.stock[z]-n);
+const APPATS=[['🍞 Pain',0],['🪱 Ver',30],['🦐 Crevette',90],['🦑 Calmar',220]];
+const SHOPS=[{id:'marche',n:'Marché',x:90,e:'🐟',c:'#d9822b'},{id:'canne',n:'Cannes et appâts',x:250,e:'🎣',c:'#7a52a8'},{id:'bateau',n:'Chantier naval',x:470,e:'⛵',c:'#2f6fb0'}];
+const ETAPES=[['Fondations',10,0],['Murs',20,100],['Toit',35,300],['Décoration',50,600]];
+const arbre=i=>i<14?{x:20+(i*89)%580,y:i%3*30+45}:{x:35+(i*89)%220,y:-520+(i-14)*23};
+const roche=j=>({x:350+(j*97)%220,y:-500+(j*137)%440});
+let lot=1;const qte=q=>Math.min(q,lot||q);
+const VENTE=[['bois','🪵 Bois',3],['pierre','🪨 Pierre',8],['fer','⛓️ Fer',20],['cristal','💎 Cristal',50]];
+const VILLAGE=[['resto','🍲 Restaurant','or',5,30,250],['bucheron','🪓 Bûcheron','bois',1,15,150],['mineur','⛏️ Mineur','pierre',.5,25,200]];
+const cristal=j=>({x:60+(j*211)%480,y:-1370+(j*89)%310});
+const chauve=k=>({x:300+Math.sin(Date.now()/(900+k*250)+k*2)*250,y:-1320+k*100});
+const brut=(k,v)=>(s.reste[k]||0)+Math.min(60,(Date.now()-s.tv)/60000)*v*s[k];
+const produit=()=>VILLAGE.map(([k,,res,v])=>[res,Math.floor(brut(k,v))]);
+const recolter=()=>{for(const [k,,res,v] of VILLAGE){const t=brut(k,v),q=Math.floor(t);s[res]+=q;s.reste[k]=t-q}s.tv=Date.now()};
+const OUTILS=[['hache','🪓 Hache','bois'],['pioche','⛏️ Pioche','pierre et fer']],COUT_OUTIL=[[3,80],[8,200],[15,400]];
+const filon=j=>({x:60+(j*173)%480,y:-920+(j*97)%270});
+const PHARE=[['Socle',0,20,100],['Tour',10,30,250],['Lanterne',20,20,500]];
+let s={dem:[],reste:{},cristal:0,resto:0,bucheron:0,mineur:0,tv:Date.now(),fer:0,hache:0,pioche:0,pierre:0,phare:0,bois:0,cabane:0,coupes:{},choix:0,parcs:0,huitres:0,agents:0,elec:false,stock:[100,100,100,100,100],poll:0,eco:0,cale:{},combi:false,aqua:false,bac:{},caisse:0,tv:0,equipe:0,total:0,pris:{},faites:[],pos:null,or:0,ham:10,canne:1,app:0,own:[0],bateau:false,panier:{}};
+try{Object.assign(s,JSON.parse(localStorage.getItem('peche2'))||{})}catch(e){}
+let pret=false;
+let save=()=>{if(pret)s.pos={p,boat,enBateau};try{localStorage.setItem('peche2',JSON.stringify(s));return true}catch(e){return false}};
+let p={x:300,y:300},boat={x:370,y:600},enBateau=false,v={x:0,y:0},ligne=null,cam={x:0,y:0},near=null,keys={},last=0,shopId=null;
+s.bateau=+s.bateau||0;
+const portee=()=>100+s.canne*22, prixCanne=()=>[30,60,100,160,240,340,480,650,900][s.canne-1];
+const ponton=(x,y)=>x>275&&x<325&&y>=390&&y<640;
+const zone=y=>y<580?0:y<850?1:y<1150?2:y<1450?3:4;
+const dire=m=>$('msg').textContent=m;
+const stop=m=>{ligne=null;if(m)dire(m)};
+function txt(t,x,y,size,col='#fff'){g.font=`700 ${size}px system-ui`;g.fillStyle=col;g.textAlign='center';g.fillText(t,x,y)}
+function box(c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
+const INK='#17324d';
+function shape(c,f){g.beginPath();f();g.fillStyle=c;g.fill();g.lineWidth=3;g.strokeStyle=INK;g.lineJoin='round';g.stroke()}
+const rond=(c,x,y,w,hh,r=8)=>shape(c,()=>g.roundRect(x,y,w,hh,r));
+const oval=(c,x,y,rx,ry=rx)=>shape(c,()=>g.ellipse(x,y,rx,ry,0,0,7));
+const poly=(c,...q)=>shape(c,()=>{q.forEach((v,i)=>g[i?'lineTo':'moveTo'](v[0],v[1]));g.closePath()});
+function poisson(c,x,y,q,d){poly(c,[x-d*10*q,y],[x-d*20*q,y-8*q],[x-d*20*q,y+8*q]);oval(c,x,y,13*q,8*q);oval('#fff',x+d*6*q,y-2*q,3*q);box(INK,x+d*6*q-1,y-2*q-1,2,2)}
+function draw(t){
+ cam.x=Math.max(0,Math.min(240,p.x-180));cam.y=Math.max(-1450,Math.min(1310,p.y-220));
+ g.save();g.translate(-cam.x,-cam.y);
+ [['#8ee05f',0,370],['#ffe08a',370,30],['#4fe0e8',400,180],['#2fc0ea',580,270],['#35d6b5',850,300],['#2b86d9',1150,300],['#3b3f94',1450,300]].forEach(([c,y,hh],i)=>{box(c,0,y,600,hh);if(i>2){g.fillStyle=c;for(let x=0;x<=600;x+=40){g.beginPath();g.arc(x,y,22,0,7);g.fill()}}});
+ box('#6fc94a',0,-600,600,600);box('#b9b3a6',320,-540,280,500);box('#e8cf94',275,-560,45,710);
+ txt('🌲 Forêt',140,-565,18,INK);txt('⛰️ Carrière',460,-565,18,INK);txt('⬆️ Forêt et carrière',300,22,13,INK);
+ for(let j=0;j<10;j++){const {x,y}=roche(j);if(s.coupes['r'+j]>Date.now())oval('#8d877c',x,y+8,9,5);else poly('#9aa3ad',[x-20,y+12],[x-13,y-8],[x+3,y-16],[x+19,y-3],[x+20,y+12])}
+ box('#6e655c',0,-1000,600,400);box('#e8cf94',275,-720,45,170);txt('⛓️ Mine de fer',300,-955,18);
+ for(let j=0;j<8;j++){const {x,y}=filon(j);if(s.coupes['f'+j]>Date.now())oval('#4d453d',x,y+8,9,5);else{poly('#57606b',[x-20,y+12],[x-12,y-10],[x+6,y-16],[x+20,y+12]);oval('#e0823d',x-4,y,4);oval('#e0823d',x+7,y+5,3)}}
+ rond('#8a5a2e',270,-745,60,45,6);poly('#c0453a',[260,-743],[300,-775],[340,-743]);txt('⚒️ Forge',300,-682,13);
+ box('#2b2438',0,-1450,600,450);box('#5b5068',270,-1040,60,50);txt('🦇 Grotte aux cristaux',300,-1420,18,'#fff');
+ for(let j=0;j<7;j++){const {x,y}=cristal(j);if(!(s.coupes['c'+j]>Date.now()))poly('#7ee8fa',[x-9,y+12],[x-13,y-4],[x,y-20],[x+13,y-4],[x+9,y+12])}
+ for(let k=0;k<3;k++){const {x,y}=chauve(k);txt('🦇',x,y,28,'#fff')}
+ rond('#fff3d4',268,300,64,40,5);poly('#d94f70',[258,302],[300,270],[342,302]);txt('🏘️ Village',300,362,13,INK);
+ const f=s.phare;rond('#9aa3ad',475,338,50,14,4);
+ if(f>1){poly('#fff',[484,338],[490,270],[510,270],[516,338]);box('#e8492f',488,296,24,14)}
+ if(f>2){rond('#ffe45c',488,252,24,18,4);poly('#e8492f',[484,252],[500,236],[516,252])}
+ txt(f<3?'🔨 Phare':'Phare',500,366,13,INK);
+ g.strokeStyle='#ffffffaa';g.lineWidth=3;g.lineCap='round';
+ for(let i=0;i<70;i++){const x=(i*137+t/60)%640-20,y=430+(i*89)%1300;g.beginPath();g.arc(x,y,10,.5,2.6);g.stroke()}
+ g.lineWidth=7;g.beginPath();for(let x=0;x<=600;x+=10)g.lineTo(x,403+Math.sin(x/22+t/350)*4);g.stroke();
+ for(let i=0;i<22;i++)poisson(['#ff9f43','#ff6b81','#feca57','#a29bfe'][i%4],(i*173+t/(20+i%5*7))%680-40,480+(i*211)%1240,.8+i%3*.2,1);
+ for(let i=0;i<4;i++){const k=(t/1400+i*.27)%1;if(k<.5){const x=60+i*150+k*80,y=520+i*260;poisson('#ff9f43',x,y-Math.sin(k*2*Math.PI)*45,1,1)}else if(k<.7){g.strokeStyle='#fff';g.beginPath();g.ellipse(100+i*150,520+i*260,(k-.5)*130,(k-.5)*50,0,0,7);g.stroke()}}
+ for(let i=0;i<18;i++){const x=(i*149)%600,y=890+(i*67)%230;oval(['#ff6b81','#ff9f43','#c56cf0'][i%3],x,y,9);oval(['#ff6b81','#ff9f43','#c56cf0'][i%3],x+11,y+5,7)}
+ ZONES.slice(2).forEach((z,i)=>txt(z[0],300,885+i*300,18));
+ for(let i=0;i<34;i++){const {x,y}=arbre(i);if(s.coupes[i]>Date.now()){rond('#a5683a',x-8,y+12,16,12,3);continue}rond('#a5683a',x-5,y,10,24,3);oval(i%2?'#3fbf5a':'#2fa66a',x,y-8+Math.sin(t/600+i),19)}
+ for(let i=0;i<8;i++)oval(i%2?'#ffb8b8':'#c8d6e5',(i*83+30)%600,385,7,5);
+ for(let y=420;y<=640;y+=55){oval('#8a5a2e',275,y,7,10);oval('#8a5a2e',325,y,7,10)}
+ rond('#e0a45c',275,390,50,250,5);for(let y=412;y<630;y+=22)box(INK,277,y,46,2);
+ for(const s2 of SHOPS){rond('#fff3d6',s2.x-50,150,100,80);poly(s2.c,[s2.x-66,162],[s2.x-38,112],[s2.x+38,112],[s2.x+66,162]);rond('#a5683a',s2.x-14,190,28,40,12);oval('#9fe4ff',s2.x-32,192,11);oval('#9fe4ff',s2.x+32,192,11);oval('#fff',s2.x,139,18);txt(s2.e,s2.x,146,20,INK);rond('#fff',s2.x-62,238,124,22,11);txt(s2.n,s2.x,254,13,INK)}
+ const c=s.cabane;rond('#c9a06a',85,330,90,14,4);
+ if(c>1){rond('#b9824c',95,295,70,36,4);rond('#6b3f22',120,308,20,23,6)}
+ if(c>2)poly('#c0453a',[85,297],[130,265],[175,297]);
+ if(c>3){oval('#9fe4ff',108,310,7);oval('#9fe4ff',152,310,7);for(let i=0;i<5;i++)oval(i%2?'#ff6b81':'#feca57',90+i*20,346,5)}
+ txt(c<4?'🔨 Ma cabane':'Ma cabane',130,362,13,INK);
+ for(let i=0;i<s.parcs;i++){const x=30+i*75;rond('#b9824c',x,430,60,44,6);for(let j=0;j<6;j++)oval('#c8d6e5',x+13+j%3*17,443+(j>2)*18,6,4)}
+ for(const b of butin){oval('#ffffff99',b.x,b.y,14);txt(TRESORS[b.i][1],b.x,b.y+6,17,INK)}
+ for(let i=0;i<s.equipe;i++){const ax=140+i*200-(i>1?170:0),ay=375;rond(['#7a52a8','#2fa66a','#2f6fb0'][i],ax-9,ay-12,18,18,7);oval('#ffd3ac',ax,ay-20,9);g.beginPath();g.moveTo(ax+8,ay-8);g.lineTo(ax+20,ay-30);g.lineTo(ax+24,ay+30);g.stroke()}
+ if(s.bateau){const bx=boat.x,by=boat.y+Math.sin(t/300)*2,z=.75+nv()*.25;g.save();g.translate(bx,by);g.scale(z,z);g.translate(-bx,-by);rond('#8a5a2e',bx+16,by-42,5,46,2);poly('#fff',[bx+22,by-42],[bx+48,by-14],[bx+22,by-10]);poly('#ff5e57',[bx-40,by-2],[bx+40,by-2],[bx+25,by+24],[bx-25,by+24]);g.restore();if(!enBateau)txt(BATEAUX[nv()].n,bx,by+42,13,INK)}
+ const x=p.x,y=p.y,pas=Math.hypot(v.x,v.y)>.2||Object.keys(keys).length?Math.sin(t/80)*3:0;
+ const eau=!enBateau&&y>400&&!ponton(x,y);if(!enBateau&&!eau){rond('#345b8c',x-10,y-2+pas,8,15,4);rond('#345b8c',x+2,y-2-pas,8,15,4)}
+ g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.moveTo(x+10,y-6);g.lineTo(x+18,y-42);g.stroke();
+ rond(eau?'#222b3a':'#ffcc33',x-12,y-18,24,21,9);if(eau){oval('#9fe4ff',x,y+5,20,6)}oval('#ffd3ac',x+12,y-8,5);oval('#ffd3ac',x,y-28,13);box(INK,x-6,y-28,3,4);box(INK,x+3,y-28,3,4);if(eau)rond('#9fe4ff99',x-11,y-32,22,10,5);
+ g.lineWidth=2;g.beginPath();g.arc(x,y-24,5,.4,2.7);g.stroke();oval('#ff5e57',x,y-38,17,5);rond('#ff5e57',x-10,y-51,20,13,8);
+ if(ligne){const k=Math.min(1,(t-ligne.t)/500),lx=x+18+(ligne.x-x-18)*k,ly=y-42+(ligne.y-y+42)*k-Math.sin(k*Math.PI)*60;
+  g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x+18,y-42);g.lineTo(lx,ly);g.stroke();
+  if(k==1){const q=(t/700)%1;g.beginPath();g.ellipse(lx,ly+4,8+q*20,3+q*8,0,0,7);g.stroke()}
+  oval('#fff',lx,ly,6);oval('#ff5e57',lx,ly-4,6,4);
+  if(ligne.etat=='touche'){for(let i=0;i<6;i++)oval('#fff',lx+Math.cos(i)*18,ly+Math.sin(i)*12,3);oval('#feca57',lx,ly-30,13);txt('!',lx,ly-23,22,INK)}}
+ box(`rgba(110,85,30,${s.poll/220})`,0,400,600,1350);
+ g.restore();
+ if(ligne&&ligne.etat=='combat'){const c=((t-ligne.t2)/ligne.vit)%2;ligne.pos=c>1?2-c:c;
+  rond('#fff',26,388,308,30,15);box('#3cd66f',30+ligne.z*300,391,ligne.w*300,24);rond('#ff5e57',26+ligne.pos*300,380,9,46,4)}
+}
+function loop(t){
+ const dt=Math.min(40,t-last)/1000;last=t;eco();
+ let dx=v.x+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=v.y+(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+ const n=Math.hypot(dx,dy);
+ if(n>.2&&!shopId){if(ligne)stop('Ligne remontée.');const sp=(enBateau?170:130)*dt/Math.max(1,n),x=Math.max(15,Math.min(585,p.x+dx*sp)),y=Math.max(-1410,Math.min(enBateau?BATEAUX[nv()].y:1735,p.y+dy*sp));
+  if(enBateau){s.poll=Math.min(100,s.poll+dt*.8*nv()*(s.elec?.25:1));if(y>405&&!ponton(x,y)){p={x,y};boat={x,y}}}
+  else if(y<398||ponton(x,y)||s.combi&&y<(s.bateau?1150:850))p={x,y};else if(y<398||ponton(p.x,y))p.y=y;else if(ponton(x,p.y))p.x=x}
+ near=null;
+ if(s.combi&&!enBateau&&!ponton(p.x,p.y))butin.forEach((b,k)=>{if(Math.hypot(p.x-b.x,p.y-b.y)<22){const f=TRESORS[b.i];s.panier[f[0]]=(s.panier[f[0]]||0)+1;butin[k]=nouveau();save();dire(`Ramassé : ${f[1]} ${f[0]} !`)}else if(b.i==3||b.i==4){b.x+=Math.sin(t/500+k)*.5}});
+ if(enBateau){if(p.y<670&&Math.abs(p.x-300)<80)near={id:'quai',n:'Revenir sur le ponton'}}
+ else if(s.bateau&&Math.hypot(p.x-boat.x,p.y-boat.y)<85)near={id:'monter',n:'Monter dans le bateau'};
+ else near=SHOPS.find(h=>Math.hypot(p.x-h.x,p.y-220)<60)||(Math.hypot(p.x-130,p.y-325)<45?{id:'cabane',n:'Ma cabane'}:Math.hypot(p.x-500,p.y-325)<45?{id:'phare',n:'Phare'}:Math.hypot(p.x-300,p.y+715)<50?{id:'forge',n:'Forge'}:Math.hypot(p.x-300,p.y-320)<45?{id:'village',n:'Village'}:null);
+ for(let k=0;k<3;k++){const q=chauve(k);if(Math.hypot(p.x-q.x,p.y-q.y)<24){p.y=-1010;if(s.cristal)s.cristal--;save();dire('🦇 Une chauve-souris ! Tu recules et perds 1 cristal si tu en as.')}}
+ if(!near)for(let j=0;j<7;j++){const q=cristal(j);if(!(s.coupes['c'+j]>Date.now())&&Math.hypot(p.x-q.x,p.y-q.y)<34){near={id:'gemme',n:'Ramasser le cristal 💎',i:j};break}}
+ if(!near&&!enBateau)for(let i=0;i<34;i++){const q=arbre(i);if(!(s.coupes[i]>Date.now())&&Math.hypot(p.x-q.x,p.y-q.y-20)<30){near={id:'arbre',n:'Couper du bois 🪓',i};break}}
+ if(!near&&!enBateau)for(let j=0;j<10;j++){const q=roche(j);if(!(s.coupes['r'+j]>Date.now())&&Math.hypot(p.x-q.x,p.y-q.y)<34){near={id:'roche',n:'Tailler la pierre ⛏️',i:j};break}}
+ if(!near&&!enBateau)for(let j=0;j<8;j++){const q=filon(j);if(!(s.coupes['f'+j]>Date.now())&&Math.hypot(p.x-q.x,p.y-q.y)<34){near={id:'filon',n:'Extraire le fer ⛏️',i:j};break}}
+ const a=$('act');let lab=near?(near.id in {quai:1,monter:1,arbre:1,roche:1,filon:1,gemme:1}?near.n:'Entrer : '+near.n):'Approche une boutique',off=!near;
+ if(ligne){off=false;lab=ligne.etat=='touche'?'Ferrer !':'Remonter !'}
+ if(a.textContent!=lab)a.textContent=lab;a.disabled=off;
+ if(ligne){if(ligne.etat=='attente'&&t>ligne.fin){ligne.etat='touche';ligne.fin=t+1500}else if(ligne.etat=='touche'&&t>ligne.fin){s.ham--;save();stop('Trop tard ! Le poisson emporte un hameçon.')}}
+ $('or').textContent='🪙 '+s.or;$('info').textContent=`Canne ${s.canne} · ${APPATS[s.app][0]} · 🪝 ${s.ham} · 🪵 ${s.bois} · 🪨 ${s.pierre} · ⛓️ ${s.fer} · 💎 ${s.cristal} · 🐟 ${Math.floor(s.stock[zone(ligne?ligne.y:p.y)])} % · 🏭 ${Math.round(s.poll)} %${enBateau?` · 📦 ${charge()}/${BATEAUX[nv()].cap}`:''}`;
+ draw(t);requestAnimationFrame(loop)}
+$('c').onpointerdown=e=>{const r=$('c').getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width+cam.x,y=(e.clientY-r.top)*440/r.height+cam.y;
+ if(y<400||ponton(x,y))return dire('Touche l’eau pour lancer.');
+ if(s.ham<1)return dire('Plus d’hameçons ! Va à la boutique.');
+ if(!enBateau&&!ponton(p.x,p.y)&&p.y<365)return dire('Va au bord de l’eau ou sur le ponton.');
+ if(!enBateau&&p.y>400&&!ponton(p.x,p.y))return dire('Sors de l’eau pour pêcher à la canne.');
+ const d=Math.hypot(x-p.x,y-p.y),k=Math.min(1,portee()/d),tx=p.x+(x-p.x)*k,ty=p.y+(y-p.y)*k;
+ if(ty<400)return dire('Trop loin ! Approche-toi ou améliore ta canne.');
+ const zt=zone(ty);if(zt>(enBateau?nv():s.bateau)+1)return dire(`${ZONES[zt][0]} : il faut le ${BATEAUX[zt-1].n.toLowerCase()} (chantier naval).`);
+ if(enBateau&&charge()>=BATEAUX[nv()].cap)return dire('Cale pleine ! Rentre au ponton pour décharger.');
+ if(s.stock[zt]<5)return dire(`${ZONES[zt][0]} : zone épuisée ! Laisse les poissons se reproduire.`);
+ const t=performance.now();ligne={x:tx,y:ty,t,etat:'attente',fin:t+(1200+R()*3500/(1+s.canne*.25))*(2-s.stock[zt]/100)*(1-.1*s.phare)};dire(ZONES[zone(ty)][0]+'… attends la touche.')};
+$('act').onclick=()=>{const t=performance.now();
+ if(ligne){
+  if(ligne.etat=='attente')return stop('Remonté trop tôt.');
+  if(ligne.etat=='touche'){const w=[60,32,8+s.app*6+s.canne];let r=R()*(w[0]+w[1]+w[2]),i=0;while((r-=w[i])>0)i++;
+   Object.assign(ligne,{etat:'combat',i,t2:t,w:[.3,.24,.16][i]+s.canne*.015,vit:[1100,950,750][i]});ligne.z=R()*(1-ligne.w);return dire('Arrête le trait blanc dans le vert !')}
+  const f=ZONES[zone(ligne.y)][1][ligne.i];
+  if(ligne.pos>ligne.z-.02&&ligne.pos<ligne.z+ligne.w+.02){const sac=enBateau?s.cale:s.panier;sac[f[0]]=(sac[f[0]]||0)+1;s.total++;preleve(zone(ligne.y),5);s.pris[f[0]]=(s.pris[f[0]]||0)+1;save();return stop(`Bravo, ${f[1]} ${f[0]} ! Va le vendre au marché.`)}
+  s.ham--;save();return stop('Cassé ! Tu perds un hameçon.')}
+ if(!near)return;
+ if(near.id=='gemme'){s.coupes['c'+near.i]=Date.now()+180000;s.cristal++;save();dire('+1 💎 ! Il repousse dans 3 minutes.')}
+ else if(near.id=='filon'){const n=1+s.pioche;s.coupes['f'+near.i]=Date.now()+120000;s.fer+=n;save();dire(`+${n} ⛓️ ! Le filon revient dans 2 minutes.`)}
+ else if(near.id=='roche'){s.coupes['r'+near.i]=Date.now()+90000;s.pierre+=1+s.pioche;save();dire(`+${1+s.pioche} 🪨 ! La roche revient dans 90 secondes.`)}
+ else if(near.id=='arbre'){s.coupes[near.i]=Date.now()+60000;s.bois+=2+s.hache;save();dire(`+${2+s.hache} 🪵 ! L’arbre repousse dans 1 minute.`)}
+ else if(near.id=='monter'){if(s.bateau>1)ouvrir('choix');else monter(1)}
+ else if(near.id=='quai'){for(const [n,q] of Object.entries(s.cale))s.panier[n]=(s.panier[n]||0)+q;s.cale={};save();dire('Cale déchargée dans ton panier.');enBateau=false;boat={x:370,y:600};p={x:300,y:600}}
+ else{shopId=near.id;v={x:0,y:0};keys={};shop()}};
+function monter(n){s.choix=n;enBateau=true;p={...boat};p.y=Math.max(p.y,420);save();dire(`En route avec le ${BATEAUX[n].n.toLowerCase()} !`)}
+const item=(t,d,a,lab,off)=>`<div class="row"><div>${t}<small>${d}</small></div><button data-a="${a}" ${off?'disabled':''}>${lab}</button></div>`;
+const GENS=['👵 Mamie Rose','👨‍🍳 Chef Marco','🧒 Petit Léo'];
+function demande(i){const poissons=ZONES.slice(0,3).flatMap(z=>z[1]).map(f=>[f[0],f[1],f[2],0]),mat=[['bois','🪵',3,1],['pierre','🪨',8,1]];
+ const prises=s.dem.filter(Boolean).map(d=>d.n),l=(Math.random()<.75?poissons:mat).filter(f=>!prises.includes(f[0])),f=l[Math.floor(Math.random()*l.length)];
+ const q=f[3]?5+Math.floor(Math.random()*6):1+Math.floor(Math.random()*(f[2]>12?1:3));
+ s.dem[i]={n:f[0],e:f[1],q,m:f[3],or:f[2]*q*3}}
+const stock=d=>d.m?s[d.n]:s.panier[d.n]||0;
+function shop(){
+ let h='',tous=TOUS();
+ if(shopId=='marche'){let total=0;for(const [n,q] of Object.entries(s.panier)){const f=tous.find(f=>f[0]==n);total+=f[2]*q;h+=item(`${f[1]} ${n} × ${q}`,`${f[2]} 🪙 pièce`,'p_'+n,`Vendre ${qte(q)}`,!q)}
+  h='<p>Quantité : '+[1,5,10,0].map(v=>`<button data-a="q_${v}">${lot==v?'✅ ':''}${v||'Max'}</button>`).join(' ')+'</p>'+h;
+  h+=(total?'':'<p>Panier vide.</p>')+item('Ton panier','Total : '+total+' 🪙','vendre','Vendre tout',!total)}
+ if(shopId=='marche'&&s.cabane)h+=`<p>Bonus cabane : +${s.cabane*5} % sur la vente.</p>`;
+ if(shopId=='cabane'){const e=ETAPES[s.cabane];h=`<h3>Ma cabane : ${s.cabane}/4</h3><p>Chaque étape ajoute 5 % à tes ventes au marché.</p>`+(e?item('🔨 '+e[0],`Bois : ${s.bois}/${e[1]} 🪵 · Prix : ${e[2]} 🪙`,'batir','Construire',s.bois<e[1]||s.or<e[2]):'<p>Ta cabane est terminée !</p>')}
+ if(shopId=='phare'){const e=PHARE[s.phare];h=`<h3>Phare : ${s.phare}/3</h3><p>Chaque étape fait mordre les poissons 10 % plus vite.</p>`+(e?item('🔨 '+e[0],`${s.bois}/${e[1]} 🪵 · ${s.pierre}/${e[2]} 🪨 · ${e[3]} 🪙`,'phare','Construire',s.bois<e[1]||s.pierre<e[2]||s.or<e[3]):'<p>Ton phare est allumé !</p>')}
+ if(shopId=='marche')h+='<h3>Matériaux</h3>'+VENTE.map(([k,n,v])=>item(`${n} × ${s[k]}`,`${v} 🪙 pièce`,'v_'+k,`Vendre ${qte(s[k])} : ${qte(s[k])*v} 🪙`,!s[k])).join('');
+ if(shopId=='village')h='<h3>Village</h3>'+item('📦 Production en attente',produit().map(([res,q])=>`${q} ${res}`).join(' · '),'prod','Récolter',!produit().some(x=>x[1]))+VILLAGE.map(([k,n,res,v,b,c])=>{const l=s[k]+1;return item(`${n} niveau ${s[k]}`,l>3?'Niveau maximum':`+${v} ${res}/min · ${s.bois}/${b*l} 🪵 · ${c*l} 🪙`,'g_'+k,l>3?'Max':s[k]?'Améliorer':'Construire',l>3||s.bois<b*l||s.or<c*l)}).join('');
+ if(shopId=='village'){GENS.forEach((g,i)=>{if(!s.dem[i])demande(i)});save();h='<h3>Demandes des villageois</h3>'+s.dem.map((d,i)=>item(`${GENS[i]} : « Apporte-moi ${d.q} × ${d.e} ${d.n} »`,`Tu en as ${stock(d)} · Récompense : ${d.or} 🪙`,'d_'+i,'Donner',stock(d)<d.q)).join('')+h}
+ if(shopId=='forge')h='<h3>Forge</h3>'+OUTILS.map(([k,n,m],i)=>{const c=COUT_OUTIL[s[k]];return item(`${n} niveau ${s[k]}`,c?`+1 ${m} par coup · ${s.fer}/${c[0]} ⛓️ · ${c[1]} 🪙`:'Niveau maximum','o_'+i,c?'Améliorer':'Max',!c||s.fer<c[0]||s.or<c[1])}).join('');
+ if(shopId=='canne'){const m=s.canne>=10;h=item('🎣 Canne niveau '+s.canne,'Chaque niveau : lancer plus loin, touche plus rapide, zone verte plus large','canne',m?'Max':prixCanne()+' 🪙',m||s.or<prixCanne());
+  h+=[[5,8],[20,28],[50,60]].map(([n,c])=>item(`🪝 ${n} hameçons`,'En stock : '+s.ham,'h'+n+'_'+c,c+' 🪙',s.or<c)).join('');
+  if(!s.ham&&s.or<8)h+=item('🛟 Dépannage','3 hameçons offerts','secours','Prendre');
+  h+=APPATS.map((a,i)=>item(a[0],i?'Plus de poissons rares':'Appât de départ','a'+i,i==s.app?'Équipé':s.own.includes(i)?'Équiper':a[1]+' 🪙',i==s.app||!s.own.includes(i)&&s.or<a[1])).join('')}
+ if(shopId=='bateau'){const b=BATEAUX[s.bateau+1];h=(s.bateau?`<p>Ton bateau : ${BATEAUX[s.bateau].n}, cale de ${BATEAUX[s.bateau].cap} poissons.</p>`:'')+(b?item('⛵ '+b.n,`Ouvre la zone « ${b.z} », cale de ${b.cap} poissons`,'bateau',b.p+' 🪙',s.or<b.p):'<p>Tu as le plus grand bateau.</p>')}
+ if(shopId=='quetes')h=`<p>Poissons pêchés : ${s.total}</p>`+QUETES.map((q,i)=>{const fait=s.faites.includes(i),n=Math.min(q[2],q[3]());return item(q[0],`${q[1]} (${n}/${q[2]}) · ${q[4]} 🪙`,'q'+i,fait?'✅':'Récupérer',fait||n<q[2])}).join('');
+ if(shopId=='save')h=`<p>La partie s’enregistre toute seule sur cet appareil. Le code permet de la garder ou de la transférer.</p><textarea id="code" rows="5" style="width:100%" placeholder="Colle ton code ici"></textarea>`+item('Code de sauvegarde','Copie-le et garde-le','exporter','Créer')+item('Restaurer','Avec le code collé','charger','Charger')+item('Nouvelle partie','Efface tout','zero','Effacer');
+ if(shopId=='canne')h+=item('🤿 Combinaison','Nager jusqu’au récif, chasser et ramasser des trésors','combi',s.combi?'Achetée':'200 🪙',s.combi||s.or<200);
+ if(shopId=='aqua'){visites();h=!s.aqua?item('🐠 Aquarium','Les visiteurs paient. Plus les poissons sont rares, plus ça rapporte','baqua','1200 🪙',s.or<1200):item(`Caisse des visites`,`${revenu().toFixed(1)} 🪙 par minute`,'encaisser',`Encaisser ${Math.floor(s.caisse)} 🪙`,s.caisse<1)+`<p>Bassins : ${places()}/30</p>`+Object.entries(s.bac).map(([n,q])=>`<p>${TOUS().find(f=>f[0]==n)[1]} ${n} × ${q}</p>`).join('')+Object.entries(s.panier).map(([n,q])=>item(`${n} (panier : ${q})`,`+${(TOUS().find(f=>f[0]==n)[2]/15).toFixed(1)} 🪙 par minute`,'m'+n,'Mettre',places()>=30)).join('')}
+ if(shopId=='equipe'){const m=s.equipe>=3;h=item(`🧑‍🤝‍🧑 Acolytes : ${s.equipe}/3`,'Chacun pêche un poisson toutes les 30 s quand le jeu est ouvert','embaucher',m?'Complet':COUT_EQ[s.equipe]+' 🪙',m||s.or<COUT_EQ[s.equipe])}
+ if(shopId=='regles'){const liste=l=>l.map(f=>`${f[1]} ${f[0]} ${f[2]} 🪙`).join(', '),bloc=(t,l)=>`<h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  h=bloc('🎯 But',['Pêcher, vendre au marché et agrandir ton affaire.'])
+  +bloc('🪵 Bois et cabane',['Approche un arbre et coupe-le : 2 bois. Il repousse en 1 minute.','Marche vers le nord : forêt à gauche, carrière à droite (1 pierre par roche).','Tout au nord : la mine de fer et la forge, pour améliorer hache et pioche.','Au village, les habitants demandent des poissons ou des matériaux et paient 3 fois leur prix.','Village : restaurant et ouvriers produisent même sans toi (1 heure maximum), à récolter sur place.','Grotte, au nord de la mine : cristaux à 50 pièces, attention aux chauves-souris.','Au marché : bois 3, pierre 8, fer 20 pièces.','Le phare, près de la plage, fait mordre plus vite.','Construis ta cabane près de la plage, en 4 étapes. Chacune ajoute 5 % à tes ventes.'])
+  +bloc('🎣 Pêcher',['Déplace-toi avec le rond ou les flèches.','Touche l’eau pour lancer. Bouger remonte la ligne.','Quand ça mord, touche « Ferrer ! » très vite.','Arrête le trait blanc dans la zone verte avec « Remonter ! ».'])
+  +bloc('🪝 Hameçons',['Tu en as 10 au départ. Tu en perds un si le poisson s’échappe ou si la ligne casse.','En vente par 5, 20 ou 50. À sec et avec moins de 8 pièces, la boutique en offre 3.'])
+  +bloc('🛒 Boutiques',['Marché : vendre le contenu du panier.','Cannes (niveaux 1 à 10) : lancer plus loin, touche plus rapide, zone verte plus large.','Appâts : ver 30, crevette 90, calmar 220. Ils attirent plus de poissons rares.'])
+  +bloc('⛵ Bateaux et zones',[...ZONES.map((z,i)=>`<b>${z[0]}</b> (${i<2?'sans bateau':BATEAUX[i-1].n+' '+BATEAUX[i-1].p+' 🪙, cale de '+BATEAUX[i-1].cap}) : ${liste(z[1])}`),'La cale se vide dans le panier quand tu reviens au ponton.'])
+  +bloc('🤿 Plongée',['Combinaison : 200 pièces à la boutique de cannes. Nage sur les trésors pour les ramasser.',liste(TRESORS.slice(0,6)),'Sans bateau, on ne nage pas jusqu’au récif.'])
+  +bloc('🐠 Aquarium',['1200 pièces, 30 places. Un poisson placé y reste.','Les visites rapportent chaque minute 1/15 de la valeur des poissons exposés, jusqu’à 8 h d’absence.'])
+  +bloc('🧑‍🤝‍🧑 Acolytes',['3 au maximum (150, 400, 900 pièces). Chacun pêche un poisson toutes les 30 s quand le jeu est ouvert.'])
+  +bloc('🌍 Écologie',['🐟 % : stock de la zone. Chaque prise le réduit ; sous 5 %, plus rien ne mord.','Le stock remonte avec le temps. Change de zone pour le laisser se reconstituer.','🏭 % : pollution. Le bateau en mouvement la fait monter, ce qui freine la reproduction.'])
+  +bloc('🦪 Culture et dépollution',['Parcs à huîtres : 300 pièces, 3 au maximum. Ils produisent et filtrent l’eau.','Nettoyage 50, dépollueur 200, moteurs électriques 600 pièces.','Avec plusieurs bateaux, tu choisis lequel prendre en montant.'])
+  +bloc('📜 Quêtes et 💾 sauvegarde',['Les quêtes donnent des pièces à récupérer dans le carnet.','La partie s’enregistre toute seule. Le bouton Sauvegarde permet d’en garder une copie.'])}
+ if(shopId=='choix')h='<h3>Quel bateau ?</h3>'+BATEAUX.slice(1,s.bateau+1).map((b,i)=>item('⛵ '+b.n,`Jusqu’à : ${b.z} · cale ${b.cap} · pollution ×${i+1}`,'N'+(i+1),'Prendre')).join('');
+ if(shopId=='culture'){eco();const n=Math.floor(s.huitres);h=item(`🦪 Parcs à huîtres : ${s.parcs}/3`,'Un parc donne une huître toutes les 40 s (20 max), sauf si la pollution dépasse 60 %. Il filtre aussi l’eau.','parc',s.parcs>=3?'Complet':'300 🪙',s.parcs>=3||s.or<300)+item('Récolte',`${n} huîtres prêtes, 6 🪙 pièce au marché`,'recolte','Récolter',!n)}
+ if(shopId=='depol'){eco();h=`<h3>Pollution : ${Math.round(s.poll)} %</h3>`+item('🧹 Grand nettoyage','Retire 25 points tout de suite','net','50 🪙',s.poll<1||s.or<50)+item(`🤿 Dépollueurs : ${s.agents}/3`,'Chacun nettoie l’eau en continu','agent',s.agents>=3?'Complet':'200 🪙',s.agents>=3||s.or<200)+item('🔋 Moteurs électriques','Tes bateaux polluent 4 fois moins','elec',s.elec?'Installés':'600 🪙',s.elec||s.or<600)}
+ $('shop').innerHTML=h+'<button data-a="fermer">Sortir</button>';$('shop').hidden=false}
+$('shop').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+ if(a=='fermer'){shopId=null;$('shop').hidden=true;return}
+ if(a=='batir'){const [n,b,c]=ETAPES[s.cabane];s.bois-=b;s.or-=c;s.cabane++;save();return shop()}
+ if(a=='phare'){const [n,b,pi,c]=PHARE[s.phare];s.bois-=b;s.pierre-=pi;s.or-=c;s.phare++;save();return shop()}
+ if(a.startsWith('v_')){const [k,,v]=VENTE.find(m=>m[0]==a.slice(2));const q=qte(s[k]);s.or+=q*v;s[k]-=q;save();return shop()}
+ if(a.startsWith('o_')){const k=OUTILS[+a.slice(2)][0],[fe,c]=COUT_OUTIL[s[k]];s.fer-=fe;s.or-=c;s[k]++;save();return shop()}
+ if(a.startsWith('d_')){const i=+a.slice(2),d=s.dem[i];if(stock(d)<d.q)return;if(d.m)s[d.n]-=d.q;else{s.panier[d.n]-=d.q;if(!s.panier[d.n])delete s.panier[d.n]}s.or+=d.or;s.dem[i]=null;save();return shop()}
+ if(a=='prod'){recolter();save();return shop()}
+ if(a.startsWith('q_')){lot=+a.slice(2);return shop()}
+ if(a.startsWith('p_')){const n=a.slice(2),f=TOUS().find(f=>f[0]==n),q=qte(s.panier[n]);s.or+=Math.round(f[2]*q*(1+s.cabane*.05));s.panier[n]-=q;if(!s.panier[n])delete s.panier[n];save();return shop()}
+ if(a.startsWith('g_')){const [k,,,,b,c]=VILLAGE.find(m=>m[0]==a.slice(2)),l=s[k]+1;recolter();s.bois-=b*l;s.or-=c*l;s[k]=l;save();return shop()}
+ if(a=='exporter'){save();const c=$('code');c.value=btoa(encodeURIComponent(JSON.stringify(s)));c.select();return}
+ if(a=='charger'){try{const d=JSON.parse(decodeURIComponent(atob($('code').value.trim())));if(typeof d.or!='number'||!Array.isArray(d.own)||!d.panier)throw 0;pret=false;s={...s,...d};save();location.reload()}catch(x){$('code').value='Code invalide.'}return}
+ if(a=='zero'){if(e.target.textContent!='Confirmer'){e.target.textContent='Confirmer';return}pret=false;try{localStorage.removeItem('peche2')}catch(x){}removeEventListener('pagehide',save);s.pos=null;save=()=>false;location.reload();return}
+ if(a[0]=='N'){shopId=null;$('shop').hidden=true;return monter(+a.slice(1))}
+ if(['parc','recolte','net','agent','elec'].includes(a)){eco();
+  if(a=='parc'){s.or-=300;s.parcs++}
+  else if(a=='recolte'){const n=Math.floor(s.huitres);s.huitres-=n;s.panier['Huître']=(s.panier['Huître']||0)+n}
+  else if(a=='net'){s.or-=50;s.poll=Math.max(0,s.poll-25)}
+  else if(a=='agent'){s.or-=200;s.agents++}
+  else{s.or-=600;s.elec=true}
+  save();return shop()}
+ if(['combi','baqua','encaisser','embaucher'].includes(a)||a[0]=='m'){visites();
+  if(a=='combi'){s.or-=200;s.combi=true;dire('Va dans l’eau et nage sur les trésors !')}
+  else if(a=='baqua'){s.or-=1200;s.aqua=true}
+  else if(a=='encaisser'){const n=Math.floor(s.caisse);s.or+=n;s.caisse-=n}
+  else if(a=='embaucher'){s.or-=COUT_EQ[s.equipe];s.equipe++}
+  else{const n=a.slice(1);s.bac[n]=(s.bac[n]||0)+1;if(!--s.panier[n])delete s.panier[n]}
+  save();return shop()}
+ if(a[0]=='q'){const i=+a.slice(1);if(!s.faites.includes(i)){s.faites.push(i);s.or+=QUETES[i][4]}}
+ else if(a=='vendre'){const tous=TOUS();for(const [n,q] of Object.entries(s.panier))s.or+=Math.round(tous.find(f=>f[0]==n)[2]*q*(1+s.cabane*.05));s.panier={}}
+ else if(a=='canne'){s.or-=prixCanne();s.canne++}
+ else if(a=='bateau'){s.bateau++;s.choix=s.bateau;s.or-=BATEAUX[s.bateau].p;dire(`${BATEAUX[s.bateau].n} prêt au bout du ponton !`)}
+ else if(a=='secours')s.ham=3;
+ else if(a[0]=='h'){const [n,c]=a.slice(1).split('_').map(Number);s.or-=c;s.ham+=n}
+ else{const i=+a.slice(1);if(!s.own.includes(i)){s.or-=APPATS[i][1];s.own.push(i)}s.app=i}
+ save();shop()};
+function joy(e){const r=$('pad').getBoundingClientRect();let x=(e.clientX-r.left-55)/40,y=(e.clientY-r.top-55)/40;const n=Math.max(1,Math.hypot(x,y));v={x:x/n,y:y/n};move()}
+const move=()=>$('knob').style.transform=`translate(${v.x*30}px,${v.y*30}px)`;
+$('pad').onpointerdown=e=>{$('pad').setPointerCapture(e.pointerId);joy(e)};
+$('pad').onpointermove=e=>{if($('pad').hasPointerCapture(e.pointerId))joy(e)};
+$('pad').onpointerup=$('pad').onpointercancel=()=>{v={x:0,y:0};move()};
+onkeydown=e=>{if(e.key.startsWith('Arrow')){keys[e.key]=1;e.preventDefault()}};onkeyup=e=>delete keys[e.key];
+if(s.pos)({p,boat,enBateau}=s.pos);pret=true;
+setInterval(save,3000);addEventListener('pagehide',save);
+const nb=n=>s.pris[n]||0;
+const QUETES=[['Premières prises','Pêcher 5 poissons',5,()=>s.total,20],['Pêcheur régulier','Pêcher 25 poissons',25,()=>s.total,60],['Grand pêcheur','Pêcher 100 poissons',100,()=>s.total,250],['Beau bar','Pêcher 1 Bar',1,()=>nb('Bar'),25],['Roi saumon','Pêcher 1 Saumon',1,()=>nb('Saumon'),50],['Trésor du récif','Pêcher 3 Langoustes',3,()=>nb('Langouste'),90],['Dents de la mer','Pêcher 1 Requin',1,()=>nb('Requin'),200],['Légende des abysses','Pêcher le Monstre marin',1,()=>nb('Monstre marin'),600]];
+const pretes=()=>QUETES.filter((q,i)=>!s.faites.includes(i)&&q[3]()>=q[2]).length;
+function ouvrir(id){shopId=id;v={x:0,y:0};keys={};if(ligne)stop('Ligne remontée.');move();shop()}
+$('br').onclick=()=>ouvrir('regles');
+$('bc').onclick=()=>ouvrir('culture');$('bd').onclick=()=>ouvrir('depol');
+$('ba').onclick=()=>ouvrir('aqua');$('be').onclick=()=>ouvrir('equipe');
+setInterval(()=>{for(let i=0;i<s.equipe;i++){const z=Math.random()<.7?0:1;if(s.stock[z]<5)continue;preleve(z,3);const l=ZONES[z][1],f=l[Math.random()<.85?Math.floor(Math.random()*2):2];s.panier[f[0]]=(s.panier[f[0]]||0)+1}visites();save()},30000);
+$('bq').onclick=()=>ouvrir('quetes');$('bs').onclick=()=>ouvrir('save');
+setInterval(()=>$('bq').textContent='📜 Quêtes'+(pretes()?' ('+pretes()+')':''),500);
+requestAnimationFrame(loop);
+</script>
+</body></html>
